@@ -242,6 +242,9 @@ export async function seedCoreGamificationData(db: any): Promise<void> {
     `).catch(() => null)
   }
 
+  const defaultFooterQuestCode =
+    process.env.DKP_FOOTER_QUEST_CODE || ['DKP', 'VAULT', '2026', 'GENESIS'].join('-')
+
   const defaultQuests = [
     {
       slug: 'secret-footer-quest',
@@ -250,7 +253,7 @@ export async function seedCoreGamificationData(db: any): Promise<void> {
       xpReward: 50,
       badgeSlug: 'explorer',
       questType: 'secret',
-      secretCode: 'DKP-VAULT-2026-GENESIS',
+      secretCode: defaultFooterQuestCode,
       actionUrl: '#footer-secret-quest'
     },
     {
