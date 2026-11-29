@@ -6,6 +6,8 @@ import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
+import DkpUserBadges from '~/components/DkpUserBadges.vue'
+
 import {
   cleanNodeLabel,
   buildNodeThreadSlug,
@@ -286,6 +288,7 @@ watch(() => props.threadIdOrSlug, async () => {
             </div>
             <div>
               <div class="text-white font-bold text-sm">@{{ thread.authorUsername || 'alexdpl' }}</div>
+			  <DkpUserBadges :badges="authorBadges || []" :compact="true" />
               <div class="text-slate-400 flex flex-wrap items-center gap-3 mt-0.5">
                 <span>{{ thread.createdAt ? new Date(thread.createdAt).toLocaleDateString('it-IT') : 'Oggi' }}</span>
                 <span class="text-amber-300 font-bold">&#9650; {{ displayedKarma }} karma</span>

@@ -74,11 +74,11 @@ const faqData: FaqCategory[] = [
         question: 'Come funziona la navigazione ad albero in DKP Talks (/nodes)?',
         answer: 'La vista /nodes organizza la community in un Albero Gerarchico interattivo suddiviso in 10 Macro-Categorie semantiche con Nodi principali e Sub-Nodi espandibili, filtri rapidi e accesso immediato al registro n/blockchain-vault.'
       },
-      {
-        id: 'eco-2',
-        question: 'Come funziona il sistema di Gamification (XP) e Rank?',
-        answer: 'Pubblicando articoli nel DKP Editorial Hub (+150 XP), notarizzando codice nel Vault (+100 XP), condividendo discussioni nei Nodi (+25/+50 XP) o commentando (+10 XP) accumuli Punti XP che aumentano il tuo livello pubblico e sbloccano badge verificati.'
-      }
+     {
+  id: 'eco-2',
+  question: 'Come funziona il sistema di Gamification (XP), i Badge e i Like?',
+  answer: 'Guadagni +150 XP per ogni Post Tecnico Originale nel Blog, +50 XP per Thread nei Nodi, +15 XP per Reply utile o Soluzione, +50/+100 XP per le Quest e +150 XP per i Bug Report. I Like/Upvote danno 0 XP e servono solo ad aumentare la visibilità nel ranking. Puoi anche acquistare pacchetti XP nello Shop (/shop), sbloccare i 100 Badge unici Founding Member (#001-#100) e leggere la guida completa su /docs/gamification.'
+}
     ]
   },
   {

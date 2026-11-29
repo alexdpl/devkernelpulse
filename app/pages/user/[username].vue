@@ -1,7 +1,9 @@
+<!-- app/pages/user/[username].vue -->
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, isRef } from 'vue'
 import { useRoute } from 'vue-router'
 import DkpLayout from '~/components/DkpLayout.vue'
+import DkpUserBadges from '~/components/DkpUserBadges.vue'
 
 const route = useRoute()
 const rawUsername = computed(() => String(route.params.username || 'alexdpl').trim().replace(/^@+/, ''))
@@ -34,6 +36,11 @@ const gamification = computed(() => profileData.value?.gamification || {
   nextRankTier: 'KERNEL MAX TIER',
   nextTierXp: 25000,
   tierProgressPct: 100
+})
+
+const streakInfo = computed(() => profileData.value?.streak || userData.value?.streak || {
+  current_streak: 0,
+  longest_streak: 0
 })
 
 const stats = computed(() => profileData.value?.stats || {
@@ -77,8 +84,8 @@ const level = computed(() => Number(gamification.value.level ?? (Math.floor(xp.v
 const badges = computed<string[]>(() => {
   if (Array.isArray(userData.value.badges) && userData.value.badges.length > 0) return userData.value.badges
   return isAdmin.value
-    ? ['Kernel Admin', 'Top Debater', 'Vault Master', 'Architect']
-    : ['Verified Builder', 'Sentinel Contributor']
+    ? ['Kernel Admin', 'Founding Member #001', 'Top Debater', 'Vault Master']
+    : ['Verified Builder', 'First Kernel Commit']
 })
 
 const cdnSlugMap: Record<string, string> = {
@@ -268,21 +275,22 @@ watch(rawUsername, loadUserProfile)
                 <span class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-200 border border-violet-400/50 font-mono text-[11px] font-extrabold uppercase">
                   {{ reputationTier }}
                 </span>
+
+                <span
+                  v-if="Number(streakInfo.current_streak || 0) > 0"
+                  class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/40 font-mono text-[11px] font-extrabold"
+                >
+                  🔥 {{ streakInfo.current_streak }}g Streak
+                </span>
               </div>
 
               <p class="text-slate-200 text-sm sm:text-base leading-relaxed m-0 max-w-2xl">
                 {{ bio }}
               </p>
 
-              <!-- Badge Ruolo & Traguardi RPG -->
-              <div class="flex flex-wrap items-center gap-2 pt-1">
-                <span
-                  v-for="b in badges"
-                  :key="b"
-                  class="px-3 py-1 rounded-xl bg-[#020617]/90 border border-cyan-500/30 text-cyan-200 font-mono text-xs font-bold"
-                >
-                  {{ b }}
-                </span>
+              <!-- Badge Ruolo & Traguardi nei 4 Colori DKP -->
+              <div class="pt-1">
+                <DkpUserBadges :badges="badges" />
               </div>
             </div>
           </div>
@@ -295,6 +303,13 @@ watch(rawUsername, loadUserProfile)
             >
               Condividi Profilo
             </button>
+            <NuxtLink
+              v-if="canEditProfile"
+              to="/user/dashboard?tab=gamification"
+              class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-xs font-extrabold no-underline text-center transition-colors"
+            >
+              ⚡ Wallet XP &amp; Badge
+            </NuxtLink>
             <NuxtLink
               v-if="canEditProfile"
               to="/user/dashboard?tab=profile"
@@ -331,7 +346,15 @@ watch(rawUsername, loadUserProfile)
 
           <div class="flex items-center justify-between text-[11px] text-slate-400 flex-wrap gap-2">
             <span>Progresso livello corrente: <strong class="text-cyan-300">{{ gamification.levelProgressPct }}%</strong> (mancano {{ gamification.xpToNextLevel }} XP a LV.{{ level + 1 }})</span>
-            <span class="text-emerald-400">Sync Real-Time Neon Pure SQL</span>
+            <div class="flex items-center gap-3">
+              <NuxtLink to="/quests" class="text-violet-300 hover:text-emerald-300 no-underline font-bold">
+                🎯 Quests
+              </NuxtLink>
+              <NuxtLink to="/docs/gamification" class="text-cyan-300 hover:text-emerald-300 no-underline font-bold">
+                📘 Regole XP
+              </NuxtLink>
+              <span class="text-emerald-400">Neon Pure SQL</span>
+            </div>
           </div>
         </div>
 
@@ -541,12 +564,27 @@ watch(rawUsername, loadUserProfile)
             :key="tx.id"
             class="flex items-center justify-between gap-3 bg-[#090e1c] border border-slate-800 rounded-xl px-4 py-3 font-mono"
           >
-            <div>
-              <div class="text-xs font-bold text-slate-200">{{ tx.action }}</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span
+                  v-if="String(tx.action || '').includes('[SHOP XP]')"
+                  class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[9px] font-black"
+                >
+                  ACQUISTATO
+                </span>
+                <span class="text-xs font-bold text-slate-200 truncate">{{ tx.action }}</span>
+              </div>
               <div class="text-[10px] text-slate-500 mt-0.5">{{ tx.createdAt }}</div>
             </div>
-            <span class="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-xs font-extrabold">
-              +{{ tx.points }} XP
+            <span
+              class="px-3 py-1 rounded-lg border text-xs font-extrabold shrink-0"
+              :class="
+                Number(tx.points) >= 0
+                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+                  : 'bg-rose-500/15 border-rose-500/35 text-rose-400'
+              "
+            >
+              {{ Number(tx.points) >= 0 ? `+${tx.points}` : tx.points }} XP
             </span>
           </div>
         </div>

@@ -271,16 +271,17 @@ export default defineEventHandler(async (event) => {
       }).catch(() => null)
     }
 
-    // 7. Assegnazione +150 XP all'autore autenticato
+    // 7. Assegnazione +150 XP all'autore autenticato (Wallet + Badge First Commit + Streak)
     try {
-      await db.execute(sql`
-        UPDATE users SET xp = COALESCE(xp, 0) + 150 WHERE id = ${authorId};
-      `)
-      await db.execute(sql`
-        INSERT INTO xp_transactions (user_id, action, points)
-        VALUES (${authorId}, ${`Pubblicazione articolo: "${cleanTitle.substring(0, 30)}..."`}, 150);
-      `)
-    } catch {}
+      const { awardNodeXpAndBadges, GamificationRules } = await import('../../../utils/gamification')
+      await awardNodeXpAndBadges(
+        authorId,
+        `Pubblicazione articolo: "${cleanTitle.substring(0, 40)}"`,
+        GamificationRules.POST_ORIGINAL
+      )
+    } catch (xpErr) {
+      console.warn('⚠️ Errore erogazione XP Blog:', xpErr)
+    }
 
     return {
       success: true,

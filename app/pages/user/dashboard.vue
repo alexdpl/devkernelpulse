@@ -1461,6 +1461,11 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
         </div>
         <button @click="activateEarlyPioneerBeta" class="bg-[#22d3ee] text-[#0f172a] font-bold px-6 py-3 rounded-xl text-sm cursor-pointer hover:brightness-110 transition-all self-start">⚡ Attiva Status "Early Pioneer"</button>
         <UserXpHistory :history="xpHistoryList" />
+		<DkpXpWallet
+    :user-id="resolvedUserId"
+    @toast="triggerToast"
+    @xp-updated="fetchUserProfile"
+  />
       </section>
 
     </div>

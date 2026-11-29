@@ -65,7 +65,7 @@ const { getMainUrl } = useDomain()
             </li>
             <li>
               <NuxtLink :to="getMainUrl('/shop')" external class="text-amber-300 hover:text-amber-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-                <span>💳</span> API &amp; Ads Shop
+                <span>💳</span> API, XP &amp; Ads Shop
               </NuxtLink>
             </li>
           </ul>
@@ -121,7 +121,7 @@ const { getMainUrl } = useDomain()
         </ul>
       </nav>
 
-      <!-- SEZIONE 3: DEVELOPERS & API (CYAN) -->
+      <!-- SEZIONE 3: DEVELOPERS, API & GAMIFICATION (CYAN) -->
       <nav aria-label="Developers e API" class="flex flex-col gap-4">
         <h4 class="text-cyan-300 text-xs font-mono font-extrabold tracking-widest uppercase m-0">
           🔌 DEVELOPERS &amp; API
@@ -130,6 +130,16 @@ const { getMainUrl } = useDomain()
           <li>
             <NuxtLink :to="getMainUrl('/user/dashboard?tab=api')" external class="text-cyan-300 hover:text-cyan-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
               <span>🔑</span> DKP API Console
+            </NuxtLink>
+          </li>
+          <li>
+            <NuxtLink :to="getMainUrl('/docs/gamification')" external class="text-emerald-300 hover:text-emerald-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
+              <span>🏆</span> Gamification XP &amp; Badges
+            </NuxtLink>
+          </li>
+          <li>
+            <NuxtLink :to="getMainUrl('/quests')" external class="text-violet-300 hover:text-violet-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
+              <span>🎯</span> Quests &amp; Secret Sfide
             </NuxtLink>
           </li>
           <li>
@@ -220,15 +230,26 @@ const { getMainUrl } = useDomain()
       </nav>
     </div>
 
-    <!-- BOTTOM BAR SEMANTICA -->
-    <div class="border-t border-slate-800/80 mt-12 py-6 bg-[#010410]">
-      <div class="max-w-7xl mx-auto px-6 sm:px-32 flex flex-col sm:flex-row justify-between items-center gap-3">
-        <p class="text-xs text-slate-400 text-center sm:text-left leading-relaxed m-0">
+    <!-- BOTTOM BAR UNIFICATA CON SAFE-ZONE PER "TORNA SU" (SX) E "NEXUS CHAT" (DX) -->
+    <div class="border-t border-slate-800/80 mt-12 pt-6 pb-24 lg:pb-14 bg-[#010410]">
+      <div class="max-w-7xl mx-auto px-6 lg:pl-44 lg:pr-64 flex flex-col xl:flex-row justify-between items-center gap-3 text-center xl:text-left">
+        <p class="text-xs text-slate-400 leading-relaxed m-0">
           &copy; {{ currentYear }} <span class="text-emerald-400 font-bold">DevKernelPulse</span> &mdash; Built by Alessandro De Paola &amp; Gemini AI.
         </p>
-        <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>Kernel v2.6-PURE-SQL &bull; Sentinel Network&copy;</span>
+
+        <div id="footer-secret-quest" class="flex flex-wrap items-center justify-center xl:justify-end gap-2 text-[11px] font-mono text-slate-400">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span>Kernel v2.6-PURE-SQL &bull; Sentinel Network&copy;</span>
+          </span>
+          <NuxtLink
+            :to="getMainUrl('/quests')"
+            external
+            title="Secret Quest Key: riscattala su /quests per +50 XP e Badge Explorer!"
+            class="px-2.5 py-0.5 rounded-md bg-violet-500/10 border border-violet-500/35 text-violet-300 hover:text-emerald-300 hover:border-emerald-400 text-[10px] font-bold no-underline transition-colors"
+          >
+            🔑 DKP-VAULT-2026-GENESIS
+          </NuxtLink>
         </div>
       </div>
     </div>

@@ -148,6 +148,13 @@ const operationalModules = [
     badgeClass: 'bg-rose-500/15 border-rose-500/35 text-rose-300'
   },
   {
+  to: '/admin/gamification',
+  title: 'Gamification XP, Badges & Quests',
+  desc: 'Economia XP Pure SQL, 100 Founding Members (#001-#100), Badge colorati, Streak Cron e Quest',
+  badge: 'XP ECONOMY',
+  badgeClass: 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+},
+  {
     to: '/admin/diagnostic',
     title: 'Kernel Diagnostic',
     desc: 'Latenza Neon PostgreSQL, OpenRouter AI e Vault SHA-256',

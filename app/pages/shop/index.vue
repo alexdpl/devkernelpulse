@@ -6,8 +6,8 @@ import { useShop, type ShopProduct, type ShopCategory } from '~/composables/useS
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'DKP Shop & SaaS v2.6 - Sentinel Scan, OpenUI Studio & Ads',
-  description: 'Pacchetti SaaS con chiave dkp_live_... e campagne Ads Visualizzazioni, Click e Ibrido collegate a I Miei Link.',
+  title: 'DKP Shop, Pacchetti XP & SaaS v2.6 - Sentinel Scan, OpenUI Studio & Ads',
+  description: 'Acquista pacchetti XP per il tuo Wallet DKP, pacchetti SaaS con chiave dkp_live_... e campagne Ads.',
   type: 'website',
   canonicalPath: '/shop'
 })
@@ -15,18 +15,57 @@ useDkpSeo({
 const route = useRoute()
 const { products } = useShop()
 
+const xpShopItems: ShopProduct[] = [
+  {
+    id: 'xp-pack-500',
+    category: 'xp_packs' as any,
+    title: 'Starter Kernel Pack (500 XP)',
+    description: 'Boost immediato sul tuo Wallet XP Pure SQL per sbloccare livello e visibilità nei Nodi.',
+    price: 4.99,
+    billingCycle: 'one_time',
+    quotaLabel: '+500 XP Immediati • Wallet Pure SQL',
+    features: ['Accredito istantaneo su Wallet XP', 'Storico transazioni verificabile', 'Compatibile Stripe & PayPal'],
+    badge: 'XP STARTER'
+  },
+  {
+    id: 'xp-pack-1500',
+    category: 'xp_packs' as any,
+    title: 'Builder Surge Pack (1.650 XP)',
+    description: '1.500 XP base + 150 XP bonus (+10%) accreditati istantaneamente sul tuo profilo.',
+    price: 12.99,
+    billingCycle: 'one_time',
+    quotaLabel: '+1.650 XP Totali (+150 XP Bonus)',
+    features: ['+10% XP Bonus incluso', 'Aggiornamento livello in tempo reale', 'Zero scadenza sugli XP'],
+    badge: '+10% BONUS XP',
+    highlighted: true
+  },
+  {
+    id: 'xp-pack-5000',
+    category: 'xp_packs' as any,
+    title: 'Architect Core Pack (5.750 XP)',
+    description: '5.000 XP + 750 XP bonus per scalare rapidamente verso Pulse Architect e S-Tier.',
+    price: 34.99,
+    billingCycle: 'one_time',
+    quotaLabel: '+5.750 XP Totali (+750 XP Bonus)',
+    features: ['+15% XP Bonus incluso', 'Transazione atomica PostgreSQL', 'Compatibile Stripe & PayPal'],
+    badge: '+15% BONUS XP'
+  }
+]
+
+const mergedProducts = computed(() => [...xpShopItems, ...products.value])
 const searchQuery = ref('')
-const activeCategory = ref<'ALL' | ShopCategory>('ALL')
+const activeCategory = ref<'ALL' | 'xp_packs' | ShopCategory>('ALL')
 
 onMounted(() => {
   const qCat = String(route.query.category || '').trim()
-  if (qCat === 'sponsored_ads' || qCat === 'api_pass' || qCat === 'vault_pro') {
-    activeCategory.value = qCat as ShopCategory
+  if (qCat === 'xp_packs' || qCat === 'sponsored_ads' || qCat === 'api_pass' || qCat === 'vault_pro') {
+    activeCategory.value = qCat as any
   }
 })
 
 const counts = computed(() => ({
-  ALL: products.value.length,
+  ALL: mergedProducts.value.length,
+  xp_packs: xpShopItems.length,
   sponsored_ads: products.value.filter(p => p.category === 'sponsored_ads').length,
   api_pass: products.value.filter(p => p.category === 'api_pass').length,
   vault_pro: products.value.filter(p => p.category === 'vault_pro').length
@@ -34,8 +73,8 @@ const counts = computed(() => ({
 
 const filteredProducts = computed(() => {
   const q = searchQuery.value.toLowerCase().trim()
-  return products.value.filter(p => {
-    const matchCat = activeCategory.value === 'ALL' || p.category === activeCategory.value
+  return mergedProducts.value.filter(p => {
+    const matchCat = activeCategory.value === 'ALL' || (p.category as string) === activeCategory.value
     if (!matchCat) return false
     if (!q) return true
     return (
@@ -52,10 +91,12 @@ const customerEmail = ref('')
 const paymentProvider = ref<'stripe' | 'paypal'>('stripe')
 const isLoading = ref(false)
 const errorMessage = ref('')
+const successMessage = ref('')
 
 function openCheckout(product: ShopProduct) {
   selectedProduct.value = product
   errorMessage.value = ''
+  successMessage.value = ''
   showModal.value = true
 }
 
@@ -71,6 +112,23 @@ async function executeCheckout() {
   errorMessage.value = ''
 
   try {
+    if (String(selectedProduct.value.id).startsWith('xp-pack-')) {
+      const res: any = await $fetch('/api/shop/buy-xp', {
+        method: 'POST',
+        body: {
+          packId: selectedProduct.value.id,
+          paymentProvider: paymentProvider.value
+        }
+      })
+      if (res?.success) {
+        successMessage.value = res.message
+        if (import.meta.client) window.dispatchEvent(new Event('dkp:xp_updated'))
+        isLoading.value = false
+        setTimeout(() => closeModal(), 1500)
+        return
+      }
+    }
+
     const endpoint = paymentProvider.value === 'stripe' ? '/api/checkout/stripe' : '/api/checkout/paypal'
     const res: any = await $fetch(endpoint, {
       method: 'POST',
@@ -102,11 +160,14 @@ async function executeCheckout() {
       <header class="text-center flex flex-col items-center gap-4 py-4">
         <div class="flex flex-wrap items-center justify-center gap-2 font-mono">
           <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 px-3.5 py-1 rounded-full text-xs font-black uppercase">
-            DKP v2.6-PURE-SQL + STRIPE
+            DKP v2.6-PURE-SQL + STRIPE &amp; PAYPAL
           </span>
-          <span class="bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 px-3 py-1 rounded-full text-[11px] font-mono font-bold">
-            @devkernelpulse/sdk v1.1.0
-          </span>
+          <NuxtLink
+            to="/user/dashboard?tab=gamification"
+            class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-full text-[11px] font-mono font-bold no-underline"
+          >
+            ⚡ Il Mio Wallet XP
+          </NuxtLink>
           <NuxtLink
             to="/user/ads"
             class="bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/40 px-3 py-1 rounded-full text-[11px] font-mono font-bold no-underline"
@@ -116,11 +177,11 @@ async function executeCheckout() {
         </div>
 
         <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight m-0">
-          DKP SaaS, <span class="text-emerald-400">Ads &amp; Vault</span> Plans
+          DKP <span class="text-amber-300">XP Wallet</span>, SaaS &amp; <span class="text-emerald-400">Ads</span> Plans
         </h1>
 
         <p class="text-slate-400 text-sm sm:text-base max-w-2xl leading-relaxed m-0">
-          Attiva campagne <strong class="text-white">Visualizzazioni</strong>, <strong class="text-white">Click</strong> o <strong class="text-white">Ibride</strong> collegate a <NuxtLink to="/user/ads" class="text-cyan-400 underline">I Miei Link</NuxtLink>, oppure sblocca chiavi <code class="text-emerald-400 font-mono">dkp_live_...</code> per Sentinel Scan, OpenUI Studio e BEMYAGENT.md.
+          Ricarica il tuo <strong class="text-amber-300">Wallet XP</strong>, attiva campagne <strong class="text-white">Visualizzazioni / Click</strong> oppure sblocca chiavi <code class="text-emerald-400 font-mono">dkp_live_...</code>.
         </p>
       </header>
 
@@ -128,7 +189,7 @@ async function executeCheckout() {
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="Filtra campagne Visualizzazioni, Click, Ibrido o piani SaaS..."
+          placeholder="Filtra pacchetti XP, campagne Ads o piani SaaS..."
           class="flex-1 bg-[#020420] border border-slate-800 focus:border-emerald-400 text-white px-4 py-2.5 rounded-xl outline-none"
         />
 
@@ -139,6 +200,13 @@ async function executeCheckout() {
             :class="['px-3.5 py-2 rounded-xl border font-bold cursor-pointer', activeCategory === 'ALL' ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-[#020420] text-slate-300 border-slate-800']"
           >
             Tutti ({{ counts.ALL }})
+          </button>
+          <button
+            type="button"
+            @click="activeCategory = 'xp_packs'"
+            :class="['px-3.5 py-2 rounded-xl border font-bold cursor-pointer', activeCategory === 'xp_packs' ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-[#020420] text-amber-300 border-amber-500/40']"
+          >
+            ⚡ Pacchetti XP ({{ counts.xp_packs }})
           </button>
           <button
             type="button"
@@ -157,7 +225,7 @@ async function executeCheckout() {
           <button
             type="button"
             @click="activeCategory = 'vault_pro'"
-            :class="['px-3.5 py-2 rounded-xl border font-bold cursor-pointer', activeCategory === 'vault_pro' ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-[#020420] text-slate-300 border-slate-800']"
+            :class="['px-3.5 py-2 rounded-xl border font-bold cursor-pointer', activeCategory === 'vault_pro' ? 'bg-emerald-400 text-slate-950 border-emerald-300' : 'bg-[#020420] text-slate-300 border-slate-800']"
           >
             Proof of Safety ({{ counts.vault_pro }})
           </button>
@@ -203,7 +271,7 @@ async function executeCheckout() {
             @click="openCheckout(item)"
             class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono font-black text-xs cursor-pointer transition-colors"
           >
-            Attiva con Stripe
+            {{ String(item.id).startsWith('xp-pack-') ? '⚡ Acquista & Accredita XP' : 'Attiva con Stripe / PayPal' }}
           </button>
         </article>
       </section>
@@ -228,14 +296,11 @@ async function executeCheckout() {
 
           <div class="text-xl font-mono font-black text-emerald-400">
             EUR {{ selectedProduct.price.toFixed(2) }}
-            <span class="text-xs text-slate-400 font-normal">
-              ({{ selectedProduct.billingCycle === 'monthly' ? 'Abbonamento mensile' : 'Pagamento singolo' }})
-            </span>
           </div>
 
           <form @submit.prevent="executeCheckout" class="space-y-4 font-mono text-xs">
             <div>
-              <label class="block text-slate-400 font-bold mb-1">Email per attivazione e gestione in I Miei Link *</label>
+              <label class="block text-slate-400 font-bold mb-1">Email per ricevuta e sincronizzazione *</label>
               <input
                 v-model="customerEmail"
                 type="email"
@@ -256,6 +321,10 @@ async function executeCheckout() {
               </label>
             </div>
 
+            <div v-if="successMessage" class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
+              ✅ {{ successMessage }}
+            </div>
+
             <div v-if="errorMessage" class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300">
               {{ errorMessage }}
             </div>
@@ -265,7 +334,7 @@ async function executeCheckout() {
               :disabled="isLoading"
               class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black cursor-pointer disabled:opacity-50"
             >
-              {{ isLoading ? 'Reindirizzamento Stripe...' : 'Procedi al Pagamento' }}
+              {{ isLoading ? 'Elaborazione...' : 'Procedi al Pagamento' }}
             </button>
           </form>
         </div>

@@ -5,7 +5,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 useHead({
-  title: 'API Status & Latency ÔÇö DevKernelPulse v2.6-PURE-SQL',
+  title: 'API Status & Latency DevKernelPulse v2.6-PURE-SQL',
   meta: [
     { name: 'description', content: 'Monitoraggio in tempo reale dello stato dei microservizi, latenza GCP europe-west4 e uptime dell\'infrastruttura DevKernelPulse v2.6-PURE-SQL.' }
   ]
@@ -157,7 +157,7 @@ useDkpSeo({
             
             <!-- Metriche Servizio -->
             <div class="flex items-center gap-4 sm:gap-6 w-full sm:w-auto justify-between sm:justify-end text-xs">
-              <span class="text-sky-400 font-bold w-16 text-right">ÔÜí {{ s.latency }}</span>
+              <span class="text-sky-400 font-bold w-16 text-right"> {{ s.latency }}</span>
               <span class="text-slate-400">{{ s.uptime }} Uptime</span>
               <span class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-black px-2.5 py-1 rounded uppercase tracking-wider">Operativo</span>
             </div>
