@@ -1,5 +1,6 @@
+<!-- app/components/nodes/DkpThreadDetailView.vue -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import DkpLayout from '~/components/DkpLayout.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
@@ -7,6 +8,7 @@ import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import DkpUserBadges from '~/components/DkpUserBadges.vue'
+import DkpSentinelMarkdown from '~/components/DkpSentinelMarkdown.vue'
 
 import {
   cleanNodeLabel,
@@ -30,6 +32,15 @@ const quickNavLinks = [
   { to: '/tools', label: 'Developer Tools', badge: 'SAST' }
 ]
 
+const SENTINEL_BOT_NAMES = new Set([
+  'sentinel_ai',
+  'guardian_bot',
+  'snippet_master',
+  'security_watch',
+  'sentinel_dockeeper',
+  'sentinel_archguard'
+])
+
 const { data: threadRes, pending, refresh } = await useAsyncData(
   () => `dkp-node-thread-${props.routePrefix}-${props.threadIdOrSlug}`,
   async () => {
@@ -39,6 +50,9 @@ const { data: threadRes, pending, refresh } = await useAsyncData(
 )
 
 const thread = computed<any>(() => threadRes.value)
+const authorBadges = computed<string[]>(() =>
+  Array.isArray(thread.value?.authorBadges) ? thread.value.authorBadges : []
+)
 const resolvedId = computed<number>(() => Number(thread.value?.id || extractNodeThreadId(props.threadIdOrSlug) || 0))
 const nodeLabel = computed(() => cleanNodeLabel(thread.value?.nodeName || thread.value?.nodeSlug || 'General'))
 const nodeSlugClean = computed(() => String(thread.value?.nodeSlug || 'general').replace(/^(n\/)+/i, '').toLowerCase())
@@ -288,7 +302,7 @@ watch(() => props.threadIdOrSlug, async () => {
             </div>
             <div>
               <div class="text-white font-bold text-sm">@{{ thread.authorUsername || 'alexdpl' }}</div>
-			  <DkpUserBadges :badges="authorBadges || []" :compact="true" />
+              <DkpUserBadges :badges="authorBadges" :compact="true" />
               <div class="text-slate-400 flex flex-wrap items-center gap-3 mt-0.5">
                 <span>{{ thread.createdAt ? new Date(thread.createdAt).toLocaleDateString('it-IT') : 'Oggi' }}</span>
                 <span class="text-amber-300 font-bold">&#9650; {{ displayedKarma }} karma</span>
@@ -308,7 +322,9 @@ watch(() => props.threadIdOrSlug, async () => {
         </div>
 
         <div
-          ref="bodyContainerRef" @click="handleBodyLinkClick" class="dkp-markdown-body text-slate-200 text-sm sm:text-base leading-relaxed pt-2"
+          ref="bodyContainerRef"
+          @click="handleBodyLinkClick"
+          class="dkp-markdown-body text-slate-200 text-sm sm:text-base leading-relaxed pt-2"
           v-html="renderedBodyHtml"
         ></div>
 
@@ -357,22 +373,36 @@ watch(() => props.threadIdOrSlug, async () => {
           <div
             v-for="c in comments"
             :key="c.id"
-            class="bg-[#030712] border border-slate-800 rounded-xl p-4 space-y-1.5"
+            :class="[
+              'rounded-xl p-4 border space-y-2 transition-colors',
+              SENTINEL_BOT_NAMES.has(String(c.authorUsername || c.author || '').toLowerCase())
+                ? 'bg-cyan-950/20 border-cyan-500/40'
+                : 'bg-[#030712] border-slate-800'
+            ]"
           >
-            <div class="flex items-center justify-between font-mono text-xs">
-              <span class="text-cyan-300 font-bold">@{{ c.authorUsername || c.author || 'dev_kernel' }}</span>
+            <div class="flex items-center justify-between gap-2 font-mono text-xs">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-cyan-300 font-bold">@{{ c.authorUsername || c.author || 'dev_kernel' }}</span>
+                <span
+                  v-if="SENTINEL_BOT_NAMES.has(String(c.authorUsername || c.author || '').toLowerCase())"
+                  class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-[10px] font-extrabold"
+                >
+                  BOT // SENTINEL
+                </span>
+              </div>
               <span class="text-slate-500 text-[11px]">{{ c.createdAt ? new Date(c.createdAt).toLocaleString('it-IT') : 'Adesso' }}</span>
             </div>
-            <p class="text-slate-200 text-sm leading-relaxed m-0 whitespace-pre-line">{{ c.content }}</p>
+            <DkpSentinelMarkdown :content="c.content || ''" />
           </div>
         </div>
       </section>
-        <DkpAdsWidget
-             placement="feedInline"
-              layout="horizontal"
-              :limit="3"
-              :show-advertise-link="true"
-           />
+
+      <DkpAdsWidget
+        placement="feedInline"
+        layout="horizontal"
+        :limit="3"
+        :show-advertise-link="true"
+      />
 
       <DkpRelatedBlogWidget />
       <DkpHomeWidget />

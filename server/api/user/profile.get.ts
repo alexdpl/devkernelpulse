@@ -1,3 +1,4 @@
+// server/api/user/profile.get.ts
 import { defineEventHandler, getQuery, readBody, createError, setResponseHeaders } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
@@ -19,6 +20,7 @@ async function ensureUserSocialColumns(db: any) {
     sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS repository_url VARCHAR(255);`,
     sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS website_url VARCHAR(255);`,
     sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS custom_socials_json TEXT;`,
+    sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS badges_json TEXT;`,
     sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS public_email_visible BOOLEAN DEFAULT TRUE;`,
     sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS reputation_tier VARCHAR(50) DEFAULT 'Junior Kernel';`
   ]
@@ -46,6 +48,26 @@ function normalizeCustomSocials(raw: any): Array<{ platform: string; label: stri
       url: String(item?.url || '').trim()
     }))
     .filter((item) => item.url.length > 0)
+}
+
+function parseBadgeList(raw: any): string[] {
+  if (!raw) return []
+  let arr: any[] = []
+  if (Array.isArray(raw)) {
+    arr = raw
+  } else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) arr = parsed
+      else arr = raw.split(',')
+    } catch {
+      arr = raw.split(',')
+    }
+  }
+  return arr
+    .map((b: any) => (typeof b === 'string' ? b : b?.name || b?.badge_name || b?.title || ''))
+    .map((s: string) => String(s || '').trim())
+    .filter(Boolean)
 }
 
 function computeGamificationProgression(xp: number, isAdmin: boolean) {
@@ -175,6 +197,7 @@ export default defineEventHandler(async (event) => {
       repository_url AS "repositoryUrl",
       website_url AS "websiteUrl",
       custom_socials_json AS "customSocialsJson",
+      badges_json AS "badgesJson",
       COALESCE(reputation_tier, 'Architect') AS "reputationTier",
       COALESCE(xp, 0)::int AS xp,
       created_at AS "createdAt"
@@ -196,6 +219,7 @@ export default defineEventHandler(async (event) => {
           avatar: 'https://github.com/alexdpl.png',
           reputationTier: fallbackProg.rankTier,
           xp: fallbackProg.xp,
+          pulseBalance: 0,
           badges: ['Verified Builder', 'Sentinel Contributor'],
           customSocials: []
         },
@@ -221,7 +245,24 @@ export default defineEventHandler(async (event) => {
   const isAdmin = String(u.role || '').toUpperCase() === 'ADMIN' || String(u.username || '').toLowerCase() === 'alexdpl'
   const customSocials = normalizeCustomSocials(u.customSocialsJson)
 
-  // 1. Calcolo XP reale unificato (users.xp + SUM(user_xp_transactions.amount))
+  // 0. Recupero saldo $PULSE e XP dal wallet unificato
+  let walletPulseBalance = 0
+  let walletXpBalance = 0
+  try {
+    const wRes = await db.execute(sql`
+      SELECT COALESCE(xp_balance, 0)::int AS xp_balance, COALESCE(pulse_balance, 0)::int AS pulse_balance
+      FROM user_wallets
+      WHERE user_id = ${userId}
+      LIMIT 1;
+    `)
+    const wRow = extractRows(wRes)[0]
+    if (wRow) {
+      walletXpBalance = Number(wRow.xp_balance || 0)
+      walletPulseBalance = Number(wRow.pulse_balance || 0)
+    }
+  } catch {}
+
+  // 1. Calcolo XP reale unificato
   let txTotalXp = 0
   const xpHistory: Array<{ id: number; action: string; points: number; createdAt: string }> = []
   try {
@@ -249,7 +290,7 @@ export default defineEventHandler(async (event) => {
     }
   } catch {}
 
-  const effectiveXp = Math.max(Number(u.xp || 0), txTotalXp, isAdmin ? 12500 : 250)
+  const effectiveXp = Math.max(Number(u.xp || 0), walletXpBalance, txTotalXp, isAdmin ? 12500 : 250)
   const gamification = computeGamificationProgression(effectiveXp, isAdmin)
 
   // 2. Metriche reali ecosistema (Blog, Nodes, Stories, Comments, Vault)
@@ -262,7 +303,6 @@ export default defineEventHandler(async (event) => {
   const recentActivity: Array<{ type: string; title: string; date: string; url?: string; hash?: string }> = []
   const vaultCerts: Array<{ id: string; title: string; hash: string; toolType?: string; createdAt: string }> = []
 
-  // Blog posts
   try {
     const blogCountRes = await db.execute(sql`
       SELECT COUNT(*)::int AS total
@@ -288,7 +328,6 @@ export default defineEventHandler(async (event) => {
     }
   } catch {}
 
-  // DKP Nodes threads + Vault hash
   try {
     const nodeCountRes = await db.execute(sql`
       SELECT COUNT(*)::int AS total, COALESCE(SUM(karma_score), 0)::int AS karma
@@ -326,7 +365,6 @@ export default defineEventHandler(async (event) => {
     }
   } catch {}
 
-  // Vault Certs dedicati (tabella vault_certs)
   try {
     const vaultRes = await db.execute(sql`
       SELECT id, tool_type AS "toolType", title, hash, created_at AS "createdAt"
@@ -349,7 +387,6 @@ export default defineEventHandler(async (event) => {
     }
   } catch {}
 
-  // Pulse Stories / News
   try {
     const storiesRes = await db.execute(sql`
       SELECT COUNT(*)::int AS total, COALESCE(SUM(points), 0)::int AS karma
@@ -361,7 +398,6 @@ export default defineEventHandler(async (event) => {
     totalKarma += Number(sRow?.karma || 0)
   } catch {}
 
-  // Commenti unificati
   try {
     const commCountRes = await db.execute(sql`
       SELECT COUNT(*)::int AS total
@@ -397,9 +433,32 @@ export default defineEventHandler(async (event) => {
     }
   } catch {}
 
-  const totalContributions = blogCount + nodeThreadsCount + storiesCount + commentsCount
-  const rawRep = 94.0 + Math.min(5.9, (totalContributions * 0.15) + (vaultCerts.length * 0.4) + (isAdmin ? 2.5 : 0))
-  const reputationScore = Number(rawRep.toFixed(1))
+  // 3. UNIONE REALE BADGE: user_badges + users.badges_json + traguardi automatici
+  const dbAssignedBadges: string[] = []
+  try {
+    const ubRes = await db.execute(sql`
+      SELECT b.name
+      FROM user_badges ub
+      JOIN badges b ON b.id = ub.badge_id
+      WHERE ub.user_id = ${userId}
+      ORDER BY ub.awarded_at DESC;
+    `)
+    for (const row of extractRows(ubRes)) {
+      if (row?.name) dbAssignedBadges.push(String(row.name).trim())
+    }
+  } catch {}
+
+  // Eventuali badge salvati dall'Admin nella colonna users.badges_json o users.badges
+  const columnBadges = parseBadgeList(u.badgesJson)
+  try {
+    const rawColRes = await db.execute(sql`
+      SELECT badges FROM users WHERE id = ${userId} LIMIT 1;
+    `)
+    const rawColVal = extractRows(rawColRes)[0]?.badges
+    if (rawColVal) {
+      columnBadges.push(...parseBadgeList(rawColVal))
+    }
+  } catch {}
 
   const earnedBadges: string[] = []
   if (isAdmin) earnedBadges.push('Kernel Admin', 'Architect')
@@ -407,7 +466,22 @@ export default defineEventHandler(async (event) => {
   if (blogCount > 0 || nodeThreadsCount > 0) earnedBadges.push('Top Debater')
   if (effectiveXp >= 2000) earnedBadges.push('Core Pioneer')
   earnedBadges.push('Verified Builder', 'Sentinel Operator')
-  const uniqueBadges = Array.from(new Set(earnedBadges))
+
+  // Deduplica case-insensitive mantenendo i badge reali del DB in prima posizione
+  const seenLower = new Set<string>()
+  const uniqueBadges: string[] = []
+  for (const b of [...dbAssignedBadges, ...columnBadges, ...earnedBadges]) {
+    const clean = String(b || '').trim()
+    const key = clean.toLowerCase()
+    if (clean && !seenLower.has(key)) {
+      seenLower.add(key)
+      uniqueBadges.push(clean)
+    }
+  }
+
+  const totalContributions = blogCount + nodeThreadsCount + storiesCount + commentsCount
+  const rawRep = 94.0 + Math.min(5.9, (totalContributions * 0.15) + (vaultCerts.length * 0.4) + (isAdmin ? 2.5 : 0))
+  const reputationScore = Number(rawRep.toFixed(1))
 
   return {
     success: true,
@@ -415,6 +489,7 @@ export default defineEventHandler(async (event) => {
       user: {
         ...u,
         xp: effectiveXp,
+        pulseBalance: walletPulseBalance,
         reputationTier: gamification.rankTier,
         badges: uniqueBadges,
         github: u.githubUrl || '',
@@ -428,6 +503,7 @@ export default defineEventHandler(async (event) => {
         website: u.websiteUrl || '',
         customSocials
       },
+      badges: uniqueBadges,
       gamification,
       stats: {
         reputationScore,

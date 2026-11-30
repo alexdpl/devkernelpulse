@@ -16,51 +16,85 @@ export const XP_RULES_V2 = {
 export interface XpShopPack {
   id: string
   title: string
+  currency: 'XP' | 'PULSE'
   xpAmount: number
   bonusXp: number
+  pulseAmount: number
   priceEur: number
   badgeLabel: string
   description: string
   highlighted?: boolean
 }
 
+export const BOUNTY_REWARDS_CATALOG = [
+  { id: 'BADGE_PRO', title: 'Badge Pro VIP Dorato', costPulse: 50, badgeName: 'Pro VIP', xpBonus: 50 },
+  { id: 'COLOR_NEON', title: 'Aura Nome Cyan / Emerald Neon', costPulse: 35, badgeName: 'Neon Pioneer', xpBonus: 25 },
+  { id: 'BADGE_ARCHITECT', title: 'Badge Verified Kernel Architect', costPulse: 120, badgeName: 'Kernel Architect', xpBonus: 150 },
+  { id: 'BOOST_SHOWCASE', title: 'Boost Project Showcase (48h)', costPulse: 100, badgeName: null, xpBonus: 75 },
+  { id: 'ADS_STARTER_VOUCHER', title: 'Voucher Campagna ADS (+250 Click)', costPulse: 180, badgeName: 'Network Sponsor', xpBonus: 120 },
+  { id: 'AI_SCAN_PASS', title: 'AI Security Pass (50 Audit SAST)', costPulse: 150, badgeName: 'Security Auditor', xpBonus: 100 },
+  { id: 'VAULT_PRIORITY_SEAL', title: 'Sigillo Vault SHA-256 Priority', costPulse: 200, badgeName: 'Vault Master', xpBonus: 200 },
+  { id: 'XP_SURGE_PACK', title: 'Boost +500 XP Instant Rank', costPulse: 90, badgeName: null, xpBonus: 500 },
+  { id: 'SDK_LICENSE', title: 'Licenza DKP SDK Enterprise', costPulse: 300, badgeName: 'SDK Enterprise', xpBonus: 250 },
+  { id: 'KERNEL_COUNCIL_PASS', title: 'Kernel Governance Council Pass', costPulse: 400, badgeName: 'Founding Council', xpBonus: 400 }
+]
+
 export const XP_PACKS_CATALOG: XpShopPack[] = [
   {
     id: 'xp-pack-500',
-    title: 'Starter Kernel Pack (500 XP)',
+    title: 'Starter Kernel Pack (500 XP + 50 $PULSE)',
+    currency: 'XP',
     xpAmount: 500,
     bonusXp: 0,
+    pulseAmount: 50,
     priceEur: 4.99,
     badgeLabel: 'XP STARTER',
-    description: 'Accredito immediato di 500 XP sul tuo Wallet Pure SQL per boost di livello e reputazione.'
+    description: 'Accredito immediato di 500 XP + 50 $PULSE sul tuo Wallet Pure SQL.'
   },
   {
     id: 'xp-pack-1500',
-    title: 'Builder Surge Pack (1.650 XP)',
+    title: 'Builder Surge Pack (1.650 XP + 200 $PULSE)',
+    currency: 'XP',
     xpAmount: 1500,
     bonusXp: 150,
+    pulseAmount: 200,
     priceEur: 12.99,
     badgeLabel: '+10% BONUS XP',
-    description: '1.500 XP base + 150 XP bonus accreditati istantaneamente sul tuo Wallet DKP.',
+    description: '1.500 XP base + 150 XP bonus + 200 $PULSE accreditati istantaneamente.',
     highlighted: true
   },
   {
+    id: 'pulse-pack-500',
+    title: 'Bounty & Ads Vault (500 $PULSE + 250 XP)',
+    currency: 'PULSE',
+    xpAmount: 250,
+    bonusXp: 0,
+    pulseAmount: 500,
+    priceEur: 19.99,
+    badgeLabel: 'BOUNTY & ADS',
+    description: '500 $PULSE per riscattare Badge Bounty esclusivi o finanziare campagne ADS + 250 XP.'
+  },
+  {
     id: 'xp-pack-5000',
-    title: 'Architect Core Pack (5.750 XP)',
+    title: 'Architect Core Pack (5.750 XP + 750 $PULSE)',
+    currency: 'XP',
     xpAmount: 5000,
     bonusXp: 750,
+    pulseAmount: 750,
     priceEur: 34.99,
     badgeLabel: '+15% BONUS XP',
-    description: '5.000 XP base + 750 XP bonus per scalare rapidamente verso Pulse Architect e S-Tier.'
+    description: '5.000 XP base + 750 XP bonus + 750 $PULSE con ricevuta verificabile nel ledger.'
   },
   {
     id: 'xp-pack-15000',
-    title: 'S-Tier Sovereign Pack (18.000 XP)',
+    title: 'S-Tier Sovereign Pack (18.000 XP + 2.500 $PULSE)',
+    currency: 'XP',
     xpAmount: 15000,
     bonusXp: 3000,
+    pulseAmount: 2500,
     priceEur: 89.0,
     badgeLabel: '+20% BONUS XP',
-    description: '15.000 XP base + 3.000 XP bonus con ricevuta verificabile nel registro transazioni.'
+    description: '15.000 XP base + 3.000 XP bonus + 2.500 $PULSE per S-Tier, Bounty e ADS.'
   }
 ]
 
@@ -73,16 +107,30 @@ let isGamificationReady = false
 export async function ensureDkpGamificationSchema(db: any): Promise<void> {
   if (!db || isGamificationReady) return
 
-  // 1. Tabella wallet (saldo XP, guadagnati vs acquistati)
+  // 1. Tabella wallet (saldo XP + $PULSE persistente)
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS wallet (
       user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       xp_balance INTEGER NOT NULL DEFAULT 0,
       earned_xp INTEGER NOT NULL DEFAULT 0,
       purchased_xp INTEGER NOT NULL DEFAULT 0,
+      pulse_balance INTEGER NOT NULL DEFAULT 0,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `)
+
+  // Migrazione colonne retrocompatibili su wallet e users
+  await db.execute(sql`
+    ALTER TABLE wallet
+      ADD COLUMN IF NOT EXISTS pulse_balance INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS earned_xp INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS purchased_xp INTEGER NOT NULL DEFAULT 0;
+  `).catch(() => null)
+
+  await db.execute(sql`
+    ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS pulse_balance INTEGER NOT NULL DEFAULT 0;
+  `).catch(() => null)
 
   // 2. Tabella badges (4 colori DKP: emerald, cyan, violet, amber)
   await db.execute(sql`
@@ -142,7 +190,37 @@ export async function ensureDkpGamificationSchema(db: any): Promise<void> {
     );
   `)
 
-  // 6. Tabella user_streaks
+  // 6. Tabella bounties (Premi riscattabili con $PULSE o XP che assegnano Badge permanenti)
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS bounties (
+      id SERIAL PRIMARY KEY,
+      slug VARCHAR(120) UNIQUE NOT NULL,
+      title VARCHAR(180) NOT NULL,
+      description TEXT NOT NULL,
+      cost_amount INTEGER NOT NULL DEFAULT 100,
+      currency VARCHAR(16) NOT NULL DEFAULT 'PULSE',
+      badge_slug VARCHAR(120),
+      icon_svg TEXT NOT NULL DEFAULT '🏆',
+      color_tone VARCHAR(24) NOT NULL DEFAULT 'amber',
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `)
+
+  // 7. Tabella user_bounties
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS user_bounties (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      bounty_id INTEGER NOT NULL REFERENCES bounties(id) ON DELETE CASCADE,
+      cost_paid INTEGER NOT NULL DEFAULT 0,
+      currency VARCHAR(16) NOT NULL DEFAULT 'PULSE',
+      redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(user_id, bounty_id)
+    );
+  `)
+
+  // 8. Tabella user_streaks
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS user_streaks (
       user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -156,10 +234,11 @@ export async function ensureDkpGamificationSchema(db: any): Promise<void> {
     );
   `)
 
-  // Estensione retrocompatibile di xp_transactions per distinguere earned vs purchased
+  // Estensione retrocompatibile di xp_transactions
   await db.execute(sql`
     ALTER TABLE xp_transactions
       ADD COLUMN IF NOT EXISTS source_type VARCHAR(32) DEFAULT 'earned',
+      ADD COLUMN IF NOT EXISTS currency VARCHAR(16) DEFAULT 'XP',
       ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
   `).catch(() => null)
 
@@ -215,21 +294,39 @@ export async function seedCoreGamificationData(db: any): Promise<void> {
       isUnique: false
     },
     {
-      slug: 'top-debater',
-      name: 'Top Debater',
-      description: 'Raggiunti 500 XP attraverso discussioni tecniche e risposte utili nei Nodi.',
-      iconSvg: '💬',
-      colorTone: 'emerald',
-      triggerRule: 'XP_500',
+      slug: 'sentinel-guardian',
+      name: 'Sentinel Guardian',
+      description: 'Riscattato nel Bounty Store: certifica il supporto attivo alla rete di sicurezza Sentinel.',
+      iconSvg: '🛡️',
+      colorTone: 'violet',
+      triggerRule: 'BOUNTY_REWARD',
       isUnique: false
     },
     {
-      slug: 'node-architect',
-      name: 'Node Architect',
-      description: 'Raggiunti 1.500 XP nell’ecosistema DevKernelPulse.',
+      slug: 'vault-master',
+      name: 'Vault Master',
+      description: 'Riscattato nel Bounty Store: sigillo permanente per architetti della notarizzazione SHA-256.',
+      iconSvg: '🔐',
+      colorTone: 'emerald',
+      triggerRule: 'BOUNTY_REWARD',
+      isUnique: false
+    },
+    {
+      slug: 'kernel-patron',
+      name: 'Kernel Patron',
+      description: 'Riscattato nel Bounty Store: badge Oro permanente per i sostenitori ufficiali del Kernel.',
+      iconSvg: '👑',
+      colorTone: 'amber',
+      triggerRule: 'BOUNTY_REWARD',
+      isUnique: false
+    },
+    {
+      slug: 'pulse-architect',
+      name: 'Pulse Architect',
+      description: 'Riscattato con XP nel Bounty Store: status pubblico da System Architect.',
       iconSvg: '⚡',
-      colorTone: 'violet',
-      triggerRule: 'XP_1500',
+      colorTone: 'cyan',
+      triggerRule: 'BOUNTY_REWARD',
       isUnique: false
     }
   ]
@@ -295,25 +392,100 @@ export async function seedCoreGamificationData(db: any): Promise<void> {
       ON CONFLICT (slug) DO NOTHING;
     `).catch(() => null)
   }
+
+  const defaultBounties = [
+    {
+      slug: 'bounty-sentinel-guardian',
+      title: 'Badge Sentinel Guardian (Violet)',
+      description: 'Sblocca permanentemente il badge Violet "Sentinel Guardian" sul tuo profilo pubblico e accanto ai tuoi commenti.',
+      costAmount: 150,
+      currency: 'PULSE',
+      badgeSlug: 'sentinel-guardian',
+      iconSvg: '🛡️',
+      colorTone: 'violet'
+    },
+    {
+      slug: 'bounty-vault-master',
+      title: 'Badge Vault Master (Emerald)',
+      description: 'Sigillo crittografico Emerald permanente visibile nella tua scheda profilo e nei thread tecnici.',
+      costAmount: 250,
+      currency: 'PULSE',
+      badgeSlug: 'vault-master',
+      iconSvg: '🔐',
+      colorTone: 'emerald'
+    },
+    {
+      slug: 'bounty-kernel-patron',
+      title: 'Badge Kernel Patron (Oro)',
+      description: 'Badge Oro esclusivo che attesta il tuo ruolo di Patron ufficiale dell’ecosistema DevKernelPulse.',
+      costAmount: 500,
+      currency: 'PULSE',
+      badgeSlug: 'kernel-patron',
+      iconSvg: '👑',
+      colorTone: 'amber'
+    },
+    {
+      slug: 'bounty-pulse-architect',
+      title: 'Badge Pulse Architect (Cyan • Riscatto XP)',
+      description: 'Converti 600 XP del tuo saldo in un badge Cyan permanente sul tuo profilo developer.',
+      costAmount: 600,
+      currency: 'XP',
+      badgeSlug: 'pulse-architect',
+      iconSvg: '⚡',
+      colorTone: 'cyan'
+    }
+  ]
+
+  for (const b of defaultBounties) {
+    await db.execute(sql`
+      INSERT INTO bounties (slug, title, description, cost_amount, currency, badge_slug, icon_svg, color_tone, is_active)
+      VALUES (${b.slug}, ${b.title}, ${b.description}, ${b.costAmount}, ${b.currency}, ${b.badgeSlug}, ${b.iconSvg}, ${b.colorTone}, TRUE)
+      ON CONFLICT (slug) DO NOTHING;
+    `).catch(() => null)
+  }
 }
 
+/**
+ * Inizializza la riga wallet SOLO se non esiste (senza sovrascrivere mai spese precedenti con GREATEST!)
+ * e mantiene users.xp / users.pulse_balance allineati a wallet.
+ */
 export async function ensureUserWallet(db: any, userId: number) {
   await ensureDkpGamificationSchema(db)
-  const uRes = await db.execute(sql`SELECT id, COALESCE(xp, 0) AS xp FROM users WHERE id = ${userId} LIMIT 1;`)
+  const uRes = await db.execute(sql`
+    SELECT id, COALESCE(xp, 0) AS xp, COALESCE(pulse_balance, 0) AS pulse_balance
+    FROM users
+    WHERE id = ${userId}
+    LIMIT 1;
+  `)
   const user = extractRows(uRes)[0]
   if (!user) return null
 
   const baseXp = Number(user.xp || 0)
+  const basePulse = Number(user.pulse_balance || 0)
+
   await db.execute(sql`
-    INSERT INTO wallet (user_id, xp_balance, earned_xp, purchased_xp, updated_at)
-    VALUES (${userId}, ${baseXp}, ${baseXp}, 0, NOW())
-    ON CONFLICT (user_id) DO UPDATE SET
-      xp_balance = GREATEST(wallet.xp_balance, ${baseXp}),
-      updated_at = NOW();
+    INSERT INTO wallet (user_id, xp_balance, earned_xp, purchased_xp, pulse_balance, updated_at)
+    VALUES (${userId}, ${baseXp}, ${baseXp}, 0, ${basePulse}, NOW())
+    ON CONFLICT (user_id) DO NOTHING;
   `)
 
   const wRes = await db.execute(sql`SELECT * FROM wallet WHERE user_id = ${userId} LIMIT 1;`)
-  return extractRows(wRes)[0]
+  const walletRow = extractRows(wRes)[0]
+
+  // Allinea users ai valori autorevoli di wallet (così F5/refresh legge sempre lo stesso numero)
+  if (walletRow) {
+    const authXp = Number(walletRow.xp_balance || 0)
+    const authPulse = Number(walletRow.pulse_balance || 0)
+    if (authXp !== baseXp || authPulse !== basePulse) {
+      await db.execute(sql`
+        UPDATE users
+        SET xp = ${authXp}, pulse_balance = ${authPulse}
+        WHERE id = ${userId};
+      `).catch(() => null)
+    }
+  }
+
+  return walletRow
 }
 
 export async function grantUserXp(
@@ -322,14 +494,16 @@ export async function grantUserXp(
     userId: number
     points: number
     action: string
-    sourceType?: 'earned' | 'purchased' | 'quest' | 'streak' | 'admin'
+    sourceType?: 'earned' | 'purchased' | 'quest' | 'streak' | 'admin' | 'bounty'
     trackStreak?: boolean
+    pulseDelta?: number
   }
 ) {
   await ensureDkpGamificationSchema(db)
-  const { userId, points, action, sourceType = 'earned', trackStreak = true } = params
+  const { userId, points, action, sourceType = 'earned', trackStreak = true, pulseDelta = 0 } = params
   const delta = Math.trunc(Number(points || 0))
-  if (!userId || delta === 0) return null
+  const pDelta = Math.trunc(Number(pulseDelta || 0))
+  if (!userId || (delta === 0 && pDelta === 0)) return ensureUserWallet(db, userId)
 
   await ensureUserWallet(db, userId)
 
@@ -337,38 +511,166 @@ export async function grantUserXp(
   const earnedDelta = !isPurchased && delta > 0 ? delta : 0
   const purchasedDelta = isPurchased && delta > 0 ? delta : 0
 
-  await db.execute(sql`
-    UPDATE users
-    SET xp = GREATEST(0, COALESCE(xp, 0) + ${delta})
-    WHERE id = ${userId};
-  `)
-
-  await db.execute(sql`
+  const updRes = await db.execute(sql`
     UPDATE wallet
     SET
       xp_balance = GREATEST(0, xp_balance + ${delta}),
       earned_xp = GREATEST(0, earned_xp + ${earnedDelta}),
       purchased_xp = GREATEST(0, purchased_xp + ${purchasedDelta}),
+      pulse_balance = GREATEST(0, pulse_balance + ${pDelta}),
       updated_at = NOW()
-    WHERE user_id = ${userId};
+    WHERE user_id = ${userId}
+    RETURNING *;
   `)
 
-  await db.execute(sql`
-    INSERT INTO xp_transactions (user_id, action, points, source_type)
-    VALUES (${userId}, ${action}, ${delta}, ${sourceType});
-  `).catch(async () => {
+  const updated = extractRows(updRes)[0]
+  if (updated) {
     await db.execute(sql`
-      INSERT INTO xp_transactions (user_id, action, points)
-      VALUES (${userId}, ${action}, ${delta});
+      UPDATE users
+      SET
+        xp = ${Number(updated.xp_balance || 0)},
+        pulse_balance = ${Number(updated.pulse_balance || 0)}
+      WHERE id = ${userId};
     `)
-  })
+  }
+
+  if (delta !== 0) {
+    await db.execute(sql`
+      INSERT INTO xp_transactions (user_id, action, points, source_type, currency)
+      VALUES (${userId}, ${action}, ${delta}, ${sourceType}, 'XP');
+    `).catch(async () => {
+      await db.execute(sql`
+        INSERT INTO xp_transactions (user_id, action, points)
+        VALUES (${userId}, ${action}, ${delta});
+      `)
+    })
+  }
+
+  if (pDelta !== 0) {
+    await db.execute(sql`
+      INSERT INTO xp_transactions (user_id, action, points, source_type, currency)
+      VALUES (${userId}, ${action}, ${pDelta}, ${sourceType}, 'PULSE');
+    `).catch(async () => {
+      await db.execute(sql`
+        INSERT INTO xp_transactions (user_id, action, points)
+        VALUES (${userId}, ${`${action} (${pDelta >= 0 ? '+' : ''}${pDelta} $PULSE)`}, ${pDelta});
+      `)
+    })
+  }
 
   if (trackStreak && delta > 0 && !isPurchased) {
     await recordUserDailyActivity(db, userId).catch(() => null)
   }
 
-  const wRes = await db.execute(sql`SELECT * FROM wallet WHERE user_id = ${userId} LIMIT 1;`)
-  return extractRows(wRes)[0]
+  return updated
+}
+
+export async function redeemBountyReward(
+  db: any,
+  params: {
+    userId: number
+    bountyId: number
+  }
+) {
+  await ensureDkpGamificationSchema(db)
+  const { userId, bountyId } = params
+
+  const bRes = await db.execute(sql`
+    SELECT * FROM bounties WHERE id = ${bountyId} AND is_active = TRUE LIMIT 1;
+  `)
+  const bounty = extractRows(bRes)[0]
+  if (!bounty) {
+    return { ok: false, statusCode: 404, message: 'Premio Bounty non trovato o non attivo.' }
+  }
+
+  const alreadyRes = await db.execute(sql`
+    SELECT id FROM user_bounties WHERE user_id = ${userId} AND bounty_id = ${bountyId} LIMIT 1;
+  `)
+  if (extractRows(alreadyRes).length > 0) {
+    return { ok: false, statusCode: 409, message: 'Hai già riscattato questo premio Bounty!' }
+  }
+
+  await ensureUserWallet(db, userId)
+
+  const cost = Math.max(1, Number(bounty.cost_amount || 0))
+  const currency = String(bounty.currency || 'PULSE').toUpperCase() === 'XP' ? 'XP' : 'PULSE'
+
+  // Decurtazione atomica SQL con guardia anti-saldo negativo
+  const deductRes = currency === 'PULSE'
+    ? await db.execute(sql`
+        UPDATE wallet
+        SET pulse_balance = pulse_balance - ${cost}, updated_at = NOW()
+        WHERE user_id = ${userId} AND pulse_balance >= ${cost}
+        RETURNING xp_balance, earned_xp, purchased_xp, pulse_balance;
+      `)
+    : await db.execute(sql`
+        UPDATE wallet
+        SET xp_balance = xp_balance - ${cost}, updated_at = NOW()
+        WHERE user_id = ${userId} AND xp_balance >= ${cost}
+        RETURNING xp_balance, earned_xp, purchased_xp, pulse_balance;
+      `)
+
+  const updatedWallet = extractRows(deductRes)[0]
+  if (!updatedWallet) {
+    return {
+      ok: false,
+      statusCode: 400,
+      message: `Saldo ${currency === 'PULSE' ? '$PULSE' : 'XP'} insufficiente (richiesti ${cost} ${currency === 'PULSE' ? '$PULSE' : 'XP'}).`
+    }
+  }
+
+  // Sincronizzazione immediata tabella users (garantisce persistenza dopo F5/refresh)
+  await db.execute(sql`
+    UPDATE users
+    SET
+      xp = ${Number(updatedWallet.xp_balance || 0)},
+      pulse_balance = ${Number(updatedWallet.pulse_balance || 0)}
+    WHERE id = ${userId};
+  `)
+
+  // Registra riscatto permanente in user_bounties
+  await db.execute(sql`
+    INSERT INTO user_bounties (user_id, bounty_id, cost_paid, currency, redeemed_at)
+    VALUES (${userId}, ${bountyId}, ${cost}, ${currency}, NOW());
+  `)
+
+  // Registra transazione negativa nel ledger
+  const txLabel = `[BOUNTY] Riscatto "${bounty.title}" (-${cost} ${currency === 'PULSE' ? '$PULSE' : 'XP'})`
+  await db.execute(sql`
+    INSERT INTO xp_transactions (user_id, action, points, source_type, currency)
+    VALUES (${userId}, ${txLabel}, ${-cost}, 'bounty', ${currency});
+  `).catch(async () => {
+    await db.execute(sql`
+      INSERT INTO xp_transactions (user_id, action, points)
+      VALUES (${userId}, ${txLabel}, ${-cost});
+    `)
+  })
+
+  // Assegna permanentemente il Badge al profilo utente
+  let unlockedBadge: string | null = null
+  if (bounty.badge_slug) {
+    const badgeRes = await grantUserBadge(db, {
+      userId,
+      badgeSlugOrId: String(bounty.badge_slug),
+      reason: `Riscattato nel Bounty Store: ${bounty.title}`
+    })
+    unlockedBadge = badgeRes.badgeName || String(bounty.badge_slug)
+  }
+
+  return {
+    ok: true,
+    statusCode: 200,
+    message: unlockedBadge
+      ? `Premio "${bounty.title}" riscattato! Scalati ${cost} ${currency === 'PULSE' ? '$PULSE' : 'XP'} e assegnato permanentemente il Badge "${unlockedBadge}".`
+      : `Premio "${bounty.title}" riscattato! Scalati ${cost} ${currency === 'PULSE' ? '$PULSE' : 'XP'}.`,
+    wallet: {
+      xpBalance: Number(updatedWallet.xp_balance || 0),
+      earnedXp: Number(updatedWallet.earned_xp || 0),
+      purchasedXp: Number(updatedWallet.purchased_xp || 0),
+      pulseBalance: Number(updatedWallet.pulse_balance || 0)
+    },
+    unlockedBadge
+  }
 }
 
 export async function grantUserBadge(
@@ -389,7 +691,6 @@ export async function grantUserBadge(
   const badge = extractRows(bRes)[0]
   if (!badge) return { awarded: false, message: 'Badge non trovato.' }
 
-  // Se is_unique = true, verifica che non sia già stato assegnato ad alcun utente
   if (badge.is_unique) {
     const ownerRes = await db.execute(sql`
       SELECT user_id FROM user_badges WHERE badge_id = ${Number(badge.id)} LIMIT 1;
@@ -406,11 +707,7 @@ export async function grantUserBadge(
     RETURNING id;
   `)
 
-  if (extractRows(insRes).length === 0) {
-    return { awarded: false, message: `L'utente possiede già il badge "${badge.name}".` }
-  }
-
-  // Sincronizza anche nella colonna JSONB users.badges per retrocompatibilità totale
+  // Sincronizza sempre nella colonna JSONB users.badges per retrocompatibilità totale
   await db.execute(sql`
     UPDATE users
     SET badges = CASE
@@ -420,6 +717,14 @@ export async function grantUserBadge(
     END
     WHERE id = ${userId};
   `).catch(() => null)
+
+  if (extractRows(insRes).length === 0) {
+    return {
+      awarded: false,
+      badgeName: String(badge.name),
+      message: `L'utente possiede già il badge "${badge.name}".`
+    }
+  }
 
   return {
     awarded: true,
@@ -431,7 +736,6 @@ export async function grantUserBadge(
 export async function seedFoundingMemberBadges(db: any) {
   await ensureDkpGamificationSchema(db)
 
-  // 1. Crea i 100 badge unici Founding Member #001 .. #100
   for (let i = 1; i <= 100; i++) {
     const numStr = String(i).padStart(3, '0')
     const slug = `founding-member-${numStr}`
@@ -445,7 +749,6 @@ export async function seedFoundingMemberBadges(db: any) {
     `).catch(() => null)
   }
 
-  // 2. Assegna ai primi 100 utenti registrati (esclusi eventuali bot)
   const usersRes = await db.execute(sql`
     SELECT id, username
     FROM users
@@ -511,7 +814,6 @@ export async function recordUserDailyActivity(db: any, userId: number) {
     longestStreak = Math.max(Number(row.longest_streak || 0), currentStreak)
   }
 
-  // 7 giorni consecutivi -> +150 XP
   if (currentStreak >= 7 && !m7) {
     m7 = true
     await grantUserXp(db, {
@@ -523,7 +825,6 @@ export async function recordUserDailyActivity(db: any, userId: number) {
     })
   }
 
-  // 30 giorni consecutivi -> Badge "Loyal Member"
   if (currentStreak >= 30 && !m30) {
     m30 = true
     await grantUserBadge(db, {
@@ -533,7 +834,6 @@ export async function recordUserDailyActivity(db: any, userId: number) {
     })
   }
 
-  // 100 giorni consecutivi -> Badge "DKP Veteran"
   if (currentStreak >= 100 && !m100) {
     m100 = true
     await grantUserBadge(db, {

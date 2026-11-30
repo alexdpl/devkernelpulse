@@ -789,6 +789,15 @@ async function handleLogout() {
                     <span>🛡️</span>
                     <span>Sentinel Network Console</span>
                   </NuxtLink>
+				  <NuxtLink
+                    :to="getMainUrl('/admin/gamification')"
+                    external
+                    class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-violet-300 font-bold hover:bg-violet-500/15 transition-colors no-underline"
+                    @click="closeAllDropdowns"
+                  >
+                    <span>🏆️</span>
+                    <span>XP, Badges & Quests</span>
+                  </NuxtLink>
                   <NuxtLink
                     :to="getMainUrl('/admin/nodes')"
                     external

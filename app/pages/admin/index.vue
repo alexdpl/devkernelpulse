@@ -230,6 +230,8 @@ onMounted(loadOverview)
     seo-title="DKP Admin Dashboard Main v2.6 — DevKernelPulse"
   >
     <template #actions>
+  <div class="flex flex-col sm:items-end gap-2.5">
+    <div class="flex flex-wrap items-center gap-2.5">
       <NuxtLink
         to="/admin/sentinels"
         class="px-4 py-2.5 rounded-xl bg-violet-500/20 border border-violet-400/50 text-violet-200 hover:bg-violet-500/30 font-bold no-underline transition-colors"
@@ -244,7 +246,17 @@ onMounted(loadOverview)
       >
         {{ isLoading ? 'Sincronizzazione...' : 'Sincronizza Telemetria' }}
       </button>
-    </template>
+    </div>
+
+    <NuxtLink
+      to="/admin/gamification"
+      class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:opacity-95 text-slate-950 font-extrabold border border-amber-300/80 shadow-[0_0_16px_rgba(245,158,11,0.35)] no-underline transition-all"
+    >
+      <span>🏆</span>
+      <span>Admin Gamification XP &amp; Badges</span>
+    </NuxtLink>
+  </div>
+</template>
 
     <!-- 1. 4 HERO CARD PRINCIPALI (Stile identico alla Home Page) -->
     <section aria-label="Primary Control Pillars" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

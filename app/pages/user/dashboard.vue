@@ -4,6 +4,7 @@ import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DkpEditor from '~/components/blog/DkpEditor.vue'
 import UserXpHistory from '~/components/UserXpHistory.vue'
+import DkpUserBadges from '~/components/DkpUserBadges.vue'
 import DkpPulseManager from '~/components/dashboard/DkpPulseManager.vue'
 import DkpCommentsManager from '~/components/dashboard/DkpCommentsManager.vue'
 import DKPnodesRichEditor from '~/components/DKPnodesRichEditor.vue'
@@ -54,7 +55,12 @@ const { currentUser } = useAuthCore()
 const { getMainUrl } = useDomain()
 
 const resolvedUserId = computed(() => currentUser.value?.id || 1)
-const isAdmin = computed(() => String(currentUser.value?.role || '').toUpperCase() === 'ADMIN')
+const resolvedUsername = computed(() => currentUser.value?.username || 'alexdpl')
+const isAdmin = computed(
+  () =>
+    String(currentUser.value?.role || '').toUpperCase() === 'ADMIN' ||
+    resolvedUsername.value.toLowerCase() === 'alexdpl'
+)
 
 const activeTab = computed({
   get: () => (route.query.tab as string) || 'profile',
@@ -77,13 +83,79 @@ const contentTab = computed<'blog' | 'pulse' | 'nodes' | 'comments'>({
   }
 })
 
-// --- STATI E PAGINAZIONE POST BLOG ---
+// ==========================================
+// SALDO WALLET LIVE ($PULSE + XP)
+// ==========================================
+const walletStats = ref<{ xpBalance: number; pulseBalance: number }>({
+  xpBalance: Number((currentUser.value as any)?.xp || 0),
+  pulseBalance: Number((currentUser.value as any)?.pulse_balance || 0)
+})
+
+async function fetchLiveWallet() {
+  try {
+    const res: any = await $fetch('/api/user/wallet', {
+      query: { _t: Date.now() }
+    }).catch(() => null)
+    const w = res?.wallet || res?.data
+    if (w) {
+      walletStats.value = {
+        xpBalance: Number(w.xpBalance ?? w.xp_balance ?? walletStats.value.xpBalance),
+        pulseBalance: Number(w.pulseBalance ?? w.pulse_balance ?? walletStats.value.pulseBalance)
+      }
+      if (w.xpBalance !== undefined || w.xp_balance !== undefined) {
+        userProfileData.value.xp = walletStats.value.xpBalance
+      }
+    }
+  } catch {
+    // Fallback silenzioso
+  }
+}
+
+// ==========================================
+// STATI E PAGINAZIONE POST BLOG
+// ==========================================
 const articles = ref<any[]>([])
 const searchQuery = ref('')
+const blogStatusFilter = ref<'ALL' | 'published' | 'draft'>('ALL')
 const currentPage = ref(1)
 const itemsPerPage = 5
 
-// --- STATI, RICERCA E PAGINAZIONE THREAD NODES ---
+const filteredAndPaginatedPosts = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  const filtered = articles.value.filter((post) => {
+    if (blogStatusFilter.value !== 'ALL' && String(post.status || 'published') !== blogStatusFilter.value) {
+      return false
+    }
+    if (!q) return true
+    return (
+      String(post.title || '').toLowerCase().includes(q) ||
+      String(post.category || '').toLowerCase().includes(q) ||
+      (Array.isArray(post.tags) && post.tags.some((tag: string) => String(tag).toLowerCase().includes(q)))
+    )
+  })
+
+  const totalItems = filtered.length
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage))
+  const safePage = Math.min(Math.max(1, currentPage.value), totalPages)
+  const start = (safePage - 1) * itemsPerPage
+
+  return {
+    items: filtered.slice(start, start + itemsPerPage),
+    totalItems,
+    totalPages,
+    currentPage: safePage,
+    startIndex: totalItems === 0 ? 0 : start + 1,
+    endIndex: Math.min(start + itemsPerPage, totalItems)
+  }
+})
+
+watch([searchQuery, blogStatusFilter], () => {
+  currentPage.value = 1
+})
+
+// ==========================================
+// STATI, RICERCA E PAGINAZIONE THREAD NODES
+// ==========================================
 const myThreads = ref<any[]>([])
 const isLoadingThreads = ref(false)
 const threadSearchQuery = ref('')
@@ -176,29 +248,15 @@ async function deleteNodeThread(id: number) {
   }
 }
 
-const filteredAndPaginatedPosts = computed(() => {
-  const filtered = articles.value.filter(post =>
-    post.title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-    (post.tags && post.tags.some((tag: string) => tag.toLowerCase().includes(searchQuery.value.toLowerCase())))
-  )
-  const start = (currentPage.value - 1) * itemsPerPage
-  return {
-    items: filtered.slice(start, start + itemsPerPage),
-    totalItems: filtered.length,
-    totalPages: Math.ceil(filtered.length / itemsPerPage) || 1
-  }
-})
-
-watch(searchQuery, () => {
-  currentPage.value = 1
-})
-
 const showToast = ref(false)
 const toastMessage = ref('')
+let toastTimer: ReturnType<typeof setTimeout> | null = null
+
 function triggerToast(msg: string) {
   toastMessage.value = msg
   showToast.value = true
-  setTimeout(() => {
+  if (toastTimer) clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
     showToast.value = false
   }, 3500)
 }
@@ -333,19 +391,29 @@ function copyToClipboard(text: string) {
 }
 
 // ==========================================
-// 3. PROFILO UTENTE & XP
+// 3. PROFILO UTENTE, BADGE & XP
 // ==========================================
 const userProfileData = ref({
   username: currentUser.value?.username || 'alexdpl',
   avatar: currentUser.value?.avatar || 'https://github.com/alexdpl.png',
-  xp: 10860,
+  xp: Number((currentUser.value as any)?.xp ?? 10860),
   level: 'S-TIER ARCHITECT',
-  badges: ['Developer VIP Member', 'Early Pioneer', 'Core Creator', 'Vault Master']
+  badges: ['Kernel Admin', 'Founding Member #001', 'Top Debater', 'Vault Master'] as string[]
+})
+
+const normalizedBadges = computed<string[]>(() => {
+  const raw = userProfileData.value.badges
+  if (!Array.isArray(raw)) return []
+  const cleaned = raw
+    .map((b: any) => (typeof b === 'string' ? b : b?.badge_name || b?.name || b?.title || ''))
+    .map((s: string) => String(s || '').trim())
+    .filter(Boolean)
+  return Array.from(new Set(cleaned))
 })
 
 const avatarError = ref(false)
 const userInitials = computed(() => {
-  const name = currentUser.value?.username || userProfileData.value.username || 'DKP'
+  const name = resolvedUsername.value || userProfileData.value.username || 'DKP'
   return name.slice(0, 2).toUpperCase()
 })
 
@@ -408,23 +476,33 @@ function removeCustomSocialLink(index: number) {
 
 async function fetchUserProfile() {
   try {
-    const username = currentUser.value?.username || 'alexdpl'
-    const res: any = await $fetch(`/api/user/profile?username=${username}&_t=${Date.now()}`)
+    const username = resolvedUsername.value
+    const [res, statsRes]: any[] = await Promise.all([
+      $fetch(`/api/user/profile?username=${encodeURIComponent(username)}&_t=${Date.now()}`).catch(() => null),
+      $fetch('/api/user/xp/history').catch(() => null)
+    ])
 
     if (res?.success && res?.data?.user) {
       const u = res.data.user
-      userProfileData.value.xp = u.xp ?? 10860
-      userProfileData.value.level = u.rankTier || u.role || 'S-TIER ARCHITECT'
-      if (u.badges?.length > 0) userProfileData.value.badges = u.badges
+      const g = res.data.gamification || {}
+      userProfileData.value.xp = Number(g.xp ?? u.xp ?? userProfileData.value.xp)
+      userProfileData.value.level = g.rankTier || u.rankTier || u.reputationTier || u.role || 'S-TIER ARCHITECT'
+
+      const rawBadges = res.data.badges ?? u.badges ?? res.data.userBadges
+      if (Array.isArray(rawBadges) && rawBadges.length > 0) {
+        userProfileData.value.badges = rawBadges
+      }
+
       if (u.avatar) {
         userProfileData.value.avatar = u.avatar
         profileForm.value.avatar = u.avatar
+        avatarError.value = false
       }
-      if (u.bio !== undefined) profileForm.value.bio = u.bio
-      if (u.github) profileForm.value.github = u.github
-      if (u.twitter) profileForm.value.twitter = u.twitter
-      if (u.linkedin) profileForm.value.linkedin = u.linkedin
-            if (u.reddit) profileForm.value.reddit = u.reddit
+      if (u.bio !== undefined && u.bio !== null) profileForm.value.bio = u.bio
+      if (u.github || u.githubUrl) profileForm.value.github = u.github || u.githubUrl
+      if (u.twitter || u.twitterUrl) profileForm.value.twitter = u.twitter || u.twitterUrl
+      if (u.linkedin || u.linkedinUrl) profileForm.value.linkedin = u.linkedin || u.linkedinUrl
+      if (u.reddit || u.redditUrl) profileForm.value.reddit = u.reddit || u.redditUrl
       if (u.discord || u.discordUrl) profileForm.value.discord = u.discord || u.discordUrl
       if (u.telegram || u.telegramUrl) profileForm.value.telegram = u.telegram || u.telegramUrl
       if (u.youtube || u.youtubeUrl) profileForm.value.youtube = u.youtube || u.youtubeUrl
@@ -439,7 +517,6 @@ async function fetchUserProfile() {
       }
     }
 
-    const statsRes: any = await $fetch('/api/user/xp/history').catch(() => null)
     if (statsRes?.success && Array.isArray(statsRes.data)) {
       xpHistoryList.value = statsRes.data
     }
@@ -499,7 +576,7 @@ async function handleFileUpload(event: Event) {
 async function saveProfile() {
   try {
     const payload = {
-      username: currentUser.value?.username || 'alexdpl',
+      username: resolvedUsername.value,
       ...profileForm.value
     }
 
@@ -581,7 +658,11 @@ const articleForm = ref({
 })
 
 function openNewArticleModal() {
-  if (import.meta.client) { try { localStorage.removeItem('DKP_BLOG_EDITOR_AUTOSAVE_V1') } catch {} }
+  if (import.meta.client) {
+    try {
+      localStorage.removeItem('DKP_BLOG_EDITOR_AUTOSAVE_V1')
+    } catch {}
+  }
   const defaultCat = availableCategories.value.length > 0 ? availableCategories.value[0] : null
   articleForm.value = {
     id: null,
@@ -689,6 +770,9 @@ async function deleteArticle(id: number) {
   try {
     await $fetch(`/api/blog/posts/${id}`, { method: 'DELETE' }).catch(() => null)
     articles.value = articles.value.filter(a => a.id !== id)
+    if (currentPage.value > filteredAndPaginatedPosts.value.totalPages) {
+      currentPage.value = filteredAndPaginatedPosts.value.totalPages
+    }
     triggerToast('🗑️ Articolo rimosso.')
   } catch {}
 }
@@ -700,37 +784,55 @@ async function activateEarlyPioneerBeta() {
   }
 }
 
+function handleGlobalXpSync() {
+  fetchUserProfile()
+  fetchLiveWallet()
+}
+
 watch(resolvedUserId, () => {
   fetchVaultCertificates()
   fetchUserApiKeys()
   fetchMyNodesThreads()
+  fetchLiveWallet()
 })
 
 watch(activeTab, (tab) => {
   if (tab === 'vault') fetchVaultCertificates()
   if (tab === 'api') fetchUserApiKeys()
+  if (tab === 'gamification') {
+    fetchUserProfile()
+    fetchLiveWallet()
+  }
 })
 
 watch(contentTab, (tab) => {
   if (tab === 'nodes') fetchMyNodesThreads()
 })
 
-onMounted(() => {
-  fetchCategories()
-  fetchVaultCertificates()
-  fetchUserApiKeys()
-  fetchUserProfile()
-  fetchUserArticles()
-  fetchMyNodesThreads()
-  window.addEventListener('dkp:xp_updated', fetchUserProfile)
+onMounted(async () => {
+  await Promise.allSettled([
+    fetchCategories(),
+    fetchVaultCertificates(),
+    fetchUserApiKeys(),
+    fetchUserProfile(),
+    fetchLiveWallet(),
+    fetchUserArticles(),
+    fetchMyNodesThreads()
+  ])
+  if (import.meta.client) {
+    window.addEventListener('dkp:xp_updated', handleGlobalXpSync)
+  }
 })
 
-onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile))
+onUnmounted(() => {
+  if (import.meta.client) {
+    window.removeEventListener('dkp:xp_updated', handleGlobalXpSync)
+  }
+})
 </script>
 
 <template>
   <div class="min-h-screen bg-dkp-bg text-dkp-text font-display bg-grid-pattern relative px-4 sm:px-6 py-8 sm:py-10">
-    
     <!-- Background Glows -->
     <div class="fixed inset-0 pointer-events-none overflow-hidden">
       <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl"></div>
@@ -753,8 +855,7 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
     </Transition>
 
     <div class="relative z-10 max-w-7xl mx-auto flex flex-col gap-6">
-      
-      <!-- HEADER USER CARD ALLINEATA AL PROFILO PUBBLICO + TEMA HOME INDEX -->
+      <!-- HEADER USER CARD ALLINEATA AL PROFILO PUBBLICO -->
       <section class="bg-gradient-to-br from-[#071124] via-[#050914] to-[#04131c] border border-cyan-500/25 rounded-2xl p-6 sm:p-8 card-glow space-y-5 relative overflow-hidden">
         <div class="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -765,13 +866,13 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
               <img
                 v-if="profileForm.avatar && !avatarError"
                 :src="profileForm.avatar"
-                :alt="`@${currentUser?.username || 'alexdpl'}`"
+                :alt="`@${resolvedUsername}`"
                 @error="avatarError = true"
-                class="w-24 h-24 rounded-2xl object-cover border-2 border-emerald-400/70 shadow-md bg-[#030712]"
+                class="w-24 h-24 rounded-2xl object-cover border-2 border-cyan-400/80 shadow-[0_0_18px_rgba(34,211,238,0.2)] bg-[#030712]"
               />
               <div
                 v-else
-                class="w-24 h-24 rounded-2xl border-2 border-emerald-400/70 bg-gradient-to-br from-cyan-500/20 to-violet-600/30 flex items-center justify-center text-cyan-300 font-black text-2xl shadow-md"
+                class="w-24 h-24 rounded-2xl border-2 border-cyan-400/80 bg-gradient-to-br from-cyan-500/20 to-violet-600/30 flex items-center justify-center text-cyan-300 font-black text-2xl shadow-md"
               >
                 {{ userInitials }}
               </div>
@@ -784,11 +885,18 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
             <div class="space-y-2.5">
               <div class="flex flex-wrap items-center gap-2.5">
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-white m-0 tracking-tight">
-                  @{{ currentUser?.username || 'alexdpl' }}
+                  @{{ resolvedUsername }}
                 </h1>
 
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/60 font-mono text-[11px] font-extrabold">
-                  UTENTE VERIFICATO
+                <!-- UTENTE VERIFICATO IN CYAN STILE SOCIAL -->
+                <span
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-400/60 shadow-[0_0_14px_rgba(34,211,238,0.24)] font-mono text-[11px] font-extrabold tracking-wide"
+                  title="Identità Developer Verificata su DevKernelPulse"
+                >
+                  <svg class="w-3.5 h-3.5 text-cyan-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2L14.8 4.2L18.4 3.8L19.6 7.2L22.6 9.2L21.8 12.7L23.2 16L20.4 18.3L19.8 21.8L16.2 21.8L13.7 24L10.7 22.1L7.2 22.9L5.6 19.7L2.2 18.7L2.8 15.1L0.8 12.1L3.2 9.4L2.8 5.8L6.3 4.8L8.3 1.8L11.7 3.1L12 2ZM10.4 16.2L17.2 9.4L15.8 8L10.4 13.4L8.2 11.2L6.8 12.6L10.4 16.2Z" />
+                  </svg>
+                  <span>UTENTE VERIFICATO</span>
                 </span>
 
                 <span v-if="isAdmin" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/50 font-mono text-[11px] font-extrabold">
@@ -799,7 +907,7 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
                   {{ userProfileData.level || 'S-TIER ARCHITECT' }}
                 </span>
 
-                <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 font-mono text-[11px] font-extrabold">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-700 font-mono text-[11px] font-extrabold">
                   AREA RISERVATA
                 </span>
               </div>
@@ -808,43 +916,43 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
                 {{ profileForm.bio }}
               </p>
 
-              <!-- Badge Ruolo & Traguardi RPG identici a /user/[username] -->
-              <div class="flex flex-wrap items-center gap-2 pt-1">
-                <span
-                  v-for="badge in userProfileData.badges"
-                  :key="badge"
-                  class="px-3 py-1 rounded-xl bg-[#020617]/90 border border-cyan-500/30 text-cyan-200 font-mono text-xs font-bold"
-                >
-                  {{ badge }}
-                </span>
+              <!-- Badge Ruolo & Traguardi nei 4 Colori DKP -->
+              <div class="pt-1">
+                <DkpUserBadges :badges="normalizedBadges" />
               </div>
             </div>
           </div>
 
           <div class="flex flex-wrap sm:flex-row lg:flex-col gap-2.5 shrink-0 font-mono">
             <NuxtLink
-              to="/"
-              class="px-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-mono text-xs font-extrabold no-underline text-center transition-colors"
+              to="/shop?category=ads"
+              class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 hover:opacity-95 text-slate-950 font-mono text-xs font-extrabold no-underline text-center shadow-[0_0_16px_rgba(16,185,129,0.25)] transition-all"
             >
-              &#8592; Home Hub
+              💳 Acquista Campagna ADS
             </NuxtLink>
             <NuxtLink
               to="/user/ads"
               class="px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 font-mono text-xs font-extrabold no-underline text-center transition-colors"
             >
-              I Miei Link &amp; Ads
+              📢 {{ isAdmin ? 'Ads & Affiliate' : 'Le Mie Campagne' }}
             </NuxtLink>
             <NuxtLink
-              :to="getMainUrl(`/user/${currentUser?.username || 'alexdpl'}`)"
+              :to="getMainUrl(`/user/${resolvedUsername}`)"
               external
               class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono text-xs font-extrabold no-underline text-center transition-colors"
             >
-              Profilo Pubblico
+              🌐 Profilo Pubblico
+            </NuxtLink>
+            <NuxtLink
+              to="/"
+              class="px-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-mono text-xs font-extrabold no-underline text-center transition-colors"
+            >
+              &#8592; Home Hub
             </NuxtLink>
           </div>
         </div>
 
-        <!-- BARRA DKP GAMIFICATION & STATUS PROGRESSION -->
+        <!-- BARRA DKP GAMIFICATION & WALLET LIVE -->
         <div class="bg-[#030814]/90 border border-emerald-500/25 rounded-xl p-4 space-y-2 font-mono relative z-10">
           <div class="flex items-center justify-between gap-2 flex-wrap text-xs">
             <div class="flex items-center gap-2 flex-wrap">
@@ -855,9 +963,11 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
                 LV.{{ Math.floor(Number(userProfileData.xp || 0) / 250) + 1 }} &bull; {{ userProfileData.level || 'S-TIER ARCHITECT' }}
               </span>
             </div>
-            <div class="text-slate-300 text-[11px]">
+            <div class="text-slate-300 text-[11px] flex items-center gap-2 flex-wrap">
+              <strong class="text-amber-300">⚡ {{ walletStats.pulseBalance.toLocaleString('it-IT') }} $PULSE</strong>
+              <span class="text-slate-600">&bull;</span>
               <strong class="text-emerald-400">{{ Number(userProfileData.xp || 0).toLocaleString('it-IT') }} XP</strong>
-              <span class="text-slate-500"> &bull; Sync Real-Time Neon Pure SQL</span>
+              <span class="text-slate-500">&bull; Sync Real-Time Neon Pure SQL</span>
             </div>
           </div>
 
@@ -870,7 +980,7 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
         </div>
       </section>
 
-      <!-- TABS NAVIGATION BAR UNIFICATA (7 SEZIONI ALLINEATE) -->
+      <!-- TABS NAVIGATION BAR UNIFICATA (7 SEZIONI ALLINEATE CON ADS & BOUNTIES) -->
       <nav class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 bg-dkp-card/95 p-2 border border-dkp-border card-glow rounded-2xl shadow-xl font-mono text-xs">
         <button class="py-2.5 px-3 rounded-xl font-bold transition-all cursor-pointer text-center truncate" :class="activeTab === 'profile' ? 'bg-cyan-500/15 border border-cyan-400/60 text-cyan-300' : 'text-slate-400 hover:text-white'" @click="activeTab = 'profile'">
           ⚙️ Profilo
@@ -888,10 +998,10 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
           🏆 XP &amp; Livelli
         </button>
         <NuxtLink to="/user/ads" class="py-2.5 px-3 rounded-xl font-bold text-xs bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20 transition-all text-center truncate no-underline">
-          📢 I Miei Link &amp; Ads
+          📢 {{ isAdmin ? 'Ads & Affiliate' : 'Le Mie Campagne' }}
         </NuxtLink>
         <NuxtLink to="/bounties" class="py-2.5 px-3 rounded-xl font-bold text-xs bg-amber-500/10 border border-amber-500/40 text-amber-400 hover:bg-amber-500/20 transition-all text-center truncate no-underline">
-          🎯 Bounties
+          🎯 Bounties ({{ walletStats.pulseBalance }} $PULSE)
         </NuxtLink>
       </nav>
 
@@ -952,7 +1062,7 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
             </div>
           </div>
 
-                    <!-- Social & Link Aggiuntivi Dinamici (YouTube, Discord, Facebook, Google, ecc.) -->
+          <!-- Social & Link Aggiuntivi Dinamici -->
           <div class="pt-4 border-t border-slate-800 flex flex-col gap-4 font-mono">
             <div>
               <h3 class="text-sm font-bold text-white m-0">
@@ -1057,36 +1167,52 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
           </button>
         </div>
 
-        <!-- TAB BLOG -->
+        <!-- TAB BLOG CON RICERCA, FILTRO STATO E PAGINAZIONE -->
         <div v-if="contentTab === 'blog'" class="flex flex-col gap-6">
-          <div class="bg-dkp-card/95 border border-dkp-border card-glow rounded-2xl p-6 sm:p-8 shadow-2xl">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 font-mono">
+          <div class="bg-dkp-card/95 border border-dkp-border card-glow rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5">
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 font-mono">
               <div>
-                <h2 class="text-xl font-bold text-white font-display">Gestione Post &amp; Blog</h2>
-                <p class="text-slate-400 text-xs sm:text-sm mt-1">Crea e modifica i tuoi articoli pubblicati su DevKernelPulse.</p>
+                <h2 class="text-xl font-bold text-white font-display m-0">Gestione Post &amp; Blog</h2>
+                <p class="text-slate-400 text-xs sm:text-sm mt-1 mb-0 font-sans">Crea, filtra e modifica i tuoi articoli pubblicati su DevKernelPulse.</p>
               </div>
-              <div class="flex items-center gap-3 w-full sm:w-auto">
+              <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
                 <input
                   v-model="searchQuery"
                   type="text"
-                  placeholder="Cerca per titolo..."
-                  class="bg-[#030712] border border-slate-800 text-white p-2.5 rounded-xl text-xs w-full sm:w-64 outline-none focus:border-cyan-400"
+                  placeholder="🔍 Cerca titolo, tag o categoria..."
+                  class="bg-[#030712] border border-slate-800 text-white p-2.5 rounded-xl text-xs flex-1 sm:w-56 outline-none focus:border-cyan-400"
                 />
-                <button @click="openNewArticleModal" class="bg-[#22d3ee] text-[#0f172a] font-bold px-4 py-2.5 rounded-xl text-xs hover:brightness-110 transition-all whitespace-nowrap cursor-pointer">
+                <div class="flex bg-[#030712] border border-slate-800 p-1 rounded-xl text-[11px] gap-1">
+                  <button
+                    v-for="st in ([
+                      { id: 'ALL', label: 'Tutti' },
+                      { id: 'published', label: 'Pubblicati' },
+                      { id: 'draft', label: 'Bozze' }
+                    ] as const)"
+                    :key="st.id"
+                    type="button"
+                    @click="blogStatusFilter = st.id"
+                    class="px-2.5 py-1 rounded-lg font-bold cursor-pointer border-none transition-colors"
+                    :class="blogStatusFilter === st.id ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-white bg-transparent'"
+                  >
+                    {{ st.label }}
+                  </button>
+                </div>
+                <button @click="openNewArticleModal" class="bg-[#22d3ee] text-[#0f172a] font-bold px-4 py-2.5 rounded-xl text-xs hover:brightness-110 transition-all whitespace-nowrap cursor-pointer border-none">
                   + Nuovo Post
                 </button>
               </div>
             </div>
 
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto bg-[#030712] border border-slate-800 rounded-xl">
               <table class="w-full text-left border-collapse text-xs sm:text-sm font-mono">
                 <thead>
-                  <tr class="bg-[#030712] border-b border-slate-800 text-slate-400 uppercase text-[10px]">
-                    <th class="p-3">Titolo Articolo</th>
-                    <th class="p-3">Categoria</th>
-                    <th class="p-3">Stato</th>
-                    <th class="p-3">Data</th>
-                    <th class="p-3">Gestione</th>
+                  <tr class="bg-[#090e1c] border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                    <th class="p-3.5">Titolo Articolo</th>
+                    <th class="p-3.5">Categoria</th>
+                    <th class="p-3.5">Stato</th>
+                    <th class="p-3.5">Data</th>
+                    <th class="p-3.5 text-right">Gestione</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[#334155]/60 text-slate-300">
@@ -1095,8 +1221,8 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
                       Nessun articolo trovato. Clicca su "+ Nuovo Post" per iniziare.
                     </td>
                   </tr>
-                  <tr v-for="art in filteredAndPaginatedPosts.items" :key="art.id" class="hover:bg-[#030712]/60 transition-colors">
-                    <td class="p-3 font-bold text-white font-display max-w-xs sm:max-w-md">
+                  <tr v-for="art in filteredAndPaginatedPosts.items" :key="art.id" class="hover:bg-[#090e1c]/80 transition-colors">
+                    <td class="p-3.5 font-bold text-white font-display max-w-xs sm:max-w-md">
                       <div class="flex items-center gap-2 flex-wrap">
                         <NuxtLink :to="`/blog/${art.slug || String(art.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`" class="text-cyan-300 hover:text-cyan-200 underline decoration-cyan-500/40 underline-offset-2 transition-colors line-clamp-2">
                           {{ art.title }}
@@ -1106,22 +1232,54 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
                         </NuxtLink>
                       </div>
                     </td>
-                    <td class="p-3 text-cyan-400">{{ art.category }}</td>
-                    <td class="p-3">
+                    <td class="p-3.5 text-cyan-400">{{ art.category }}</td>
+                    <td class="p-3.5">
                       <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase" :class="art.status === 'published' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'">
                         {{ art.status === 'published' ? 'Pubblicato' : 'Bozza' }}
                       </span>
                     </td>
-                    <td class="p-3 text-slate-400 text-xs">{{ art.date }}</td>
-                    <td class="p-3">
-                      <div class="flex gap-2">
-                        <button @click="editArticle(art)" class="bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 py-1 px-2.5 rounded text-[10px] font-bold cursor-pointer">✏️ Edit</button>
-                        <button @click="deleteArticle(art.id)" class="bg-red-500/10 text-red-400 border border-red-500/30 py-1 px-2.5 rounded text-[10px] font-bold cursor-pointer">🗑️ Del</button>
+                    <td class="p-3.5 text-slate-400 text-xs whitespace-nowrap">{{ art.date }}</td>
+                    <td class="p-3.5 text-right whitespace-nowrap">
+                      <div class="inline-flex gap-2">
+                        <button @click="editArticle(art)" class="bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 py-1 px-2.5 rounded text-[10px] font-bold cursor-pointer hover:bg-cyan-500/20">✏️ Edit</button>
+                        <button @click="deleteArticle(art.id)" class="bg-red-500/10 text-red-400 border border-red-500/30 py-1 px-2.5 rounded text-[10px] font-bold cursor-pointer hover:bg-red-500/20">🗑️ Del</button>
                       </div>
                     </td>
                   </tr>
                 </tbody>
               </table>
+            </div>
+
+            <!-- BARRA PAGINAZIONE ARTICOLI BLOG -->
+            <div v-if="filteredAndPaginatedPosts.totalItems > 0" class="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 text-xs text-slate-400 font-mono">
+              <div>
+                Mostrando <span class="text-white font-bold">{{ filteredAndPaginatedPosts.startIndex }}–{{ filteredAndPaginatedPosts.endIndex }}</span>
+                di <span class="text-cyan-400 font-bold">{{ filteredAndPaginatedPosts.totalItems }}</span> articoli
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  :disabled="filteredAndPaginatedPosts.currentPage <= 1"
+                  @click="currentPage--"
+                  class="px-3 py-1.5 rounded-xl bg-[#030712] border border-slate-800 text-slate-200 hover:border-cyan-400 disabled:opacity-40 disabled:pointer-events-none font-bold cursor-pointer transition-colors"
+                >
+                  ← Precedente
+                </button>
+
+                <span class="px-3 py-1.5 rounded-xl bg-[#090e1c] border border-slate-800 text-cyan-400 font-bold">
+                  Pagina {{ filteredAndPaginatedPosts.currentPage }} / {{ filteredAndPaginatedPosts.totalPages }}
+                </span>
+
+                <button
+                  type="button"
+                  :disabled="filteredAndPaginatedPosts.currentPage >= filteredAndPaginatedPosts.totalPages"
+                  @click="currentPage++"
+                  class="px-3 py-1.5 rounded-xl bg-[#030712] border border-slate-800 text-slate-200 hover:border-cyan-400 disabled:opacity-40 disabled:pointer-events-none font-bold cursor-pointer transition-colors"
+                >
+                  Successiva →
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1299,7 +1457,7 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
         <!-- TAB COMMENTI UNIFICATI (HN / BLOG / FORUM) -->
         <div v-if="contentTab === 'comments'">
           <DkpCommentsManager
-            :username="currentUser?.username || 'alexdpl'"
+            :username="resolvedUsername"
             :user-id="resolvedUserId"
             @toast="triggerToast"
           />
@@ -1384,7 +1542,7 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
                   <td class="p-3.5 font-bold text-white font-display">{{ k.name || 'DKP Key' }}</td>
                   <td class="p-3.5">
                     <code class="text-cyan-400 bg-[#090e1c] px-2.5 py-1 rounded border border-slate-800">
-                      {{ k.keyPrefix || k.prefix || 'dkp_live_' }}
+                      {{ k.keyPrefix || k.prefix || 'dkp_live_••••••••' }}
                     </code>
                   </td>
                   <td class="p-3.5">
@@ -1453,21 +1611,43 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
         </div>
       </section>
 
-      <!-- PANNELLO 5: GAMIFICATION -->
+      <!-- PANNELLO 5: GAMIFICATION & WALLET -->
       <section v-if="activeTab === 'gamification'" class="bg-dkp-card/95 border border-dkp-border card-glow rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col gap-6 font-mono">
-        <div class="flex justify-between items-center border-b border-slate-800 pb-6">
-          <h2 class="text-xl sm:text-2xl font-bold text-white font-display">Gamification Center</h2>
-          <span class="text-2xl font-bold text-cyan-400">{{ userProfileData.xp }} XP</span>
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white font-display m-0">Gamification &amp; Wallet Center</h2>
+            <p class="text-slate-400 text-xs mt-1 mb-0 font-sans">Monitora XP, token $PULSE, badge sbloccati e transazioni del ledger.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-sm font-extrabold">
+              ⚡ {{ walletStats.pulseBalance.toLocaleString('it-IT') }} $PULSE
+            </span>
+            <span class="px-3.5 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-sm font-extrabold">
+              🏆 {{ Number(userProfileData.xp || 0).toLocaleString('it-IT') }} XP
+            </span>
+          </div>
         </div>
-        <button @click="activateEarlyPioneerBeta" class="bg-[#22d3ee] text-[#0f172a] font-bold px-6 py-3 rounded-xl text-sm cursor-pointer hover:brightness-110 transition-all self-start">⚡ Attiva Status "Early Pioneer"</button>
-        <UserXpHistory :history="xpHistoryList" />
-		<DkpXpWallet
-    :user-id="resolvedUserId"
-    @toast="triggerToast"
-    @xp-updated="fetchUserProfile"
-  />
-      </section>
 
+        <div class="flex flex-wrap items-center gap-3">
+          <button @click="activateEarlyPioneerBeta" class="bg-[#22d3ee] text-[#0f172a] font-bold px-5 py-2.5 rounded-xl text-xs cursor-pointer hover:brightness-110 transition-all border-none">
+            ⚡ Attiva Status "Early Pioneer"
+          </button>
+          <NuxtLink to="/bounties" class="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-extrabold no-underline">
+            🎯 Vai a Bounties &amp; Rewards Store
+          </NuxtLink>
+          <NuxtLink to="/quests" class="px-4 py-2.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-300 text-xs font-extrabold no-underline">
+            🧭 Esplora Quests
+          </NuxtLink>
+        </div>
+
+        <DkpXpWallet
+          :user-id="resolvedUserId"
+          @toast="triggerToast"
+          @xp-updated="handleGlobalXpSync"
+        />
+
+        <UserXpHistory :history="xpHistoryList" />
+      </section>
     </div>
 
     <!-- MODALE EDITOR ARTICOLO BLOG -->
@@ -1479,11 +1659,11 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
             {{ useAdvancedEditor ? '⬅️ Standard' : '✨ Avanzato' }}
           </button>
         </div>
-        
+
         <div v-if="useAdvancedEditor">
           <DkpEditor :modelValue="articleForm" @update:modelValue="articleForm = { ...articleForm, ...$event }" />
         </div>
-        
+
         <div v-else class="flex flex-col gap-4">
           <input v-model="articleForm.title" type="text" class="bg-[#030712] border border-slate-800 text-white p-3 rounded-xl text-sm outline-none focus:border-cyan-400" placeholder="Titolo post..." />
           <select v-model="articleForm.category" class="bg-[#030712] border border-slate-800 text-white p-3 rounded-xl text-sm outline-none focus:border-cyan-400">
@@ -1512,7 +1692,6 @@ onUnmounted(() => window.removeEventListener('dkp:xp_updated', fetchUserProfile)
       @published="async () => { isCreatingThreadModal = false; await fetchMyNodesThreads(); triggerToast('✅ Thread pubblicato e notarizzato con successo!') }"
       @updated="async () => { editingThreadModal = null; isCreatingThreadModal = false; await fetchMyNodesThreads(); triggerToast('✅ Thread aggiornato con successo!') }"
     />
-
   </div>
 </template>
 

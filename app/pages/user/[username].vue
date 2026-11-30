@@ -79,10 +79,45 @@ const bio = computed(() => {
 const avatar = computed(() => userData.value.avatar || 'https://github.com/alexdpl.png')
 const reputationTier = computed(() => gamification.value.rankTier || userData.value.reputationTier || (isAdmin.value ? 'S-TIER ARCHITECT' : 'VERIFIED BUILDER'))
 const xp = computed(() => Number(gamification.value.xp ?? userData.value.xp ?? 12500))
+const pulseBalance = computed(() =>
+  Number(
+    profileData.value?.wallet?.pulseBalance ??
+    profileData.value?.wallet?.pulse_balance ??
+    gamification.value?.pulseBalance ??
+    userData.value?.pulse_balance ??
+    0
+  )
+)
 const level = computed(() => Number(gamification.value.level ?? (Math.floor(xp.value / 250) + 1)))
 
 const badges = computed<string[]>(() => {
-  if (Array.isArray(userData.value.badges) && userData.value.badges.length > 0) return userData.value.badges
+  const rawSource =
+    profileData.value?.badges ??
+    userData.value?.badges ??
+    profileData.value?.userBadges ??
+    []
+
+  let parsed: any[] = []
+  if (Array.isArray(rawSource)) {
+    parsed = rawSource
+  } else if (typeof rawSource === 'string' && rawSource.trim()) {
+    try {
+      const json = JSON.parse(rawSource)
+      parsed = Array.isArray(json) ? json : rawSource.split(',')
+    } catch {
+      parsed = rawSource.split(',')
+    }
+  }
+
+  const normalized = parsed
+    .map((b: any) => (typeof b === 'string' ? b : (b?.badge_name || b?.name || b?.title || '')))
+    .map((s: string) => String(s || '').trim())
+    .filter(Boolean)
+
+  if (normalized.length > 0) {
+    return Array.from(new Set(normalized))
+  }
+
   return isAdmin.value
     ? ['Kernel Admin', 'Founding Member #001', 'Top Debater', 'Vault Master']
     : ['Verified Builder', 'First Kernel Commit']
@@ -250,7 +285,7 @@ watch(rawUsername, loadUserProfile)
               <img
                 :src="avatar"
                 :alt="`@${username}`"
-                class="w-24 h-24 rounded-2xl object-cover border-2 border-emerald-400/70 shadow-md"
+                class="w-24 h-24 rounded-2xl object-cover border-2 border-cyan-400/80 shadow-[0_0_18px_rgba(34,211,238,0.2)]"
               />
               <span class="mt-2 flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 font-mono text-[10px] font-extrabold tracking-wider">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -264,8 +299,15 @@ watch(rawUsername, loadUserProfile)
                   @{{ username }}
                 </h1>
 
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/60 font-mono text-[11px] font-extrabold">
-                  UTENTE VERIFICATO
+                <!-- UTENTE VERIFICATO IN CYAN STILE SOCIAL -->
+                <span
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-400/60 shadow-[0_0_14px_rgba(34,211,238,0.24)] font-mono text-[11px] font-extrabold tracking-wide"
+                  title="Identità Developer Verificata su DevKernelPulse"
+                >
+                  <svg class="w-3.5 h-3.5 text-cyan-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2L14.8 4.2L18.4 3.8L19.6 7.2L22.6 9.2L21.8 12.7L23.2 16L20.4 18.3L19.8 21.8L16.2 21.8L13.7 24L10.7 22.1L7.2 22.9L5.6 19.7L2.2 18.7L2.8 15.1L0.8 12.1L3.2 9.4L2.8 5.8L6.3 4.8L8.3 1.8L11.7 3.1L12 2ZM10.4 16.2L17.2 9.4L15.8 8L10.4 13.4L8.2 11.2L6.8 12.6L10.4 16.2Z" />
+                  </svg>
+                  <span>UTENTE VERIFICATO</span>
                 </span>
 
                 <span v-if="isAdmin" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/50 font-mono text-[11px] font-extrabold">
@@ -288,8 +330,11 @@ watch(rawUsername, loadUserProfile)
                 {{ bio }}
               </p>
 
-              <!-- Badge Ruolo & Traguardi nei 4 Colori DKP -->
-              <div class="pt-1">
+              <!-- Badge Ruolo & Traguardi (correnti e nuovi assegnati) -->
+              <div class="pt-1 space-y-1.5">
+                <div class="font-mono text-[10px] uppercase tracking-wider text-cyan-300/80 font-bold">
+                  Badge &amp; Certificazioni Sbloccate ({{ badges.length }})
+                </div>
                 <DkpUserBadges :badges="badges" />
               </div>
             </div>
@@ -331,7 +376,9 @@ watch(rawUsername, loadUserProfile)
                 LV.{{ level }} &bull; {{ reputationTier }}
               </span>
             </div>
-            <div class="text-slate-300 text-[11px]">
+            <div class="text-slate-300 text-[11px] flex items-center gap-2 flex-wrap">
+              <strong v-if="pulseBalance > 0" class="text-amber-300">{{ pulseBalance.toLocaleString('it-IT') }} $PULSE</strong>
+              <span v-if="pulseBalance > 0" class="text-slate-600">&bull;</span>
               <strong class="text-emerald-400">{{ xp.toLocaleString('it-IT') }} XP</strong>
               <span class="text-slate-500"> / {{ Number(gamification.nextTierXp || 25000).toLocaleString('it-IT') }} XP ({{ gamification.nextRankTier }})</span>
             </div>
@@ -347,6 +394,9 @@ watch(rawUsername, loadUserProfile)
           <div class="flex items-center justify-between text-[11px] text-slate-400 flex-wrap gap-2">
             <span>Progresso livello corrente: <strong class="text-cyan-300">{{ gamification.levelProgressPct }}%</strong> (mancano {{ gamification.xpToNextLevel }} XP a LV.{{ level + 1 }})</span>
             <div class="flex items-center gap-3">
+              <NuxtLink to="/bounties" class="text-amber-300 hover:text-emerald-300 no-underline font-bold">
+                💰 Bounties &amp; $PULSE
+              </NuxtLink>
               <NuxtLink to="/quests" class="text-violet-300 hover:text-emerald-300 no-underline font-bold">
                 🎯 Quests
               </NuxtLink>
@@ -438,8 +488,8 @@ watch(rawUsername, loadUserProfile)
         <div class="bg-[#050914] border border-emerald-500/40 rounded-2xl p-5 space-y-1.5">
           <div class="font-mono text-[11px] uppercase text-emerald-300 font-bold">5. Rete &amp; Vault SHA-256</div>
           <div class="flex items-center gap-2 pt-0.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="text-sm font-extrabold text-emerald-300 font-mono">VERIFIED &bull; ONLINE</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span class="text-sm font-extrabold text-cyan-300 font-mono">VERIFIED &bull; ONLINE</span>
           </div>
           <div class="text-[11px] font-mono text-slate-400">
             {{ vaultCerts.length }} Certificat{{ vaultCerts.length === 1 ? 'o' : 'i' }} Notarizzat{{ vaultCerts.length === 1 ? 'o' : 'i' }}

@@ -12,6 +12,7 @@ import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import VaultTrustBadge from '~/components/VaultTrustBadge.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
+import DkpSentinelMarkdown from '~/components/DkpSentinelMarkdown.vue'
 
 interface BlogPost {
   id?: string | number
@@ -959,9 +960,7 @@ function handleLike() {
                     {{ c.createdAt ? new Date(c.createdAt).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : 'Recente' }}
                   </span>
                 </div>
-                <p class="text-slate-200 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap m-0">
-                  {{ c.content }}
-                </p>
+                <DkpSentinelMarkdown :content="c.content || ''" />
               </article>
             </div>
           </section>

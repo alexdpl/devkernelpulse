@@ -1,18 +1,18 @@
 <!-- app/pages/user/ads.vue -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import DkpAdManager from '~/components/dashboard/DkpAdManager.vue'
 
 useDkpSeo({
-  title: 'DKP Ads & Affiliate Manager — DevKernelPulse v2.6-PURE-SQL',
-  description: 'Gestisci i tuoi ~100 link affiliati Amazon, campagne click & impressioni e telemetria CTR.',
+  title: 'DKP Ads & Sponsored Manager — DevKernelPulse v2.6-PURE-SQL',
+  description: 'Gestisci le tue campagne sponsorizzate sul network DevKernelPulse, monitora Click, Impressioni e CTR.',
   noindex: true
 })
 
 const { currentUser } = useAuthCore()
 const { getMainUrl } = useDomain()
 
-const resolvedUsername = computed(() => currentUser.value?.username || 'alexdpl')
+const resolvedUsername = computed(() => currentUser.value?.username || 'community_dev')
 const resolvedEmail = computed(() => currentUser.value?.email || '')
 const isAdmin = computed(
   () =>
@@ -20,7 +20,8 @@ const isAdmin = computed(
     resolvedUsername.value.toLowerCase() === 'alexdpl'
 )
 
-const scopeFilter = ref<'MINE' | 'ALL_NETWORK'>('ALL_NETWORK')
+// Separazione ruoli: Admin vede Network + Affiliazione Amazon; Utente vede SOLO le proprie campagne ADS
+const scopeFilter = ref<'MINE' | 'AMAZON_AFFILIATE' | 'USER_ADS' | 'ALL_NETWORK'>('MINE')
 const selectedStatusFilter = ref<'ALL' | 'ACTIVE' | 'PAUSED' | 'EXHAUSTED'>('ALL')
 const billingFilter = ref<'ALL' | 'CLICKS' | 'IMPRESSIONS' | 'HYBRID'>('ALL')
 const searchQuery = ref('')
@@ -29,8 +30,32 @@ const itemsPerPage = 8
 
 const campaigns = ref<any[]>([])
 const isLoading = ref(false)
+const loadError = ref<string | null>(null)
 const showToast = ref(false)
 const toastMessage = ref('')
+
+// Saldo Wallet live sincronizzato con Dashboard & Admin Panel
+const walletStats = ref<{ xpBalance: number; pulseBalance: number }>({
+  xpBalance: Number((currentUser.value as any)?.xp || 0),
+  pulseBalance: Number((currentUser.value as any)?.pulse_balance || 0)
+})
+
+async function fetchLiveWallet() {
+  try {
+    const res: any = await $fetch('/api/user/wallet', {
+      query: { _t: Date.now() }
+    }).catch(() => null)
+    const w = res?.wallet || res?.data
+    if (w) {
+      walletStats.value = {
+        xpBalance: Number(w.xpBalance ?? w.xp_balance ?? walletStats.value.xpBalance),
+        pulseBalance: Number(w.pulseBalance ?? w.pulse_balance ?? walletStats.value.pulseBalance)
+      }
+    }
+  } catch {
+    // Fallback silenzioso
+  }
+}
 
 function triggerToast(msg: string) {
   toastMessage.value = msg
@@ -40,17 +65,28 @@ function triggerToast(msg: string) {
   }, 3500)
 }
 
-const loadError = ref<string | null>(null)
+watch(
+  isAdmin,
+  (admin) => {
+    if (admin && scopeFilter.value === 'MINE') {
+      scopeFilter.value = 'ALL_NETWORK'
+    } else if (!admin) {
+      scopeFilter.value = 'MINE'
+    }
+  },
+  { immediate: true }
+)
 
 async function fetchCampaigns() {
   isLoading.value = true
   loadError.value = null
   try {
+    const effectiveScope = isAdmin.value && scopeFilter.value !== 'MINE' ? 'all' : 'mine'
     const res: any = await $fetch('/api/ads/manage', {
       query: {
         buyer: resolvedUsername.value,
         email: resolvedEmail.value || undefined,
-        scope: isAdmin.value && scopeFilter.value === 'ALL_NETWORK' ? 'all' : 'mine',
+        scope: effectiveScope,
         _t: Date.now()
       }
     })
@@ -59,8 +95,19 @@ async function fetchCampaigns() {
       loadError.value = res.error
     }
 
-    const raw = res?.data || []
-    campaigns.value = Array.isArray(raw) ? raw : []
+    const raw = Array.isArray(res?.data) ? res.data : []
+
+    // Protezione aggiuntiva lato client: gli utenti non-admin non vedono mai i link affiliazione Amazon dell'Admin
+    if (!isAdmin.value) {
+      const me = resolvedUsername.value.toLowerCase()
+      campaigns.value = raw.filter((ad: any) => {
+        const buyer = String(ad.buyerName || ad.buyer_name || '').toLowerCase()
+        const tag = String(ad.categoryTag || ad.badge || '').toUpperCase()
+        return buyer === me && !tag.includes('LIBRI AMAZON')
+      })
+    } else {
+      campaigns.value = raw
+    }
   } catch (err: any) {
     loadError.value = err?.data?.statusMessage || err?.message || 'Errore chiamata /api/ads/manage'
   } finally {
@@ -68,10 +115,25 @@ async function fetchCampaigns() {
   }
 }
 
+function isAmazonAffiliateLink(ad: any): boolean {
+  const tag = String(ad.categoryTag || ad.badge || '').toUpperCase()
+  const url = String(ad.targetUrl || '').toLowerCase()
+  return tag.includes('AMAZON') || url.includes('amazon.') || url.includes('amzn.')
+}
+
 const filteredCampaigns = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
 
   return campaigns.value.filter((ad: any) => {
+    if (isAdmin.value) {
+      if (scopeFilter.value === 'AMAZON_AFFILIATE' && !isAmazonAffiliateLink(ad)) return false
+      if (scopeFilter.value === 'USER_ADS' && isAmazonAffiliateLink(ad)) return false
+      if (scopeFilter.value === 'MINE') {
+        const buyer = String(ad.buyerName || ad.buyer_name || '').toLowerCase()
+        if (buyer !== resolvedUsername.value.toLowerCase()) return false
+      }
+    }
+
     const status = String(ad.status || 'active').toUpperCase()
     if (selectedStatusFilter.value !== 'ALL' && status !== selectedStatusFilter.value) return false
 
@@ -103,7 +165,7 @@ watch([searchQuery, selectedStatusFilter, billingFilter, scopeFilter], () => {
 })
 
 const telemetryStats = computed(() => {
-  return campaigns.value.reduce(
+  return filteredCampaigns.value.reduce(
     (acc, ad: any) => {
       acc.total += 1
       if (String(ad.status || 'active').toLowerCase() === 'active') acc.active += 1
@@ -144,7 +206,7 @@ async function toggleCampaignStatus(ad: any) {
     })
     if (res?.success) {
       ad.status = nextStatus
-      triggerToast(nextStatus === 'active' ? '▶️ Inserzione riattivata!' : '⏸️ Inserzione in pausa.')
+      triggerToast(nextStatus === 'active' ? '▶️ Campagna riattivata!' : '⏸️ Campagna in pausa.')
     }
   } catch (err: any) {
     triggerToast(`❌ ${err?.data?.statusMessage || 'Errore aggiornamento stato.'}`)
@@ -152,6 +214,10 @@ async function toggleCampaignStatus(ad: any) {
 }
 
 async function topUpCampaign(ad: any) {
+  if (!isAdmin.value) {
+    await navigateTo('/shop?category=ads')
+    return
+  }
   try {
     const res: any = await $fetch(`/api/ads/${encodeURIComponent(ad.id)}`, {
       method: 'PATCH',
@@ -175,7 +241,7 @@ async function deleteCampaign(ad: any) {
     if (res?.success) {
       campaigns.value = campaigns.value.filter((item) => item.id !== ad.id)
       if (currentPage.value > totalPages.value) currentPage.value = totalPages.value
-      triggerToast('🗑️ Inserzione eliminata.')
+      triggerToast('🗑️ Campagna eliminata.')
     }
   } catch (err: any) {
     triggerToast(`❌ ${err?.data?.statusMessage || 'Errore eliminazione.'}`)
@@ -193,6 +259,16 @@ watch([resolvedUsername, scopeFilter], () => {
 
 onMounted(() => {
   fetchCampaigns()
+  fetchLiveWallet()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('dkp:xp_updated', fetchLiveWallet)
+  }
+})
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('dkp:xp_updated', fetchLiveWallet)
+  }
 })
 </script>
 
@@ -233,10 +309,10 @@ onMounted(() => {
           🏆 XP &amp; Livelli
         </NuxtLink>
         <span class="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-sky-500/15 border border-sky-500/40 text-sky-400 text-center truncate">
-          📢 I Miei Link &amp; Ads
+          📢 {{ isAdmin ? 'Ads & Affiliate' : 'Le Mie Campagne' }}
         </span>
         <NuxtLink to="/bounties" class="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-amber-500/10 border border-amber-500/40 text-amber-400 hover:bg-amber-500/20 text-center truncate no-underline">
-          🎯 Bounties
+          🎯 Bounties ({{ walletStats.pulseBalance }} $PULSE)
         </NuxtLink>
       </nav>
 
@@ -244,10 +320,10 @@ onMounted(() => {
       <div class="bg-[#090d16] border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 relative overflow-hidden">
         <div class="absolute -top-10 right-0 w-80 h-40 bg-sky-500/10 blur-[100px] pointer-events-none rounded-full"></div>
 
-        <div class="relative z-10">
+        <div class="relative z-10 space-y-2">
           <div class="flex flex-wrap items-center gap-2.5">
             <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight m-0">
-              📢 DKP Ads &amp; Affiliate Manager
+              📢 {{ isAdmin ? 'DKP Ads & Affiliate Manager' : 'DKP Sponsored Ads Manager' }}
             </h1>
             <span class="text-[11px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-md font-mono font-black uppercase">
               CLICKS + IMPRESSIONS
@@ -256,17 +332,43 @@ onMounted(() => {
               v-if="isAdmin"
               class="text-[11px] bg-amber-500/15 text-amber-400 border border-amber-500/40 px-2.5 py-0.5 rounded-md font-mono font-black uppercase"
             >
-              👑 ADMIN ({{ telemetryStats.total }} Link)
+              👑 ADMIN ({{ campaigns.length }} Tot.)
             </span>
           </div>
-          <p class="text-slate-400 text-xs sm:text-sm mt-1.5 mb-0 max-w-2xl">
-            Gestione unificata dei tuoi link affiliati Amazon e delle campagne sponsorizzate su <code class="text-sky-400">dkp_ads_campaigns</code>.
+
+          <p class="text-slate-400 text-xs sm:text-sm m-0 max-w-2xl">
+            <template v-if="isAdmin">
+              Gestione separata tra i tuoi link affiliati Amazon contestuali ("libro giusto al post/thread giusto") e le campagne sponsorizzate degli utenti su <code class="text-sky-400">dkp_ads_campaigns</code>.
+            </template>
+            <template v-else>
+              Gestisci le tue campagne sponsorizzate attive nel circuito DevKernelPulse, monitora Click, Impressioni e CTR in tempo reale.
+            </template>
           </p>
+
+          <!-- AZIONI RAPIDE + SALDO LIVE -->
+          <div class="flex flex-wrap items-center gap-2.5 pt-1 font-mono">
+            <NuxtLink
+              to="/shop?category=ads"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 hover:opacity-95 text-slate-950 font-extrabold text-xs no-underline shadow-[0_0_16px_rgba(16,185,129,0.28)] transition-all"
+            >
+              <span>💳</span>
+              <span>Acquista Campagna ADS</span>
+            </NuxtLink>
+
+            <NuxtLink
+              to="/user/dashboard?tab=gamification"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-xs no-underline transition-colors"
+            >
+              <span>⚡ {{ walletStats.pulseBalance.toLocaleString('it-IT') }} $PULSE</span>
+              <span class="text-slate-600">&bull;</span>
+              <span class="text-emerald-400">{{ walletStats.xpBalance.toLocaleString('it-IT') }} XP</span>
+            </NuxtLink>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-4 bg-[#020420] border border-slate-800 p-4 rounded-2xl shrink-0 relative z-10 font-mono">
           <div class="flex flex-col">
-            <span class="text-[10px] text-slate-500 font-black uppercase">Link Attivi</span>
+            <span class="text-[10px] text-slate-500 font-black uppercase">Campagne Attive</span>
             <span class="text-lg font-black text-emerald-400">{{ telemetryStats.active }} / {{ telemetryStats.total }}</span>
           </div>
           <div class="h-8 w-px bg-slate-800"></div>
@@ -291,26 +393,72 @@ onMounted(() => {
 
       <!-- GRIGLIA PRINCIPALE -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- COLONNA SINISTRA: SOLO ADMIN HA IL CREATORE DIRETTO AFFILIATE AMAZON; GLI UTENTI VEDONO IL BOX ACQUISTO CAMPAGNA -->
         <div class="xl:col-span-5">
           <DkpAdManager
+            v-if="isAdmin"
             :username="resolvedUsername"
             :email="resolvedEmail"
             @campaign-created="handleCampaignCreated"
             @toast="triggerToast"
           />
+
+          <div
+            v-else
+            class="bg-[#090d16] border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5"
+          >
+            <div class="space-y-2">
+              <span class="inline-block text-[10px] font-mono font-black uppercase px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/40">
+                DKP SELF-SERVE ADS ENGINE
+              </span>
+              <h2 class="text-xl font-black text-white m-0">
+                🚀 Promuovi il tuo Progetto Dev
+              </h2>
+              <p class="text-slate-400 text-xs sm:text-sm leading-relaxed m-0">
+                Raggiungi sviluppatori, architect e CTO direttamente nei feed tecnici, negli articoli del Blog e nei nodi tematici di DevKernelPulse.
+              </p>
+            </div>
+
+            <div class="bg-[#020420] border border-slate-800 rounded-2xl p-4 space-y-2.5 font-mono text-xs">
+              <div class="flex items-center justify-between text-slate-300">
+                <span>🎯 Targeting Contestuale</span>
+                <span class="text-emerald-400 font-bold">Tag &amp; Topic Match</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-300">
+                <span>📊 Telemetria Real-Time</span>
+                <span class="text-sky-400 font-bold">Click, Imp &amp; CTR</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-300">
+                <span>🛡️ Zero Tracker Esterni</span>
+                <span class="text-amber-300 font-bold">100% Pure SQL</span>
+              </div>
+            </div>
+
+            <NuxtLink
+              to="/shop?category=ads"
+              class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 hover:opacity-95 text-slate-950 font-mono font-extrabold text-sm no-underline shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
+            >
+              <span>💳</span>
+              <span>Acquista Campagna ADS</span>
+            </NuxtLink>
+          </div>
         </div>
 
+        <!-- COLONNA DESTRA: LISTA CAMPAGNE -->
         <div class="xl:col-span-7 bg-[#090d16] border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5">
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-              <h2 class="text-xl font-black text-white m-0">📚 Libri &amp; Campagne in Rotazione</h2>
+              <h2 class="text-xl font-black text-white m-0">
+                {{ isAdmin ? '📚 Libri Amazon & Campagne in Rotazione' : '📣 Le Tue Campagne Sponsorizzate' }}
+              </h2>
               <p class="text-slate-400 text-xs mt-0.5 mb-0">
                 Mostrati <strong class="text-emerald-400">{{ filteredCampaigns.length }}</strong> elementi su {{ campaigns.length }} totali.
               </p>
             </div>
 
-            <div class="flex items-center gap-2 font-mono">
-              <div v-if="isAdmin" class="flex bg-[#020420] border border-slate-800 p-1 rounded-xl text-[11px]">
+            <div class="flex flex-wrap items-center gap-2 font-mono">
+              <!-- FILTRO SEPARATO SOLO PER ADMIN -->
+              <div v-if="isAdmin" class="flex flex-wrap bg-[#020420] border border-slate-800 p-1 rounded-xl text-[11px] gap-1">
                 <button
                   type="button"
                   @click="scopeFilter = 'ALL_NETWORK'"
@@ -323,13 +471,23 @@ onMounted(() => {
                 </button>
                 <button
                   type="button"
-                  @click="scopeFilter = 'MINE'"
+                  @click="scopeFilter = 'AMAZON_AFFILIATE'"
                   :class="[
                     'px-2.5 py-1 rounded-lg font-bold cursor-pointer border-none transition-colors',
-                    scopeFilter === 'MINE' ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-400 hover:text-white bg-transparent'
+                    scopeFilter === 'AMAZON_AFFILIATE' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-white bg-transparent'
                   ]"
                 >
-                  👤 I Miei
+                  📚 Libri Amazon
+                </button>
+                <button
+                  type="button"
+                  @click="scopeFilter = 'USER_ADS'"
+                  :class="[
+                    'px-2.5 py-1 rounded-lg font-bold cursor-pointer border-none transition-colors',
+                    scopeFilter === 'USER_ADS' ? 'bg-violet-500/20 text-violet-300' : 'text-slate-400 hover:text-white bg-transparent'
+                  ]"
+                >
+                  📣 Ads Utenti
                 </button>
               </div>
 
@@ -348,7 +506,7 @@ onMounted(() => {
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="🔍 Cerca tra i tuoi ~100 libri per titolo, ASIN/URL Amazon o tag..."
+              :placeholder="isAdmin ? '🔍 Cerca tra libri Amazon, ASIN/URL, buyer o tag...' : '🔍 Cerca tra le tue campagne per titolo, URL o tag...'"
               class="w-full bg-[#090d16] border border-slate-700/80 text-white p-2.5 rounded-xl text-xs outline-none focus:border-sky-400"
             />
 
@@ -393,11 +551,13 @@ onMounted(() => {
               </div>
             </div>
           </div>
-        <div v-if="loadError" class="bg-rose-500/10 border border-rose-500/40 text-rose-300 rounded-2xl p-4 font-mono text-xs">
-             ⚠️ Errore diagnostico: {{ loadError }}
-            </div>
+
+          <div v-if="loadError" class="bg-rose-500/10 border border-rose-500/40 text-rose-300 rounded-2xl p-4 font-mono text-xs">
+            ⚠️ Errore diagnostico: {{ loadError }}
+          </div>
+
           <div v-if="isLoading" class="py-12 text-center text-slate-400 font-mono text-xs flex items-center justify-center gap-2">
-            <span class="animate-spin text-sky-400">⚡</span> Sincronizzazione link e telemetria Neon DB...
+            <span class="animate-spin text-sky-400">⚡</span> Sincronizzazione campagne e telemetria Neon DB...
           </div>
 
           <!-- LISTA CAMPAGNE -->
@@ -421,12 +581,14 @@ onMounted(() => {
                     "
                   ></span>
                   <span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] font-black px-2 py-0.5 rounded-md uppercase">
-                    {{ ad.categoryTag || ad.badge || 'LIBRI AMAZON' }}
+                    {{ ad.categoryTag || ad.badge || 'SPONSORED AD' }}
                   </span>
                   <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase">
                     {{ ad.billingModel || 'HYBRID' }}
                   </span>
-                  <span class="text-[10px] text-slate-500">{{ ad.id }}</span>
+                  <span v-if="isAdmin && ad.buyerName" class="text-[10px] text-cyan-300 font-bold">
+                    @{{ ad.buyerName }}
+                  </span>
                 </div>
 
                 <span
@@ -507,10 +669,10 @@ onMounted(() => {
                   <button
                     type="button"
                     @click="topUpCampaign(ad)"
-                    title="Aggiungi +100 Click e +10.000 Impressioni"
+                    :title="isAdmin ? 'Aggiungi +100 Click e +10.000 Impressioni' : 'Acquista pacchetto ricarica ADS'"
                     class="px-2.5 py-1.5 rounded-lg text-[11px] font-black cursor-pointer bg-sky-500/10 text-sky-400 border border-sky-500/30 hover:bg-sky-500/20"
                   >
-                    +100 Click
+                    {{ isAdmin ? '+100 Click' : '💳 Ricarica' }}
                   </button>
 
                   <button
@@ -550,7 +712,7 @@ onMounted(() => {
 
               <span class="text-slate-400 text-xs">
                 Pagina <strong class="text-emerald-400">{{ currentPage }}</strong> / {{ totalPages }}
-                <span class="text-slate-500 ml-1">({{ filteredCampaigns.length }} link)</span>
+                <span class="text-slate-500 ml-1">({{ filteredCampaigns.length }} elementi)</span>
               </span>
 
               <button
@@ -564,24 +726,21 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-else class="bg-[#020420] border border-dashed border-slate-800 rounded-2xl p-8 text-center flex flex-col items-center gap-2">
+          <div v-else class="bg-[#020420] border border-dashed border-slate-800 rounded-2xl p-8 text-center flex flex-col items-center gap-3">
             <span class="text-3xl">📭</span>
-            <p class="font-bold text-slate-300 text-sm m-0">Nessuna campagna trovata con i filtri attuali.</p>
+            <p class="font-bold text-slate-300 text-sm m-0">
+              {{ isAdmin ? 'Nessuna campagna trovata con i filtri attuali.' : 'Non hai ancora campagne sponsorizzate attive.' }}
+            </p>
+            <NuxtLink
+              v-if="!isAdmin"
+              to="/shop?category=ads"
+              class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono text-xs font-extrabold no-underline"
+            >
+              💳 Acquista la tua prima Campagna ADS
+            </NuxtLink>
           </div>
         </div>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
-}
-</style>
