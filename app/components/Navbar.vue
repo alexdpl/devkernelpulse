@@ -223,6 +223,7 @@ const newsCategories = [
 ]
 
 const dkpTools = [
+  { name: 'Nexus API Explorer', description: 'Playground live API v2.6, OpenAPI & Auto-Heal', icon: '⚡', route: '/tools/nexus-api-explorer', badge: 'NEW', tone: 'cyan' },
   { name: 'Sentinel Scan (SAST)', description: 'Audit CWE & Proof of Safety SHA-256', icon: '🛡️', route: '/tools/sentinel-scan', badge: 'SAAS', tone: 'violet' },
   { name: 'OpenUI Studio AI', description: 'Generatore interfacce e preview live', icon: '🎨', route: '/tools/openui-studio', badge: 'AI', tone: 'violet' },
   { name: 'AI Repo Scanner', description: 'Analizza repository GitHub con IA', icon: '🤖', route: '/tools/ai-repo-scanner', tone: 'cyan' },
@@ -235,7 +236,7 @@ const dkpTools = [
 const apiLinks = [
   { name: 'Documentazione API v2.6', description: 'Endpoint REST, payload e cURL live', icon: '📖', route: '/docs/api', tone: 'cyan' },
   { name: 'Docs Ecosistema & BEMYAGENT', description: 'Architettura Pure SQL & Policy AI', icon: '📘', route: '/docs/ecosystem', tone: 'violet' },
-  { name: 'SDK & Integrazione', description: 'Pacchetto @devkernelpulse/sdk v1.1.0', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
+  { name: 'SDK & Integrazione', description: 'Pacchetto @devkernelpulse/sdk v1.2.0', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
   { name: 'API & Ads Shop', description: 'Piani SaaS, chiavi dkp_live_ e Ads', icon: '💳', route: '/shop', tone: 'amber' },
   { name: 'API Status & Latency', description: 'Telemetria NeonDB & Cloud Run', icon: '🟢', route: '/status', tone: 'emerald' }
 ]

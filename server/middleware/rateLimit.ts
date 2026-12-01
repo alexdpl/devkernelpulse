@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import { defineEventHandler, createError, setResponseHeaders, getRequestHeader, getMethod } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
+import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -107,16 +108,9 @@ export default defineEventHandler(async (event) => {
       return
     }
 
-    // 4. Validazione Developer API Key (dkp_live_...) nella tabella api_keys
-    if (apiKey.startsWith('dkp_live_')) {
-      const keysRes = await db.execute(sql`
-        SELECT id, user_id AS "userId", role, status, key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount"
-        FROM api_keys
-        WHERE status = 'ACTIVE'
-        LIMIT 250;
-      `)
-      const activeKeys = extractRows(keysRes)
-      const matchedKey = activeKeys.find((row) => verifyScryptKey(apiKey, String(row.keyHash || '')))
+    // 4. Validazione unificata Developer & Gateway API Key (dkp_live_ / DKP_live_)
+    if (/^dkp_live_/i.test(apiKey)) {
+      const matchedKey = await verifyDkpApiKey(db, apiKey, true)
 
       if (!matchedKey) {
         throw createError({
@@ -125,17 +119,11 @@ export default defineEventHandler(async (event) => {
         })
       }
 
-      await db.execute(sql`
-        UPDATE api_keys
-        SET usage_count = COALESCE(usage_count, 0) + 1,
-            last_used_at = NOW()
-        WHERE id = ${Number(matchedKey.id)};
-      `).catch(() => null)
-
       event.context.apiKey = {
-        id: Number(matchedKey.id),
-        userId: Number(matchedKey.userId),
-        role: matchedKey.role
+        id: matchedKey.id,
+        userId: matchedKey.userId,
+        role: matchedKey.role,
+        source: matchedKey.source
       }
       if (String(matchedKey.role || '').toUpperCase() === 'ADMIN') {
         event.context.isAdmin = true

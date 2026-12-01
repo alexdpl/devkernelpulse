@@ -16,3 +16,8 @@ export {
   type OpenUIGeneratePayload,
   type OpenUINotarizePayload
 } from './modules/openui.js';
+export {
+  NexusModule,
+  type NexusExecuteOptions,
+  type SentinelMonitorReport
+} from './modules/nexus.js';

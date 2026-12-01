@@ -63,7 +63,7 @@ class ResendSentinelProvider implements IMailProvider {
     }
 
     try {
-      const res = await fetch('[https://api.resend.com/emails](https://api.resend.com/emails)', {
+      const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -127,7 +127,7 @@ class BrevoCommunityProvider implements IMailProvider {
         const senderName = (senderMatch?.[1] || 'DevKernelPulse').trim()
         const senderEmail = (senderMatch?.[2] || 'noreply@devkernelpulse.org').trim()
 
-        const res = await fetch('[https://api.brevo.com/v3/smtp/email](https://api.brevo.com/v3/smtp/email)', {
+        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
           method: 'POST',
           headers: {
             'api-key': apiKey,

@@ -12,6 +12,8 @@ const mainSections = [
 ]
 
 const toolTabs = [
+  { to: '/tools/nexus-api-explorer', label: 'API Explorer' },
+  { to: '/tools/sentinel-scan', label: 'Sentinel Scan' },
   { to: '/tools/proof-of-code', label: 'Proof of Code' },
   { to: '/tools/openui-studio', label: 'OpenUI Studio' },
   { to: '/tools/ai-repo-scanner', label: 'Repo Scanner' },

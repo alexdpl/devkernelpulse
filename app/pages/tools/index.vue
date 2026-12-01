@@ -254,5 +254,28 @@ const developerToolsCatalog = [
         category-tag="DKP ADS NETWORK &bull; APPROFONDIMENTI DAL VAULT"
       />
     </DkpLayout>
-  </div>
+  
+      <!-- DKP NEXUS API EXPLORER (v2.6.5) -->
+      <section class="mt-8 rounded-2xl bg-gradient-to-br from-[#071124] via-[#050914] to-[#04131c] border border-cyan-500/35 p-6 sm:p-8 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-2.5 max-w-3xl">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span class="px-2.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 font-extrabold">PILASTRO SAAS #4 &bull; v2.6.5</span>
+              <span class="px-2.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-bold">🛡️ SENTINEL GUARD</span>
+              <span class="px-2.5 py-0.5 rounded bg-violet-500/15 border border-violet-400/40 text-violet-300 font-bold">🤖 BEMYAGENT.md</span>
+            </div>
+            <h2 class="text-2xl font-extrabold text-white m-0">⚡ DKP Nexus API Explorer</h2>
+            <p class="text-slate-300 text-sm leading-relaxed m-0">
+              Client API intelligente basato su motore Insomnia con ispezione preventiva Sentinel (SQLi, XSS, SSRF), generazione automatica di specifiche OpenAPI 3.1, Auto-Healing dei payload e variabili d'ambiente cifrate AES-GCM.
+            </p>
+          </div>
+          <NuxtLink
+            to="/tools/nexus-api-explorer"
+            class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-mono text-xs font-extrabold no-underline text-center shrink-0 hover:brightness-110 transition-all"
+          >
+            🚀 Lancia Nexus Explorer &rarr;
+          </NuxtLink>
+        </div>
+      </section>
+</div>
 </template>

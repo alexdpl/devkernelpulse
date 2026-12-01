@@ -1,4 +1,4 @@
-<-- app/pages/roadmap.vue -->
+<!-- app/pages/roadmap.vue -->
 <script setup lang="ts">
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'

@@ -84,6 +84,11 @@ const { getMainUrl } = useDomain()
             </NuxtLink>
           </li>
           <li>
+            <NuxtLink :to="getMainUrl('/tools/nexus-api-explorer')" external class="text-cyan-300 hover:text-cyan-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
+              <span>⚡</span> Nexus API Explorer
+            </NuxtLink>
+          </li>
+          <li>
             <NuxtLink :to="getMainUrl('/tools/sentinel-scan')" external class="text-violet-300 hover:text-violet-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
               <span>🛡️</span> Sentinel Scan (SAST)
             </NuxtLink>
@@ -240,7 +245,7 @@ const { getMainUrl } = useDomain()
         <div id="footer-secret-quest" class="flex flex-wrap items-center justify-center xl:justify-end gap-2 text-[11px] font-mono text-slate-400">
           <span class="inline-flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-            <span>Kernel v2.6-PURE-SQL &bull; Sentinel Network&copy;</span>
+            <span>Kernel v2.6.5-PURE-SQL &bull; Sentinel Network&copy;</span>
           </span>
           <NuxtLink
             :to="getMainUrl('/quests')"

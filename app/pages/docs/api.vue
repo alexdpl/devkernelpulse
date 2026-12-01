@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
-import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 const selectedLang = ref<'curl' | 'javascript' | 'python' | 'go'>('curl')
 const searchQuery = ref('')
@@ -24,7 +23,61 @@ interface Endpoint {
 }
 
 const endpoints: Endpoint[] = [
+    {
+    id: 'post-sentinel-scan',
+    method: 'POST',
+    path: '/api/tools/sentinel-scan',
+    title: 'Sentinel Scan SAST + AI & Proof of Safety',
+    description:
+      'Esegue analisi statica SAST (CWE, secret hardcoded, SQLi/XSS) potenziata da Sentinel AI e genera un certificato crittografico SHA-256 Proof of Safety salvato su Neon Pure SQL.',
+    protected: true,
+    rateLimit: '30 req/ora (Free) | 1.000 req/ora (Pro)',
+    costPerReq: '1 Richiesta API (usage_count +1)',
+    bodyExample: `{
+  "code": "const q = 'SELECT * FROM users WHERE id=' + req.query.id;",
+  "language": "typescript",
+  "filename": "users.repo.ts",
+  "useAi": true
+}`,
+    responseExample: `{
+  "success": true,
+  "engine": "v2.6-PURE-SQL",
+  "audit": {
+    "score": 42,
+    "grade": "D",
+    "passed": false,
+    "findings": [{ "cwe": "CWE-89", "severity": "CRITICAL", "title": "SQL Injection" }]
+  },
+  "vaultProof": {
+    "certificateType": "PROOF_OF_SAFETY_V26",
+    "vaultHash": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+  }
+}`
+  },
   {
+    id: 'get-vault-ledger',
+    method: 'GET',
+    path: '/api/vault/ledger',
+    title: 'Blockchain Vault Ledger (Verifica Pubblica)',
+    description:
+      'Restituisce il registro cronologico delle notarizzazioni SHA-256 (articoli, snippet e certificati Proof of Safety) archiviate su Pure SQL.',
+    protected: false,
+    rateLimit: '60 req/min per IP',
+    costPerReq: 'Gratuito (Endpoint Pubblico)',
+    params: [{ name: 'limit', type: 'number', required: false, desc: 'Numero massimo di record restituiti (default: 50)' }],
+    responseExample: `{
+  "success": true,
+  "engine": "v2.6-PURE-SQL",
+  "entries": [
+    {
+      "vaultHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "entityType": "sentinel_scan",
+      "title": "AuthGuard.ts [A+]",
+      "notarizedAt": "2026-12-01T12:00:00Z"
+    }
+  ]
+}`
+  },{
     id: 'post-ai-chat',
     method: 'POST',
     path: '/api/ai/chat',
@@ -293,6 +346,7 @@ useDkpSeo({
       <div class="max-w-7xl mx-auto flex flex-col gap-6">
         <!-- 1. BARRA ORIZZONTALE 4 PILASTRI ECOSISTEMA DKP -->
         <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-between items-center font-mono bg-[#080e1e] border border-slate-800 p-3.5 rounded-2xl shadow-lg">
+          <NuxtLink to="/tools/nexus-api-explorer" class="px-4 py-2 bg-cyan-500/15 border border-cyan-400/50 hover:bg-cyan-500/25 text-cyan-300 font-extrabold text-xs rounded-xl transition-all no-underline">⚡ Apri Nexus API Explorer (Live)</NuxtLink>
           <div class="flex flex-wrap gap-2">
             <NuxtLink
               to="/news"
@@ -582,6 +636,5 @@ useDkpSeo({
       :limit="3"
       :show-advertise-link="true"
     />
-    <DkpAdStrip />
   </DkpLayout>
 </template>

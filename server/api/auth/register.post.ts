@@ -1,4 +1,4 @@
-﻿// server/api/auth/register.post.ts
+// server/api/auth/register.post.ts
 import crypto from 'node:crypto'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
@@ -83,7 +83,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const passwordHash = hashPasswordScrypt(password)
-    const defaultAvatar = `[https://api.dicebear.com/7.x/bottts/svg?seed=$](https://api.dicebear.com/7.x/bottts/svg?seed=$){encodeURIComponent(username)}`
+    const defaultAvatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(username)}`
     const initialXp = 100
 
     const insertRes = await db.execute(sql`

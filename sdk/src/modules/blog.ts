@@ -11,6 +11,7 @@ export interface CreateBlogPostPayload {
   content: string;
   tags?: string[];
   status?: 'draft' | 'published';
+  notarize?: boolean;
 }
 
 export class BlogModule {
@@ -37,5 +38,9 @@ export class BlogModule {
 
   async incrementView(slugOrId: string) {
     return this.client.request<{ success: boolean }>(`/blog/posts/${slugOrId}/view`, { method: 'POST' });
+  }
+
+  async publish(payload: CreateBlogPostPayload) {
+    return this.createPost({ ...payload, status: payload.status || 'published' });
   }
 }

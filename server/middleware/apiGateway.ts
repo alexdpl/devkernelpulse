@@ -2,10 +2,12 @@
 import { scryptSync } from 'node:crypto'
 import { eq, sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { apiKeys, apiLogs } from '~~/server/db/schema'
+import { apiLogs } from '~~/server/db/schema'
+import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 
 const TIER_QUOTAS: Record<string, number> = {
   FREE: 1000,
+  STARTER: 10000,
   PRO: 50000,
   ENTERPRISE: 1000000,
   ADMIN: 10000000
@@ -62,26 +64,14 @@ export default defineEventHandler(async (event) => {
   const db = await getDb()
 
   try {
-    const keyRecords = await db.select().from(apiKeys).where(eq(apiKeys.status, 'ACTIVE'))
-    const matchedKeyRecord = keyRecords.find(r => r.keyHash && verifyKeyHash(rawApiKey!, r.keyHash)) || null
+    const keyRecord = await verifyDkpApiKey(db, rawApiKey!, false)
 
-    if (!matchedKeyRecord) {
+    if (!keyRecord) {
       setResponseStatus(event, 401)
       return {
         success: false,
         code: 'INVALID_API_KEY',
         message: 'API Key non valida, revocata o inesistente nel sistema.'
-      }
-    }
-
-    const keyRecord = matchedKeyRecord
-    const statusUpper = (keyRecord.status || 'ACTIVE').toUpperCase()
-    if (statusUpper !== 'ACTIVE') {
-      setResponseStatus(event, 403)
-      return {
-        success: false,
-        code: statusUpper === 'SUSPENDED' ? 'KEY_SUSPENDED' : 'KEY_REVOKED',
-        message: `API Key non attiva (Stato: ${statusUpper}).`
       }
     }
 
@@ -99,15 +89,17 @@ export default defineEventHandler(async (event) => {
       const latencyMs = Math.round(performance.now() - startTime)
       const clientIp = (getRequestHeader(event, 'x-forwarded-for') || event.node.req.socket.remoteAddress || '127.0.0.1').split(',')[0].trim()
 
-      db.insert(apiLogs).values({
-        apiKeyId: keyRecord.id,
-        endpoint: url.pathname,
-        method: event.method,
-        statusCode: 429,
-        ipAddress: clientIp,
-        latencyMs,
-        errorMessage: 'QUOTA_EXCEEDED'
-      }).catch(err => console.error('Errore scrittura api_log:', err))
+      if (keyRecord.source === 'api_keys') {
+        db.insert(apiLogs).values({
+          apiKeyId: keyRecord.id,
+          endpoint: url.pathname,
+          method: event.method,
+          statusCode: 429,
+          ipAddress: clientIp,
+          latencyMs,
+          errorMessage: 'QUOTA_EXCEEDED'
+        }).catch(err => console.error('Errore scrittura api_log:', err))
+      }
 
       return {
         success: false,
@@ -116,23 +108,20 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    await db.update(apiKeys)
-      .set({
-        usageCount: sql`${apiKeys.usageCount} + 1`,
-        lastUsedAt: new Date()
-      })
-      .where(eq(apiKeys.id, keyRecord.id))
+    await verifyDkpApiKey(db, rawApiKey!, true)
 
     event.context.apiKey = {
       id: keyRecord.id,
       name: keyRecord.name,
       userId: keyRecord.userId,
       role: roleTier,
+      source: keyRecord.source,
       usageCount: currentUsage + 1,
       maxQuota
     }
 
     event.node.res.on('finish', () => {
+      if (keyRecord.source !== 'api_keys') return
       const latencyMs = Math.round(performance.now() - startTime)
       const statusCode = event.node.res.statusCode
       const clientIp = (getRequestHeader(event, 'x-forwarded-for') || event.node.req.socket.remoteAddress || '127.0.0.1').split(',')[0].trim()

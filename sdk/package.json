@@ -1,45 +1,45 @@
 {
-  "name": "@devkernelpulse/sdk",
-  "version": "1.1.0",
-  "description": "DevKernelPulse SDK v1.1: Trinity AI, DKP Blockchain Vault, Sentinel Scan SAST, OpenUI Studio & Proof of Safety",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "type": "module",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist",
-    "README.md"
-  ],
-  "scripts": {
-    "build": "tsc",
-    "prepublishOnly": "npm run build"
-  },
-  "keywords": [
-    "ai",
-    "vault",
-    "devkernelpulse",
-    "security",
-    "sast",
-    "sentinel-scan",
-    "openui",
-    "bemyagent",
-    "proof-of-safety",
-    "pure-sql"
-  ],
-  "homepage": "https://devkernelpulse.org/docs/sdk",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/devkernelpulse/dkp-sdk.git"
-  },
-  "author": "DevKernelPulse Team",
-  "license": "MIT",
-  "devDependencies": {
-    "typescript": "^5.4.5",
-    "@types/node": "^20.0.0"
-  }
+    "name":  "@devkernelpulse/sdk",
+    "version":  "1.2.0",
+    "description":  "DevKernelPulse SDK v1.2: Nexus API Explorer, Sentinel Monitor, Trinity AI, DKP Blockchain Vault, OpenUI Studio \u0026 Proof of Safety",
+    "main":  "./dist/index.js",
+    "types":  "./dist/index.d.ts",
+    "type":  "module",
+    "exports":  {
+                    ".":  {
+                              "types":  "./dist/index.d.ts",
+                              "import":  "./dist/index.js"
+                          }
+                },
+    "files":  [
+                  "dist",
+                  "README.md"
+              ],
+    "scripts":  {
+                    "build":  "node ../node_modules/typescript/bin/tsc -p tsconfig.json",
+                    "prepublishOnly":  "npm run build"
+                },
+    "keywords":  [
+                     "ai",
+                     "vault",
+                     "devkernelpulse",
+                     "security",
+                     "sast",
+                     "sentinel-scan",
+                     "openui",
+                     "bemyagent",
+                     "proof-of-safety",
+                     "pure-sql"
+                 ],
+    "homepage":  "https://devkernelpulse.org/docs/sdk",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "git+https://github.com/devkernelpulse/dkp-sdk.git"
+                   },
+    "author":  "DevKernelPulse Team",
+    "license":  "MIT",
+    "devDependencies":  {
+                            "typescript":  "^5.4.5",
+                            "@types/node":  "^20.0.0"
+                        }
 }

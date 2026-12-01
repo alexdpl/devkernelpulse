@@ -1,4 +1,4 @@
-<-- app/pages/docs/faq.vue -->
+<!-- app/pages/docs/faq.vue -->
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'

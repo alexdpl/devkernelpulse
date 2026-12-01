@@ -2,8 +2,8 @@
 
 - Frontend & SSR: Nuxt 4 `(compatibilityVersion: 4`), Vue 3 Composition API, Tailwind CSS, PrismJS dinamico
 - **Server Engine**: Nitro Engine (`node-server`) su Node.js 20/22
-- **Database Layer**: Neon PostgreSQL Serverless in modalità ==Pure SQL== (query parametrizzate dirette + Drizzle schemaless, zero endpoint `/api/v2.5/`)
-- **Official SDK**: `@devkernelpulse/sdk@1.1.0` (`sdk/`) pubblicato su **npm** (ESM + TypeScript)
+- **Database Layer**: Neon PostgreSQL Serverless in modalità ==Pure SQL== (query parametrizzate dirette + Drizzle schemaless, zero endpoint `/api/v2/`)
+- **Official SDK**: `@devkernelpulse/sdk@1.2.0` (`sdk/`) pubblicato su **npm** (ESM + TypeScript)
 - **Gestore Pacchetti**: PNPM (==v12+==) con workspace monorepo (==root + sdk==)
 - **Language**: TypeScript (`Strict Mode`)
 - **AI & Sentinel Network**: `server/utils/sentinelNetwork.ts`, `useSentinelGrammar.ts`, ==RBAC== *bots* (**DocKeeper** & **ArchGuard**) e `BEMYAGENT.md`
@@ -42,3 +42,14 @@ Plaintext
 ├── nuxt.config.ts
 └── package.json
 ```
+
+<!-- DKP-NEXUS-V265 -->
+## ⚡ DKP Nexus API Explorer (Kernel v2.6.5-PURE-SQL)
+
+Il **DKP Nexus API Explorer** (/tools/nexus-api-explorer) è il quarto pilastro SaaS di **DevKernelPulse**, affiancato a **Sentinel Scan**, **Proof-of-Code Vault SHA-256**, **OpenUI Studio** e **Mail Nexus**:
+
+- **Sentinel Pre-Flight Guard:** Ispeziona ogni richiesta HTTP prima dell'invio bloccando vettori **SQL Injection**, **XSS**, **SSRF** verso reti interne/cloud metadata (169.254.169.254) e chiavi API esposte in query string.
+- **Smart OpenAPI 3.1 Generator (BEMYAGENT.md):** Inferisce automaticamente schemi JSON, formati (uuid, date-time, uri) e specifiche OpenAPI 3.1 dalle risposte reali testate.
+- **AI Auto-Healing Engine:** Analizza errori 400, 401, 404 e 422 confrontandoli con lo storico 200 OK (
+exus_request_history) e propone patch JSON/URL applicabili con un click.
+- **Encrypted Team Workspaces:** Sincronizza collection e variabili d'ambiente (dkp_live_...) cifrate lato client con **WebCrypto AES-GCM-256** su **Neon PostgreSQL** (europe-west4).

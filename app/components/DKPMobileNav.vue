@@ -193,8 +193,7 @@ onUnmounted(() => {
             >
               <span class="icon">📘</span> {{ t('docsEcosystem') }}
             </NuxtLink>
-
-            <NuxtLink
+<NuxtLink
               to="/shop"
               class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/30 transition text-sm font-semibold no-underline"
             >
@@ -258,26 +257,31 @@ onUnmounted(() => {
             </NuxtLink>
 
             <NuxtLink
+              to="/tools/nexus-api-explorer"
+              class="mobile-link flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-cyan-300 hover:text-cyan-200 hover:bg-cyan-500/10 border border-cyan-500/25 transition text-sm font-semibold no-underline"
+            >
+              <span class="flex items-center gap-3"><span class="icon">⚡</span> Nexus API Explorer</span>
+              <span class="px-1.5 py-0.5 text-[10px] rounded bg-cyan-500/15 border border-cyan-400/40 font-mono">LIVE</span>
+            </NuxtLink>
+<NuxtLink
               to="/tools/proof-of-code"
               class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-emerald-400 hover:bg-emerald-500/10 border border-transparent transition text-sm font-semibold no-underline"
             >
               <span class="icon">🛡️</span> Proof of Code (Vault)
             </NuxtLink>
-
-            <NuxtLink
+<NuxtLink
               to="/tools/ai-scanner"
               class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-emerald-400 hover:bg-emerald-500/10 border border-transparent transition text-sm font-semibold no-underline"
             >
               <span class="icon">🔍</span> AI Code Scanner Pro
             </NuxtLink>
-
-            <NuxtLink
+<NuxtLink
               to="/tools/terminal"
               class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-emerald-400 hover:bg-emerald-500/10 border border-transparent transition text-sm font-semibold no-underline"
             >
               <span class="icon">💻</span> Terminal Web Shell
             </NuxtLink>
-          </div>
+</div>
 
           <!-- SELETTORE LINGUA DKP TRANSLATOR v2.6 -->
           <div class="nav-section flex flex-col gap-2">

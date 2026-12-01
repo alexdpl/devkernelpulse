@@ -1,8 +1,7 @@
-<-- app/pages/docs/api.vue -->
+<!-- app/pages/docs/cli-automation.vue -->
 <script setup lang="ts">
 import { ref } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
-import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 const { getMainUrl, getMailUrl, getApiUrl } = useDomain()
 
@@ -105,7 +104,7 @@ useDkpSeo({
                 @click="copyCmd('install', 'npm install -g @devkernelpulse/cli@latest')"
                 class="text-slate-300 hover:text-emerald-400 cursor-pointer"
               >
-                {{ copiedKey === 'install' ? 'Ô£à Copiato!' : 'Copia' }}
+                {{ copiedKey === 'install' ? 'Copiato!' : 'Copia' }}
               </button>
             </div>
             <pre class="p-4 m-0 overflow-x-auto"><code class="font-mono text-sky-400 text-xs sm:text-sm leading-relaxed"># Usa NPM (Consigliato)
@@ -116,7 +115,7 @@ pnpm add -g @devkernelpulse/cli@latest</code></pre>
           </div>
 
           <p class="text-xs sm:text-sm text-slate-400 italic m-0">
-           <strong class="text-slate-200 not-italic">Verifica:</strong> Esegui <code class="text-emerald-400 bg-[#020420] px-1.5 py-0.5 rounded font-mono not-italic">dkp --version</code> per verificare che il runtime <code class="text-emerald-400 font-mono not-italic">v2.6.0-pure-sql</code> sia attivo.
+           <strong class="text-slate-200 not-italic">Verifica:</strong> Esegui <code class="text-emerald-400 bg-[#020420] px-1.5 py-0.5 rounded font-mono not-italic">dkp --version</code> per verificare che il runtime <code class="text-emerald-400 font-mono not-italic">v2.6.5-pure-sql</code>sia attivo.
           </p>
         </section>
 
@@ -137,7 +136,7 @@ pnpm add -g @devkernelpulse/cli@latest</code></pre>
               @click="copyCmd('login', 'dkp auth login')"
               class="text-xs font-mono text-slate-400 hover:text-emerald-400 shrink-0 cursor-pointer"
             >
-              {{ copiedKey === 'login' ? 'Ô£à Copiato!' : 'Copia' }}
+              {{ copiedKey === 'login' ? '✅ Copiato!' : 'Copia' }}
             </button>
           </div>
           <p class="text-slate-400 text-sm leading-relaxed mb-6">
@@ -303,6 +302,5 @@ pnpm add -g @devkernelpulse/cli@latest</code></pre>
       :limit="3"
       :show-advertise-link="true"
     />
-    <DkpAdStrip />
   </DkpLayout>
 </template>

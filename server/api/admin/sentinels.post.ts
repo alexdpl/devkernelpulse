@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
       sentinelName: 'sentinel_ai',
       headline: 'Canale SMTP Operativo',
       bodyMarkdown: 'Connessione SMTP verificata dal Kernel Control Plane.',
-      actionUrl: '[https://devkernelpulse.org](https://devkernelpulse.org)'
+      actionUrl: 'https://devkernelpulse.org'
     })
     return { success: sent, message: sent ? 'Email inviata con successo.' : 'Invio SMTP fallito: controlla le variabili SMTP_*.' }
   }

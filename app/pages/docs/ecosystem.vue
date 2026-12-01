@@ -13,7 +13,7 @@ const sections = [
   { id: 'moduli', title: '05. Albero Gerarchico Nodi' },
   { id: 'cli-toolkit', title: '06. Admin Control Center & Audit' },
   { id: 'gamification', title: '07. Gamification & XP System' },
-  { id: 'sdk-shop', title: '08. SDK v1.1.0, OpenUI & Shop' }
+  { id: 'sdk-shop', title: '08. SDK v1.2.0, OpenUI & Shop' }
 ]
 
 function scrollToSection(id: string) {
@@ -243,18 +243,18 @@ useDkpSeo({
               </p>
             </section>
 
-            <!-- SEZIONE 8: SDK v1.1.0, SENTINEL SCAN, OPENUI STUDIO & SHOP -->
+            <!-- SEZIONE 8: SDK v1.2.0, SENTINEL SCAN, OPENUI STUDIO & SHOP -->
             <section id="sdk-shop" class="lg:col-span-7 h-full bg-[#090d16] border border-cyan-500/35 rounded-2xl p-6 flex flex-col gap-4 shadow-xl">
               <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
                 <h2 class="text-lg font-bold text-white font-sans m-0">
-                  08. @devkernelpulse/sdk v1.1.0, Sentinel Scan &amp; Shop Stripe
+                  08. @devkernelpulse/sdk v1.2.0, Sentinel Scan &amp; Shop Stripe
                 </h2>
                 <span class="bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 font-mono text-[10px] font-black px-2.5 py-1 rounded-full">
-                  SDK v1.1.0 + STRIPE v2.6
+                  SDK v1.2.0 + STRIPE v2.6
                 </span>
               </div>
               <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">
-                L'ecosistema espone i moduli ufficiali di <code class="text-emerald-400 font-mono">@devkernelpulse/sdk v1.1.0</code> (<code class="text-cyan-300">dkp.sentinel</code>, <code class="text-cyan-300">dkp.openui</code>, <code class="text-cyan-300">dkp.vault</code>, <code class="text-cyan-300">dkp.ai</code>, <code class="text-cyan-300">dkp.blog</code>), la certificazione <strong class="text-white">Proof of Safety SHA-256</strong> su <NuxtLink to="/nodes/n/blockchain-vault" class="text-emerald-400 underline">n/blockchain-vault</NuxtLink> e il gateway <NuxtLink to="/shop" class="text-purple-300 underline">DKP Shop &amp; Stripe</NuxtLink> per chiavi SaaS <code class="text-emerald-400 font-mono">dkp_live_...</code>, pacchetti crediti Vault e campagne Ads (Visualizzazioni, Click, Ibrido).
+                L'ecosistema espone i moduli ufficiali di <code class="text-emerald-400 font-mono">@devkernelpulse/sdk v1.2.0</code> (<code class="text-cyan-300">dkp.sentinel</code>, <code class="text-cyan-300">dkp.openui</code>, <code class="text-cyan-300">dkp.vault</code>, <code class="text-cyan-300">dkp.ai</code>, <code class="text-cyan-300">dkp.blog</code>), la certificazione <strong class="text-white">Proof of Safety SHA-256</strong> su <NuxtLink to="/nodes/n/blockchain-vault" class="text-emerald-400 underline">n/blockchain-vault</NuxtLink> e il gateway <NuxtLink to="/shop" class="text-purple-300 underline">DKP Shop &amp; Stripe</NuxtLink> per chiavi SaaS <code class="text-emerald-400 font-mono">dkp_live_...</code>, pacchetti crediti Vault e campagne Ads (Visualizzazioni, Click, Ibrido).
               </p>
             </section>
 

@@ -46,11 +46,11 @@ export async function callOpenRouterAI(options: CallAiOptions) {
   }
   messages.push({ role: 'user', content: options.prompt })
 
-  const response = await $fetch<any>('[https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)', {
+  const response = await $fetch<any>('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': '[https://devkernelpulse.org](https://devkernelpulse.org)',
+      'HTTP-Referer': 'https://devkernelpulse.org',
       'X-Title': 'DevKernelPulse Sentinel & Services',
       'Content-Type': 'application/json'
     },

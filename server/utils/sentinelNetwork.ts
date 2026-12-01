@@ -208,8 +208,8 @@ export async function runSentinelPipeline(ctx: SentinelEventContext): Promise<vo
   const authorRole = String(authorRow?.role || 'user').toLowerCase()
   const threadUrl =
     ctx.targetType === 'node_post' || ctx.targetType === 'node_comment'
-      ? `[https://devkernelpulse.org/nodes/thread/$](https://devkernelpulse.org/nodes/thread/$){ctx.postId}`
-      : `[https://devkernelpulse.org/post/$](https://devkernelpulse.org/post/$){ctx.postId}`
+      ? `https://devkernelpulse.org/nodes/thread/${ctx.postId}`
+      : `https://devkernelpulse.org/post/${ctx.postId}`
 
   let resolvedSlug = String(ctx.sectionSlug || '').toLowerCase()
   if (!resolvedSlug && ctx.nodeId) {

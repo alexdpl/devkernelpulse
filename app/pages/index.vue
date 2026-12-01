@@ -1,4 +1,4 @@
-<-- app/pages/index.vue -->
+<!-- app/pages/index.vue -->
 <script setup lang="ts">
 import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'

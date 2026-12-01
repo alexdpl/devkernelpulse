@@ -2,7 +2,7 @@
 
 Documentazione degli endpoint pubblici e autenticati dell'infrastruttura **DevKernelPulse (DKP Kernel v2.6-PURE-SQL)** su **Neon PostgreSQL (Pure SQL)** e **Google Cloud Run**.
 
-> **Nota architetturale:** Tutti gli endpoint legacy `/api/v2.5/` sono stati dismessi. Le API v2.6 utilizzano esclusivamente query SQL parametrizzate e supportano l'accesso programmatico tramite **`@devkernelpulse/sdk@1.1.0`**.
+> **Nota architetturale:** Tutti gli endpoint legacy `/api/v2/` sono stati dismessi. Le API v2.6 utilizzano esclusivamente query SQL parametrizzate e supportano l'accesso programmatico tramite **`@devkernelpulse/sdk@1.2.0`**.
 
 ---
 
@@ -22,7 +22,7 @@ Analizza un repository GitHub pubblico o uno snippet di codice combinando analis
 ## 📥 Request Body (Repository Scan)
 ```json
 {
-  "url": "[https://github.com/alexdpl/devkernelpulse](https://github.com/alexdpl/devkernelpulse)"
+  "url": "https://github.com/alexdpl/devkernelpulse"
 }
 ```
 
@@ -70,3 +70,11 @@ Analizza un repository GitHub pubblico o uno snippet di codice combinando analis
 | `GET` |`/api/vault/verify`  | Verifica pubblica di integrità tramite `vaultHash` |
 
 ---
+
+<!-- DKP-NEXUS-V265 -->
+### 🔌 Nexus API Explorer Endpoints (2.6.5-PURE-SQL)
+
+- **POST /api/nexus/execute**: Proxy HTTP server-side (zero CORS) con analisi preventiva **Sentinel Network©**, calcolo latenza in ms, salvataggio telemetria su 
+exus_request_history, inferenza openApiSpec (3.1.0) e suggerimenti utoHealing.
+- **GET / POST /api/nexus/workspaces**: Recupera e sincronizza su Neon PostgreSQL (
+exus_workspaces) le collection API del team, le variabili d'ambiente cifrate in **AES-GCM-256** e lo storico delle ultime 25 richieste.

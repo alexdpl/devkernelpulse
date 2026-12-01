@@ -3,7 +3,8 @@ import { createHash, scryptSync } from 'node:crypto'
 import { defineEventHandler, readBody, getRequestHeaders, getRequestHeader, setResponseHeader, setResponseStatus, createError } from 'h3'
 import { eq, sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { apiKeys, apiLogs } from '~~/server/db/schema'
+import { apiLogs } from '~~/server/db/schema'
+import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 import { BlockchainService } from '~~/server/utils/blockchainService'
 
 interface SentinelFinding {
@@ -290,8 +291,7 @@ export default defineEventHandler(async (event) => {
     if (rawApiKey.startsWith('dkp_live_test') || rawApiKey.startsWith('DKP_live_test')) {
       tier = 'PRO'
     } else if (db) {
-      const activeKeys = await db.select().from(apiKeys).where(eq(apiKeys.status, 'ACTIVE'))
-      keyRecord = activeKeys.find((r) => r.keyHash && verifyKeyHash(rawApiKey!, r.keyHash)) || null
+      keyRecord = await verifyDkpApiKey(db, rawApiKey!, true)
       if (!keyRecord) {
         throw createError({ statusCode: 401, statusMessage: 'API Key DKP_live non valida o revocata.' })
       }
@@ -300,7 +300,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const hourlyLimit = TIER_HOURLY_LIMITS[tier] || TIER_HOURLY_LIMITS.GUEST
-  const bucketId = keyRecord ? `key:${keyRecord.id}` : `ip:${clientIp}:${tier}`
+  const bucketId = keyRecord ? `key:${keyRecord.source}:${keyRecord.id}` : `ip:${clientIp}:${tier}`
   const rl = checkRateLimit(bucketId, hourlyLimit)
 
   setResponseHeader(event, 'X-RateLimit-Limit', hourlyLimit)
@@ -393,13 +393,8 @@ export default defineEventHandler(async (event) => {
       console.warn('[SENTINEL-SCAN VAULT WARNING]', vaultErr)
     }
 
-    if (keyRecord) {
+    if (keyRecord && keyRecord.source === 'api_keys') {
       const latencyMs = Math.round(performance.now() - startedAt)
-      await db.update(apiKeys)
-        .set({ usageCount: sql`${apiKeys.usageCount} + 1`, lastUsedAt: new Date() })
-        .where(eq(apiKeys.id, keyRecord.id))
-        .catch(() => null)
-
       await db.insert(apiLogs).values({
         apiKeyId: keyRecord.id,
         endpoint: '/api/tools/sentinel-scan',

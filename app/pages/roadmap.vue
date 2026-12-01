@@ -1,4 +1,4 @@
-<-- app/pages/roadmap.vue -->
+<!-- app/pages/roadmap.vue -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import { roadmapMilestones, type RoadmapMilestone } from '~/data/roadmap'

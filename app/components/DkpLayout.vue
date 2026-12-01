@@ -15,6 +15,13 @@ interface Props {
   showSidebarAds?: boolean
 }
 
+interface SidebarNavItem {
+  to: string
+  label: string
+  badge?: string
+  badgeTone?: 'cyan' | 'emerald' | 'violet'
+}
+
 const props = withDefaults(defineProps<Props>(), {
   title: 'Sentinel Network Control Panel',
   subtitle: 'DKP PRO v2.6 \u2022 BEMYAGENT.md \u2022 Pure SQL & SHA-256 Vault',
@@ -47,9 +54,9 @@ useDkpSeo({
   noindex: props.noindex
 })
 
-const homeHubLink = { to: '/', label: '\uD83C\uDFE0 Home Hub' }
+const homeHubLink: SidebarNavItem = { to: '/', label: '\uD83C\uDFE0 Home Hub' }
 
-const newsHubSections = [
+const newsHubSections: SidebarNavItem[] = [
   { to: '/news', label: '\uD83E\uDD16 DKP News AI', badge: 'AI' },
   { to: '/feed', label: '\uD83C\uDF0D Latest Tech Feed', badge: 'LIVE' },
   { to: '/newest', label: '\uD83C\uDD95 Newest Stream' },
@@ -60,10 +67,11 @@ const newsHubSections = [
   { to: '/blog', label: '\uD83D\uDCDD Editorial Blog' }
 ]
 
-const toolsVaultSections = [
-  { to: '/tools/sentinel-scan', label: '\uD83D\uDEE1\uFE0F Sentinel Scan', badge: 'SAST' },
-  { to: '/tools/openui-studio', label: '\uD83C\uDFA8 OpenUI Studio AI', badge: 'v2.6' },
-  { to: '/nodes/n/blockchain-vault', label: '\uD83D\uDD10 Blockchain Vault', badge: 'SHA-256' },
+const toolsVaultSections: SidebarNavItem[] = [
+  { to: '/tools/nexus-api-explorer', label: '\u26A1 Nexus API Explorer', badge: 'NEW', badgeTone: 'cyan' },
+  { to: '/tools/sentinel-scan', label: '\uD83D\uDEE1\uFE0F Sentinel Scan', badge: 'SAST', badgeTone: 'violet' },
+  { to: '/tools/openui-studio', label: '\uD83C\uDFA8 OpenUI Studio AI', badge: 'v2.6', badgeTone: 'violet' },
+  { to: '/nodes/n/blockchain-vault', label: '\uD83D\uDD10 Blockchain Vault', badge: 'SHA-256', badgeTone: 'emerald' },
   { to: '/tools', label: '\uD83D\uDEE0\uFE0F Tutti i DKP Tools' },
   { to: '/tools/ai-repo-scanner', label: '\uD83E\uDD16 AI Repo Scanner' },
   { to: '/tools/terminal', label: '\uD83D\uDCBB Terminal Web Shell' },
@@ -81,6 +89,16 @@ const sentinelAgents = [
 ]
 
 const isActive = (path: string) => computed(() => route.path === path)
+
+function getToolBadgeClass(tone?: 'cyan' | 'emerald' | 'violet') {
+  if (tone === 'cyan') {
+    return 'bg-cyan-500/15 text-cyan-300 border-cyan-400/40'
+  }
+  if (tone === 'violet') {
+    return 'bg-violet-500/15 text-violet-300 border-violet-400/40'
+  }
+  return 'bg-emerald-500/15 text-dkp-pass border-emerald-500/30'
+}
 </script>
 
 <template>
@@ -180,7 +198,10 @@ const isActive = (path: string) => computed(() => route.path === path)
                       <span>{{ sec.label }}</span>
                       <span
                         v-if="sec.badge"
-                        class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-dkp-pass border border-emerald-500/30 font-bold"
+                        :class="[
+                          'text-[10px] px-1.5 py-0.5 rounded border font-bold',
+                          getToolBadgeClass(sec.badgeTone)
+                        ]"
                       >
                         {{ sec.badge }}
                       </span>
@@ -258,6 +279,7 @@ const isActive = (path: string) => computed(() => route.path === path)
           />
           <slot name="sidebar-extra" />
         </aside>
+
         <!-- Contenuto Principale -->
         <section :class="hideSidebar ? 'col-span-1 space-y-6' : 'lg:col-span-3 space-y-6'">
           <slot />

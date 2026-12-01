@@ -4,6 +4,7 @@ import { VaultModule } from './modules/vault.js';
 import { AIModule } from './modules/ai.js';
 import { SentinelModule } from './modules/sentinel.js';
 import { OpenUIModule } from './modules/openui.js';
+import { NexusModule } from './modules/nexus.js';
 
 export interface DKPClientConfig {
   apiKey: string;
@@ -18,6 +19,7 @@ export class DKPClient {
   public ai: AIModule;
   public sentinel: SentinelModule;
   public openui: OpenUIModule;
+  public nexus: NexusModule;
 
   constructor(config: DKPClientConfig) {
     const cleanKey = String(config?.apiKey || '').trim();
@@ -38,6 +40,7 @@ export class DKPClient {
     this.ai = new AIModule(this);
     this.sentinel = new SentinelModule(this);
     this.openui = new OpenUIModule(this);
+    this.nexus = new NexusModule(this);
   }
 
   async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
