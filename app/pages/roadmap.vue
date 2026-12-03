@@ -7,7 +7,7 @@ import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 useDkpSeo({
   title: 'Roadmap & Changelog v2.6-PURE-SQL - DevKernelPulse',
-  description: 'Roadmap ufficiale e Changelog v2.6-PURE-SQL: Albero Gerarchico Nodi, DKP Ai Nexus Safe-Diff Engine, DKP Mail Nexus (Resend + Brevo), SDK v1.1.0 e Blockchain Vault.',
+  description: 'Roadmap ufficiale e Changelog v2.6-PURE-SQL: Albero Gerarchico Nodi, DKP Ai Nexus Safe-Diff Engine, DKP Mail Nexus (Resend + Brevo), SDK v1.2.0 e Blockchain Vault.',
   type: 'website',
   canonicalPath: '/roadmap'
 })
@@ -41,11 +41,19 @@ const changelogV26 = [
     ]
   },
   {
-    area: '@devkernelpulse/sdk v1.1.0 & Sentinel Scan',
-    badge: 'DEPLOYED',
+    area: 'Knowledge Dependabot (DocKeeper & ArchGuard)',
+    badge: 'AUTONOMOUS RBAC',
     items: [
-      'Rilascio @devkernelpulse/sdk v1.1.0 con moduli completi AI, Vault, Blog, Sentinel Scan (SAST + AI) e OpenUI Studio.',
-      'Certificazione crittografica Proof of Safety SHA-256 concatenata sul ledger pubblico n/blockchain-vault con verifica hash/blocco.'
+      'Sentinel DocKeeper (@sentinel_dockeeper) scansiona semanticamente i code block di Blog e Forum segnalando librerie obsolete e immagini EOL con commenti tecnici mirati.',
+      'Sentinel ArchGuard (@sentinel_archguard) verifica sicurezza SQL/DOM-XSS e pattern Nuxt/Nitro/Drizzle sotto isolamento RBAC Pure SQL (can_modify_core_db = FALSE).'
+    ]
+  },
+  {
+    area: 'Blockchain Vault Ledger Unificato & SDK v1.2.0',
+    badge: 'MAINNET-v2.6',
+    items: [
+      'Endpoint /api/vault/ledger unificato su Editorial Blog, Forum Thread e Developer Tools con Block Number, Previous Hash, Merkle Root e verificatore live su n/blockchain-vault.',
+      'Rilascio @devkernelpulse/sdk v1.2.0 con moduli completi AI, Vault, Blog, Sentinel Scan (SAST + AI) e OpenUI Studio.'
     ]
   },
   {

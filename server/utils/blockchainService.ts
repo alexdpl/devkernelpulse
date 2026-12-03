@@ -143,15 +143,13 @@ export class BlockchainService {
     } else if (entityType === 'blog') {
       const blogTable = await this.resolveBlogTable(db)
       if (blogTable) {
-        await db.execute(
-          sql.raw(`ALTER TABLE ${blogTable} ADD COLUMN IF NOT EXISTS vault_hash VARCHAR(128);`)
-        ).catch(() => null)
-        await db.execute(
-          sql.raw(`ALTER TABLE ${blogTable} ADD COLUMN IF NOT EXISTS vault_block_number INTEGER;`)
-        ).catch(() => null)
-        await db.execute(
-          sql.raw(`UPDATE ${blogTable} SET vault_hash = '${vaultHash}', vault_block_number = ${blockNumber} WHERE id = ${Number(entityId)};`)
-        ).catch(() => null)
+        const tblIdent = sql.identifier(blogTable)
+        await db.execute(sql`ALTER TABLE ${tblIdent} ADD COLUMN IF NOT EXISTS vault_hash VARCHAR(128);`).catch(() => null)
+        await db.execute(sql`ALTER TABLE ${tblIdent} ADD COLUMN IF NOT EXISTS vault_block_number INTEGER;`).catch(() => null)
+        await db.execute(sql`
+          UPDATE ${tblIdent}
+          SET vault_hash = ${vaultHash}, vault_block_number = ${blockNumber} WHERE id = ${Number(entityId)};
+        `).catch(() => null)
       }
     }
 

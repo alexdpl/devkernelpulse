@@ -218,12 +218,7 @@ watch(activeTab, () => refresh())
             class="w-full bg-dkp-bg border border-dkp-border focus:border-cyan-400 text-white px-3.5 py-2 rounded-xl font-mono text-xs outline-none box-border"
           />
         </div>
-          <DkpAdsWidget
-             placement="feedInline"
-              layout="horizontal"
-              :limit="3"
-              :show-advertise-link="true"
-           />
+       
         <div v-if="pending && filteredItems.length === 0" class="bg-dkp-card border border-dkp-border rounded-2xl p-10 text-center font-mono text-xs text-emerald-400 animate-pulse">
            Caricamento card del Crawler AI dal database Pure SQL...
         </div>

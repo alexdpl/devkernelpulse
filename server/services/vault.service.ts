@@ -93,8 +93,9 @@ export class VaultService {
     const blogTable = (Array.isArray(tableRes) ? tableRes : (tableRes?.rows || []))[0]?.table_name
     if (!blogTable) return null
 
+    const tblIdent = sql.identifier(String(blogTable))
     const artRes: any = await db.execute(
-      sql.raw(`SELECT * FROM ${blogTable} WHERE id = ${Number(postId)} LIMIT 1;`)
+      sql`SELECT * FROM ${tblIdent} WHERE id = ${Number(postId)} LIMIT 1;`
     )
     const article = (Array.isArray(artRes) ? artRes : (artRes?.rows || []))[0]
     if (!article) return null

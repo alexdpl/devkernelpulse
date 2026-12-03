@@ -73,14 +73,21 @@ const seoDescription = computed(() => {
 })
 
 useDkpSeo({
-  title: seoTitle,
-  description: seoDescription,
+  title: computed(() => thread.value?.title ? `${thread.value.title} — DKP Talks` : 'Discussione — DKP Talks'),
+  description: computed(() =>
+    String(thread.value?.content || 'Discussione tecnica notarizzata con SHA-256 Vault su DevKernelPulse.')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 160)
+  ),
   type: 'forum',
-  publishedTime: computed(() => thread.value?.createdAt || new Date().toISOString()),
-  authorName: computed(() => thread.value?.authorUsername || 'alexdpl'),
-  section: computed(() => `n/${nodeLabel.value}`),
-  notarizationHash: computed(() => thread.value?.vaultHash || ''),
-  canonicalPath: computed(() => `/nodes/${props.routePrefix}/${canonicalThreadSlug.value}`)
+  section: computed(() => thread.value?.nodeName || thread.value?.node_name || 'DKP Talks'),
+  publishedTime: computed(() => thread.value?.created_at || thread.value?.createdAt),
+  modifiedTime: computed(() => thread.value?.updated_at || thread.value?.updatedAt),
+  commentCount: computed(() => Number(thread.value?.comments_count ?? thread.value?.commentsCount ?? 0)),
+  notarizationHash: computed(() => thread.value?.vault_hash || thread.value?.vaultHash),
+  canonicalPath: computed(() => `/nodes/thread/${thread.value?.id || props.threadIdOrSlug}`)
 })
 
 const renderedBodyHtml = computed(() => {

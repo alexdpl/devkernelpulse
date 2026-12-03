@@ -353,80 +353,94 @@ export async function insertCrawledCandidatesSafe(candidates: CrawledCandidate[]
     }
 
     try {
-      const safeTitle = item.title.replace(/'/g, "''")
+      const tblIdent = sql.identifier(tbl)
       const existsRes = await db.execute(
-        sql.raw(`SELECT id FROM "${tbl}" WHERE title = '${safeTitle}' LIMIT 1;`)
+        sql`SELECT id FROM ${tblIdent} WHERE title = ${item.title} LIMIT 1;`
       )
       const existingRows = Array.isArray(existsRes) ? existsRes : (existsRes?.rows || [])
       if (existingRows.length > 0) continue
 
-      const insertCols: string[] = ['title']
-      const insertVals: string[] = [`'${safeTitle}'`]
+      const seenColNames = new Set<string>(['title'])
+      const insertCols = [sql.identifier('title')]
+      const insertVals = [sql`${item.title}`]
 
       const targetUrlCol = cols.has('url') ? 'url' : (cols.has('original_url') ? 'original_url' : null)
       if (targetUrlCol) {
-        insertCols.push(targetUrlCol)
-        insertVals.push(`'${item.url.replace(/'/g, "''")}'`)
+        seenColNames.add(targetUrlCol)
+        insertCols.push(sql.identifier(targetUrlCol))
+        insertVals.push(sql`${item.url}`)
       }
       if (cols.has('feed_channel')) {
-        insertCols.push('feed_channel')
-        insertVals.push(`'${item.feedChannel}'`)
+        seenColNames.add('feed_channel')
+        insertCols.push(sql.identifier('feed_channel'))
+        insertVals.push(sql`${item.feedChannel}`)
       }
       if (cols.has('source_provider')) {
-        insertCols.push('source_provider')
-        insertVals.push(`'${item.sourceProvider}'`)
+        seenColNames.add('source_provider')
+        insertCols.push(sql.identifier('source_provider'))
+        insertVals.push(sql`${item.sourceProvider}`)
       }
       if (cols.has('sentinel_verified')) {
-        insertCols.push('sentinel_verified')
-        insertVals.push('TRUE')
+        seenColNames.add('sentinel_verified')
+        insertCols.push(sql.identifier('sentinel_verified'))
+        insertVals.push(sql`TRUE`)
       }
       if (cols.has('sentinel_hash')) {
-        insertCols.push('sentinel_hash')
-        insertVals.push(`'${audit.sha256}'`)
+        seenColNames.add('sentinel_hash')
+        insertCols.push(sql.identifier('sentinel_hash'))
+        insertVals.push(sql`${audit.sha256}`)
       }
 
       // Gestione automatica colonne specifiche dello schema stories/news
-      if (cols.has('hn_id') && !insertCols.includes('hn_id')) {
+      if (cols.has('hn_id') && !seenColNames.has('hn_id')) {
         seqOffset++
         const syntheticHnId = -Math.floor(Date.now() / 1000) - seqOffset
-        insertCols.push('hn_id')
-        insertVals.push(String(syntheticHnId))
+        seenColNames.add('hn_id')
+        insertCols.push(sql.identifier('hn_id'))
+        insertVals.push(sql`${syntheticHnId}`)
       }
-      if (cols.has('slug') && !insertCols.includes('slug')) {
+      if (cols.has('slug') && !seenColNames.has('slug')) {
         const slugVal = `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60)}-${Date.now().toString(36)}`
-        insertCols.push('slug')
-        insertVals.push(`'${slugVal}'`)
+        seenColNames.add('slug')
+        insertCols.push(sql.identifier('slug'))
+        insertVals.push(sql`${slugVal}`)
       }
-      if (cols.has('time') && !insertCols.includes('time')) {
+      if (cols.has('time') && !seenColNames.has('time')) {
         const timeMeta = colMeta.get('time')
         if (timeMeta && !timeMeta.isNullable && !timeMeta.hasDefault) {
-          insertCols.push('time')
-          insertVals.push(String(Math.floor(Date.now() / 1000)))
+          seenColNames.add('time')
+          insertCols.push(sql.identifier('time'))
+          insertVals.push(sql`${Math.floor(Date.now() / 1000)}`)
         }
       }
       if (cols.has('domain')) {
-        insertCols.push('domain')
-        insertVals.push(`'${item.domain.replace(/'/g, "''")}'`)
+        seenColNames.add('domain')
+        insertCols.push(sql.identifier('domain'))
+        insertVals.push(sql`${item.domain}`)
       }
       if (authorCol) {
-        insertCols.push(`"${authorCol}"`)
-        insertVals.push(`'${item.author.replace(/'/g, "''")}'`)
+        seenColNames.add(authorCol)
+        insertCols.push(sql.identifier(authorCol))
+        insertVals.push(sql`${item.author}`)
       }
       if (scoreCol) {
-        insertCols.push(`"${scoreCol}"`)
-        insertVals.push(String(item.points))
+        seenColNames.add(scoreCol)
+        insertCols.push(sql.identifier(scoreCol))
+        insertVals.push(sql`${item.points}`)
       }
       if (typeCol) {
-        insertCols.push(`"${typeCol}"`)
-        insertVals.push(`'${item.feedChannel}'`)
+        seenColNames.add(typeCol)
+        insertCols.push(sql.identifier(typeCol))
+        insertVals.push(sql`${item.feedChannel}`)
       }
       if (cols.has('created_at')) {
-        insertCols.push('created_at')
-        insertVals.push('NOW()')
+        seenColNames.add('created_at')
+        insertCols.push(sql.identifier('created_at'))
+        insertVals.push(sql`NOW()`)
       }
 
       await db.execute(
-        sql.raw(`INSERT INTO "${tbl}" (${insertCols.join(', ')}) VALUES (${insertVals.join(', ')});`)
+        sql`INSERT INTO ${tblIdent} (${sql.join(insertCols, sql`, `)}) VALUES (${sql.join(insertVals, sql`, `)});`
       )
       inserted++
     } catch (err) {

@@ -1,70 +1,53 @@
+// server/routes/sitemap.xml.ts
 import { defineEventHandler, setResponseHeader } from 'h3'
-import { sql } from 'drizzle-orm'
-import { getDb } from '~~/server/utils/db'
-
-function extractRows(res: any): any[] {
-  return Array.isArray(res) ? res : (res?.rows || [])
-}
+import {
+  DKP_CANONICAL_ORIGIN,
+  DKP_STATIC_ROUTES,
+  escapeXml,
+  fetchIndexableDkpContent
+} from '~~/server/utils/dkpSeoEngine'
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
-  const baseUrl = 'https://devkernelpulse.org'
-  const staticRoutes = [
-    '/', '/feed', '/news', '/newest', '/ask', '/show', '/jobs',
-    '/nodes', '/nodes/n/blockchain-vault', '/blog', '/tools',
-    '/ecosystem', '/roadmap', '/faq'
-  ]
+  setResponseHeader(event, 'Cache-Control', 'public, max-age=900, s-maxage=900')
 
-  const urls: string[] = staticRoutes.map(
-    (path) => `<url><loc>${baseUrl}${path}</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>`
-  )
+  const nowIso = new Date().toISOString()
+  const urls: string[] = []
 
-  try {
-    const db = await getDb()
-    if (db) {
-      // 1. Articoli Blog (/blog/[slug])
-      const blogRes = await db.execute(sql`
-        SELECT slug, COALESCE(updated_at, created_at) AS lastmod
-        FROM blog_posts
-        WHERE UPPER(COALESCE(status, 'PUBLISHED')) = 'PUBLISHED'
-        ORDER BY created_at DESC LIMIT 300;
-      `).catch(() => [])
-      for (const row of extractRows(blogRes)) {
-        if (row.slug) {
-          urls.push(`<url><loc>${baseUrl}/blog/${row.slug}</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`)
-        }
-      }
+  // 1. Route statiche verificate (core, docs, tools, community, legal)
+  for (const r of DKP_STATIC_ROUTES) {
+    const loc = `${DKP_CANONICAL_ORIGIN}${r.path || '/'}`
+    urls.push(
+      `  <url><loc>${escapeXml(loc)}</loc><lastmod>${nowIso}</lastmod><changefreq>${r.changefreq}</changefreq><priority>${r.priority}</priority></url>`
+    )
+  }
 
-      // 2. Nodi tematici (/nodes/n/[slug])
-      const nodeListRes = await db.execute(sql`
-        SELECT slug FROM nodes ORDER BY id ASC LIMIT 250;
-      `).catch(() => [])
-      for (const row of extractRows(nodeListRes)) {
-        if (row.slug) {
-          urls.push(`<url><loc>${baseUrl}/nodes/n/${row.slug}</loc><changefreq>daily</changefreq><priority>0.85</priority></url>`)
-        }
-      }
+  // 2. Contenuti dinamici da NeonDB
+  const { posts, nodes, threads, stories } = await fetchIndexableDkpContent()
 
-      // 3. Discussioni nei Nodi (/nodes/thread/[id])
-      const nodesRes = await db.execute(sql`
-        SELECT id FROM node_posts ORDER BY created_at DESC LIMIT 400;
-      `).catch(() => [])
-      for (const row of extractRows(nodesRes)) {
-        if (row.id) {
-          urls.push(`<url><loc>${baseUrl}/nodes/thread/${row.id}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>`)
-        }
-      }
+  for (const post of posts) {
+    urls.push(
+      `  <url><loc>${escapeXml(post.url)}</loc><lastmod>${escapeXml(post.updatedAt)}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`
+    )
+  }
 
-      // 4. Segnali Tech & Crawler (/news/[slug])
-      const hnRes = await db.execute(sql`
-        SELECT id, hn_id, slug FROM hn_stories ORDER BY id DESC LIMIT 400;
-      `).catch(() => [])
-      for (const row of extractRows(hnRes)) {
-        const cleanSlug = row.slug || `story-${row.hn_id || row.id}`
-        urls.push(`<url><loc>${baseUrl}/news/${cleanSlug}</loc><changefreq>daily</changefreq><priority>0.75</priority></url>`)
-      }
-    }
-  } catch {}
+  for (const node of nodes) {
+    urls.push(
+      `  <url><loc>${escapeXml(node.url)}</loc><lastmod>${escapeXml(node.updatedAt)}</lastmod><changefreq>daily</changefreq><priority>0.85</priority></url>`
+    )
+  }
+
+  for (const thread of threads) {
+    urls.push(
+      `  <url><loc>${escapeXml(thread.url)}</loc><lastmod>${escapeXml(thread.updatedAt)}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`
+    )
+  }
+
+  for (const story of stories) {
+    urls.push(
+      `  <url><loc>${escapeXml(story.url)}</loc><lastmod>${escapeXml(story.updatedAt)}</lastmod><changefreq>weekly</changefreq><priority>0.75</priority></url>`
+    )
+  }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

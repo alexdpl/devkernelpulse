@@ -1,7 +1,7 @@
 # ==========================================
 # STAGE 1: Build & Dependencies
 # ==========================================
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 
 # Abilita pnpm nativo
@@ -19,7 +19,7 @@ RUN pnpm build
 # ==========================================
 # STAGE 2: Production Minimal Runner
 # ==========================================
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 
 # Sicurezza: Esegui come utente non-root (Principio di Minimo Privilegio)

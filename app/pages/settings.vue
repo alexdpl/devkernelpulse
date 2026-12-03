@@ -2,6 +2,12 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 
+useDkpSeo({
+  title: props.seoTitle,
+  description: props.seoDescription,
+  noindex: true
+})
+
 // Controllo sessione admin protetto
 const { data: authData } = await useFetch('/api/auth/me', { getCachedData: () => null })
 const isAdmin = computed(() => (authData.value as any)?.role === 'admin' || (authData.value as any)?.username === 'alexdpl')

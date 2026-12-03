@@ -4,6 +4,11 @@ import type { Ref, ComputedRef } from 'vue'
 
 type MaybeRef<T> = T | Ref<T> | ComputedRef<T>
 
+export interface DkpBreadcrumbItem {
+  name: string
+  path?: string
+}
+
 export interface DkpSeoOptions {
   title: MaybeRef<string>
   description?: MaybeRef<string>
@@ -19,29 +24,45 @@ export interface DkpSeoOptions {
   commentCount?: MaybeRef<number>
   notarizationHash?: MaybeRef<string>
   canonicalPath?: MaybeRef<string>
+  breadcrumbs?: MaybeRef<DkpBreadcrumbItem[]>
 }
+
+// Prefissi intermedi che NON hanno una pagina index dedicata (evita 404 nei BreadcrumbList JSON-LD)
+const NON_ROUTABLE_PREFIXES = new Set([
+  '/nodes/n',
+  '/nodes/thread',
+  '/nodes/post',
+  '/item',
+  '/user',
+  '/legal'
+])
 
 export function useDkpSeo(options: DkpSeoOptions) {
   const route = useRoute()
 
   const siteName = 'DevKernelPulse'
   const baseUrl = 'https://devkernelpulse.org'
+  const defaultOgImage = `${baseUrl}/og-cover.png`
 
   useHead(() => {
     const title = unref(options.title)
 
+    const rawDesc = unref(options.description)?.trim()
     const description =
-      unref(options.description) ||
-      'DevKernelPulse v2.6-PURE-SQL — Community tecnica, blog ingegneristico, nodi forum, API Gateway crittografato e Proof of Code Vault on-chain.'
+      rawDesc && rawDesc.length > 0
+        ? rawDesc
+        : 'DevKernelPulse — Piattaforma developer con feed tech AI-curati, nodi forum tecnici, API Gateway crittografato e notarizzazione Proof of Code Vault.'
 
-    const rawImage = unref(options.image) || `${baseUrl}/dkp-logo.svg`
-    const image = rawImage.startsWith('http')
-      ? rawImage
-      : `${baseUrl}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`
+    const rawImage = unref(options.image)?.trim()
+    const resolvedImage = !rawImage || rawImage.endsWith('.svg')
+      ? defaultOgImage
+      : rawImage.startsWith('http')
+        ? rawImage
+        : `${baseUrl}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`
 
     const keywords =
       unref(options.keywords) ||
-      'DevKernelPulse, DKP, Nuxt 4, Neon PostgreSQL, Pure SQL, Forum Sviluppatori, OpenRouter, Trinity AI, Proof of Code, SHA-256'
+      'DevKernelPulse, DKP, Nuxt 4, Neon PostgreSQL, Pure SQL, Forum Sviluppatori, AI Security Scanner, Proof of Code, SHA-256'
 
     const explicitPath = unref(options.canonicalPath)
     const rawPath = explicitPath || route.path
@@ -61,12 +82,12 @@ export function useDkpSeo(options: DkpSeoOptions) {
     const notarizationHash = unref(options.notarizationHash)
 
     const meta: Record<string, string>[] = [
-      { name: 'description', content: description },
-      { name: 'keywords', content: keywords },
-      { name: 'author', content: authorName },
-      { name: 'generator', content: 'DevKernelPulse v2.6-PURE-SQL' },
-      { name: 'theme-color', content: '#020420' },
+      { key: 'description', name: 'description', content: description },
+      { key: 'keywords', name: 'keywords', content: keywords },
+      { key: 'author', name: 'author', content: authorName },
+      { key: 'theme-color', name: 'theme-color', content: '#020420' },
       {
+        key: 'robots',
         name: 'robots',
         content: isNoindex
           ? 'noindex,nofollow'
@@ -74,51 +95,76 @@ export function useDkpSeo(options: DkpSeoOptions) {
       },
 
       // Open Graph
-      { property: 'og:site_name', content: siteName },
-      { property: 'og:title', content: title },
-      { property: 'og:description', content: description },
-      { property: 'og:image', content: image },
-      { property: 'og:image:alt', content: title },
-      { property: 'og:url', content: canonicalUrl },
-      { property: 'og:type', content: ogType },
-      { property: 'og:locale', content: 'it_IT' },
+      { key: 'og:site_name', property: 'og:site_name', content: siteName },
+      { key: 'og:title', property: 'og:title', content: title },
+      { key: 'og:description', property: 'og:description', content: description },
+      { key: 'og:image', property: 'og:image', content: resolvedImage },
+      { key: 'og:image:width', property: 'og:image:width', content: '1200' },
+      { key: 'og:image:height', property: 'og:image:height', content: '630' },
+      { key: 'og:image:alt', property: 'og:image:alt', content: title },
+      { key: 'og:url', property: 'og:url', content: canonicalUrl },
+      { key: 'og:type', property: 'og:type', content: ogType },
+      { key: 'og:locale', property: 'og:locale', content: 'it_IT' },
 
       // Twitter / X Card
-      { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: title },
-      { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: image }
+      { key: 'twitter:card', name: 'twitter:card', content: 'summary_large_image' },
+      { key: 'twitter:title', name: 'twitter:title', content: title },
+      { key: 'twitter:description', name: 'twitter:description', content: description },
+      { key: 'twitter:image', name: 'twitter:image', content: resolvedImage }
     ]
 
     if (ogType === 'article' && publishedTime) {
-      meta.push({ property: 'article:published_time', content: publishedTime })
+      meta.push({ key: 'article:published_time', property: 'article:published_time', content: publishedTime })
     }
     if (ogType === 'article' && modifiedTime) {
-      meta.push({ property: 'article:modified_time', content: modifiedTime })
+      meta.push({ key: 'article:modified_time', property: 'article:modified_time', content: modifiedTime })
     }
     if (ogType === 'article' && section) {
-      meta.push({ property: 'article:section', content: section })
+      meta.push({ key: 'article:section', property: 'article:section', content: section })
     }
     if (notarizationHash) {
-      meta.push({ name: 'dkp:notarization-sha256', content: notarizationHash })
+      meta.push({ key: 'dkp:notarization-sha256', name: 'dkp:notarization-sha256', content: notarizationHash })
     }
 
-    // Costruzione BreadcrumbList automatico dai segmenti URL
-    const segments = cleanPath.split('/').filter(Boolean)
-    const breadcrumbItems = [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: baseUrl
-      },
-      ...segments.map((seg, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 2,
-        name: decodeURIComponent(seg).replace(/[-_]+/g, ' '),
-        item: `${baseUrl}/${segments.slice(0, idx + 1).join('/')}`
-      }))
-    ]
+    // Costruzione BreadcrumbList pulito (solo route realmente esistenti)
+    const customBreadcrumbs = unref(options.breadcrumbs)
+    let breadcrumbItems: Record<string, any>[]
+
+    if (customBreadcrumbs && customBreadcrumbs.length > 0) {
+      breadcrumbItems = [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+        ...customBreadcrumbs.map((b, i) => ({
+          '@type': 'ListItem',
+          position: i + 2,
+          name: b.name,
+          ...(b.path ? { item: b.path.startsWith('http') ? b.path : `${baseUrl}${b.path}` } : {})
+        }))
+      ]
+    } else {
+      const segments = cleanPath.split('/').filter(Boolean)
+      const validTrail: { name: string; item: string }[] = []
+
+      segments.forEach((seg, idx) => {
+        const partialPath = `/${segments.slice(0, idx + 1).join('/')}`
+        const isLast = idx === segments.length - 1
+        if (isLast || !NON_ROUTABLE_PREFIXES.has(partialPath)) {
+          validTrail.push({
+            name: decodeURIComponent(seg).replace(/[-_]+/g, ' '),
+            item: `${baseUrl}${partialPath}`
+          })
+        }
+      })
+
+      breadcrumbItems = [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+        ...validTrail.map((entry, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 2,
+          name: entry.name,
+          item: entry.item
+        }))
+      ]
+    }
 
     const publisherNode = {
       '@type': 'Organization',
@@ -126,7 +172,7 @@ export function useDkpSeo(options: DkpSeoOptions) {
       url: baseUrl,
       logo: {
         '@type': 'ImageObject',
-        url: `${baseUrl}/dkp-logo.svg`
+        url: defaultOgImage
       }
     }
 
@@ -153,13 +199,10 @@ export function useDkpSeo(options: DkpSeoOptions) {
       mainEntityJsonLd = {
         '@context': 'https://schema.org',
         '@type': 'TechArticle',
-        mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': canonicalUrl
-        },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
         headline: title,
         description,
-        image,
+        image: resolvedImage,
         url: canonicalUrl,
         inLanguage: 'it-IT',
         ...(section ? { articleSection: section } : {}),
@@ -174,10 +217,7 @@ export function useDkpSeo(options: DkpSeoOptions) {
       mainEntityJsonLd = {
         '@context': 'https://schema.org',
         '@type': 'DiscussionForumPosting',
-        mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': canonicalUrl
-        },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
         headline: title,
         text: description,
         url: canonicalUrl,
@@ -206,11 +246,7 @@ export function useDkpSeo(options: DkpSeoOptions) {
         description,
         url: canonicalUrl,
         inLanguage: 'it-IT',
-        isPartOf: {
-          '@type': 'WebSite',
-          name: siteName,
-          url: baseUrl
-        }
+        isPartOf: { '@type': 'WebSite', name: siteName, url: baseUrl }
       }
     } else {
       mainEntityJsonLd = {
@@ -236,16 +272,12 @@ export function useDkpSeo(options: DkpSeoOptions) {
 
     return {
       title,
-      htmlAttrs: {
-        lang: 'it'
-      },
+      htmlAttrs: { lang: 'it' },
       meta,
       link: [
+        { key: 'canonical', rel: 'canonical', href: canonicalUrl },
         {
-          rel: 'canonical',
-          href: canonicalUrl
-        },
-        {
+          key: 'rss-feed',
           rel: 'alternate',
           type: 'application/rss+xml',
           title: 'DevKernelPulse RSS Feed',

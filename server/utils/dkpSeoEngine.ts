@@ -6,21 +6,21 @@ export const DKP_CANONICAL_ORIGIN = 'https://devkernelpulse.org'
 
 export interface DkpStaticRouteEntry {
   path: string
-  changefreq: 'daily' | 'weekly' | 'monthly'
+  changefreq: 'hourly' | 'daily' | 'weekly' | 'monthly'
   priority: string
   title: string
   category: 'core' | 'docs' | 'tools' | 'community' | 'legal'
 }
 
 export const DKP_STATIC_ROUTES: DkpStaticRouteEntry[] = [
-  { path: '', changefreq: 'daily', priority: '1.0', title: 'DevKernelPulse Home', category: 'core' },
+  { path: '', changefreq: 'hourly', priority: '1.0', title: 'DevKernelPulse Home', category: 'core' },
+  { path: '/feed', changefreq: 'hourly', priority: '0.9', title: 'DKP Live Tech Feed', category: 'community' },
   { path: '/blog', changefreq: 'daily', priority: '0.9', title: 'DKP Engineering Blog', category: 'core' },
-  { path: '/nodes', changefreq: 'daily', priority: '0.9', title: 'DKP Community Nodes & Forum', category: 'community' },
-  { path: '/news', changefreq: 'daily', priority: '0.9', title: 'Tech News & Discussions', category: 'community' },
-  { path: '/newest', changefreq: 'daily', priority: '0.8', title: 'Latest Submissions', category: 'community' },
+  { path: '/nodes', changefreq: 'hourly', priority: '0.9', title: 'DKP Community Nodes & Forum', category: 'community' },
+  { path: '/news', changefreq: 'hourly', priority: '0.9', title: 'Tech News & AI Signals', category: 'community' },
+  { path: '/newest', changefreq: 'hourly', priority: '0.8', title: 'Latest Submissions', category: 'community' },
   { path: '/ask', changefreq: 'daily', priority: '0.8', title: 'Ask DKP Developers', category: 'community' },
   { path: '/show', changefreq: 'daily', priority: '0.8', title: 'Show DKP Projects', category: 'community' },
-  { path: '/jobs', changefreq: 'daily', priority: '0.8', title: 'Tech & AI Jobs', category: 'community' },
   { path: '/bounties', changefreq: 'daily', priority: '0.8', title: 'DKP Bounties & $PULSE', category: 'community' },
   { path: '/shop', changefreq: 'weekly', priority: '0.8', title: 'DKP Shop & API Pass', category: 'core' },
   { path: '/roadmap', changefreq: 'weekly', priority: '0.8', title: 'DKP Roadmap v2.6', category: 'core' },
@@ -47,7 +47,7 @@ export const DKP_STATIC_ROUTES: DkpStaticRouteEntry[] = [
 ]
 
 export interface DkpIndexableItem {
-  kind: 'blog' | 'node' | 'thread'
+  kind: 'blog' | 'node' | 'thread' | 'story'
   url: string
   title: string
   description: string
@@ -70,32 +70,23 @@ function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
 }
 
-async function getTableColumns(db: any, tableName: string): Promise<Set<string>> {
-  try {
-    const res = await db.execute(sql`
-      SELECT column_name
-      FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = ${tableName};
-    `)
-    return new Set(extractRows(res).map((r: any) => String(r.column_name)))
-  } catch {
-    return new Set()
-  }
+function toIsoDate(val: unknown): string {
+  const d = val ? new Date(String(val)) : new Date()
+  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString()
 }
 
 export async function fetchIndexableDkpContent(): Promise<{
   posts: DkpIndexableItem[]
   nodes: DkpIndexableItem[]
   threads: DkpIndexableItem[]
+  stories: DkpIndexableItem[]
 }> {
   const result = {
     posts: [] as DkpIndexableItem[],
     nodes: [] as DkpIndexableItem[],
-    threads: [] as DkpIndexableItem[]
+    threads: [] as DkpIndexableItem[],
+    stories: [] as DkpIndexableItem[]
   }
-
-  const hasDbUrl = Boolean(process.env.NUXT_DATABASE_URL || process.env.DATABASE_URL)
-  if (!hasDbUrl) return result
 
   let db: any = null
   try {
@@ -105,180 +96,152 @@ export async function fetchIndexableDkpContent(): Promise<{
   }
   if (!db) return result
 
-  // 1. BLOG POSTS (blog_posts)
+  // 1. BLOG POSTS (76 record pubblicati)
   try {
-    const cols = await getTableColumns(db, 'blog_posts')
-    if (cols.size > 0 && cols.has('slug')) {
-      const titleExpr = cols.has('title') ? 'title' : `'Articolo DevKernelPulse'`
-      const descCol = cols.has('excerpt') ? 'excerpt' : cols.has('description') ? 'description' : cols.has('summary') ? 'summary' : null
-      const descExpr = descCol ? `COALESCE(NULLIF(${descCol}, ''), '')` : `''`
-      const authorCol = cols.has('author_name') ? 'author_name' : cols.has('author') ? 'author' : cols.has('username') ? 'username' : null
-      const authorExpr = authorCol ? `COALESCE(NULLIF(${authorCol}, ''), 'Alessandro De Paola')` : `'Alessandro De Paola'`
-      const catCol = cols.has('category') ? 'category' : cols.has('tag') ? 'tag' : null
-      const catExpr = catCol ? `COALESCE(NULLIF(${catCol}, ''), 'Engineering')` : `'Engineering'`
-      const hashCol = cols.has('notarization_hash') ? 'notarization_hash' : cols.has('sha256_hash') ? 'sha256_hash' : cols.has('tx_hash') ? 'tx_hash' : null
-      const hashExpr = hashCol ? `${hashCol}` : `NULL`
-      const dateExpr = cols.has('updated_at') && cols.has('created_at')
-        ? 'COALESCE(updated_at, created_at, NOW())'
-        : cols.has('created_at')
-          ? 'COALESCE(created_at, NOW())'
-          : 'NOW()'
-      const statusWhere = cols.has('status') ? `WHERE LOWER(COALESCE(status, 'published')) = 'published'` : ''
+    const rows = extractRows(
+      await db.execute(sql`
+        SELECT
+          slug,
+          title,
+          COALESCE(NULLIF(TRIM(excerpt), ''), NULLIF(TRIM(subtitle), ''), LEFT(TRIM(content), 220), '') AS description,
+          COALESCE(NULLIF(TRIM(stack), ''), 'Engineering') AS category,
+          vault_hash,
+          COALESCE(updated_at, created_at, NOW()) AS updated_at
+        FROM blog_posts
+        WHERE slug IS NOT NULL AND slug <> ''
+          AND UPPER(COALESCE(status, 'PUBLISHED')) = 'PUBLISHED'
+        ORDER BY COALESCE(updated_at, created_at) DESC
+        LIMIT 1000;
+      `)
+    )
 
-      const rows = extractRows(
-        await db.execute(
-          sql.raw(`
-            SELECT
-              slug,
-              ${titleExpr} AS title,
-              ${descExpr} AS description,
-              ${authorExpr} AS author,
-              ${catExpr} AS category,
-              ${hashExpr} AS notarization_hash,
-              ${dateExpr} AS updated_at
-            FROM blog_posts
-            ${statusWhere}
-            ORDER BY ${dateExpr} DESC
-            LIMIT 1000;
-          `)
-        )
-      )
-
-      result.posts = rows
-        .filter((r: any) => r.slug)
-        .map((r: any) => ({
-          kind: 'blog' as const,
-          url: `${DKP_CANONICAL_ORIGIN}/blog/${encodeURIComponent(String(r.slug).trim())}`,
-          title: String(r.title || r.slug),
-          description: String(r.description || `Approfondimento tecnico su ${r.title || r.slug} — DevKernelPulse`).slice(0, 260),
-          author: String(r.author || 'Alessandro De Paola'),
-          category: String(r.category || 'Engineering'),
-          notarizationHash: r.notarization_hash ? String(r.notarization_hash) : undefined,
-          updatedAt: new Date(r.updated_at || Date.now()).toISOString()
-        }))
-    }
+    result.posts = rows.map((r: any) => ({
+      kind: 'blog' as const,
+      url: `${DKP_CANONICAL_ORIGIN}/blog/${encodeURIComponent(String(r.slug).trim())}`,
+      title: String(r.title || r.slug),
+      description: String(r.description || `Approfondimento tecnico su ${r.title || r.slug} — DevKernelPulse`)
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 260),
+      author: 'Alessandro De Paola',
+      category: String(r.category || 'Engineering'),
+      notarizationHash: r.vault_hash ? String(r.vault_hash) : undefined,
+      updatedAt: toIsoDate(r.updated_at)
+    }))
   } catch (err) {
-    console.warn('[dkpSeoEngine] Errore lettura blog_posts:', err)
+    console.warn('[dkpSeoEngine] Errore blog_posts:', err)
   }
 
-  // 2. NODI DEL FORUM (nodes / dkp_nodes)
-  for (const nodeTable of ['nodes', 'dkp_nodes', 'community_nodes']) {
-    try {
-      const cols = await getTableColumns(db, nodeTable)
-      if (cols.size === 0 || !cols.has('slug')) continue
+  // 2. NODI TEMATICI PUBBLICI (158 record)
+  try {
+    const rows = extractRows(
+      await db.execute(sql`
+        SELECT
+          slug,
+          name,
+          COALESCE(NULLIF(TRIM(description), ''), '') AS description,
+          COALESCE(NULLIF(TRIM(category), ''), 'DKP Talks') AS category,
+          COALESCE(created_at, NOW()) AS updated_at
+        FROM nodes
+        WHERE slug IS NOT NULL AND slug <> ''
+          AND COALESCE(is_private, false) = false
+        ORDER BY id ASC
+        LIMIT 500;
+      `)
+    )
 
-      const nameCol = cols.has('name') ? 'name' : cols.has('title') ? 'title' : 'slug'
-      const descCol = cols.has('description') ? 'description' : cols.has('tagline') ? 'tagline' : null
-      const descExpr = descCol ? `COALESCE(NULLIF(${descCol}, ''), '')` : `''`
-      const dateExpr = cols.has('updated_at') && cols.has('created_at')
-        ? 'COALESCE(updated_at, created_at, NOW())'
-        : cols.has('created_at')
-          ? 'COALESCE(created_at, NOW())'
-          : 'NOW()'
-
-      const rows = extractRows(
-        await db.execute(
-          sql.raw(`
-            SELECT
-              slug,
-              ${nameCol} AS name,
-              ${descExpr} AS description,
-              ${dateExpr} AS updated_at
-            FROM ${nodeTable}
-            WHERE slug IS NOT NULL AND slug <> ''
-            ORDER BY ${dateExpr} DESC
-            LIMIT 500;
-          `)
-        )
-      )
-
-      result.nodes = rows.map((r: any) => ({
-        kind: 'node' as const,
-        url: `${DKP_CANONICAL_ORIGIN}/nodes/n/${encodeURIComponent(String(r.slug).trim())}`,
-        title: String(r.name || r.slug),
-        description: String(r.description || `Nodo tematico ${r.name || r.slug} nella community DevKernelPulse.`).slice(0, 240),
-        author: 'DevKernelPulse Community',
-        category: String(r.name || 'Nodes'),
-        updatedAt: new Date(r.updated_at || Date.now()).toISOString()
-      }))
-      break
-    } catch {
-      // Prova tabella candidata successiva
-    }
+    result.nodes = rows.map((r: any) => ({
+      kind: 'node' as const,
+      url: `${DKP_CANONICAL_ORIGIN}/nodes/n/${encodeURIComponent(String(r.slug).trim())}`,
+      title: String(r.name || r.slug),
+      description: String(r.description || `Nodo tematico ${r.name || r.slug} nella community DevKernelPulse.`)
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 240),
+      author: 'DevKernelPulse Community',
+      category: String(r.category || 'DKP Talks'),
+      updatedAt: toIsoDate(r.updated_at)
+    }))
+  } catch (err) {
+    console.warn('[dkpSeoEngine] Errore nodes:', err)
   }
 
-  // 3. THREAD DEL FORUM & DISCUSSIONI (threads / forum_threads / dkp_threads / items)
-  for (const threadTable of ['threads', 'forum_threads', 'dkp_threads', 'node_threads', 'items']) {
-    try {
-      const cols = await getTableColumns(db, threadTable)
-      if (cols.size === 0) continue
+  // 3. DISCUSSIONI FORUM (378 record su node_posts -> /nodes/thread/[id])
+  try {
+    const rows = extractRows(
+      await db.execute(sql`
+        SELECT
+          np.id,
+          np.title,
+          LEFT(COALESCE(NULLIF(TRIM(np.content), ''), ''), 240) AS description,
+          COALESCE(NULLIF(TRIM(n.name), ''), 'DKP Talks') AS node_name,
+          np.vault_hash,
+          COALESCE(np.updated_at, np.created_at, NOW()) AS updated_at
+        FROM node_posts np
+        LEFT JOIN nodes n ON n.id = np.node_id
+        WHERE np.title IS NOT NULL AND np.title <> ''
+          AND COALESCE(n.is_private, false) = false
+        ORDER BY COALESCE(np.updated_at, np.created_at) DESC
+        LIMIT 2000;
+      `)
+    )
 
-      const hasSlug = cols.has('slug')
-      const hasId = cols.has('id')
-      if (!hasSlug && !hasId) continue
+    result.threads = rows.map((r: any) => ({
+      kind: 'thread' as const,
+      url: `${DKP_CANONICAL_ORIGIN}/nodes/thread/${encodeURIComponent(String(r.id))}`,
+      title: String(r.title),
+      description: String(r.description || `Discussione tecnica su ${r.title} nella community DevKernelPulse.`)
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 240),
+      author: 'DKP Member',
+      category: String(r.node_name || 'DKP Talks'),
+      notarizationHash: r.vault_hash ? String(r.vault_hash) : undefined,
+      updatedAt: toIsoDate(r.updated_at)
+    }))
+  } catch (err) {
+    console.warn('[dkpSeoEngine] Errore node_posts:', err)
+  }
 
-      const idSelect = hasSlug ? `COALESCE(NULLIF(slug, ''), id::text)` : `id::text`
-      const titleCol = cols.has('title') ? 'title' : cols.has('subject') ? 'subject' : null
-      if (!titleCol) continue
+  // 4. SEGNALI TECH & NEWS AI-CURATE (1.821 record su hn_stories -> /news/[slug])
+  try {
+    const rows = extractRows(
+      await db.execute(sql`
+        SELECT
+          id,
+          hn_id,
+          slug,
+          title,
+          COALESCE(NULLIF(TRIM(summary_it), ''), '') AS description,
+          COALESCE(NULLIF(TRIM(hn_by), ''), 'DKP Sentinel') AS author,
+          COALESCE(NULLIF(TRIM(category), ''), 'Tech Intelligence') AS category,
+          sentinel_hash,
+          COALESCE(updated_at, created_at, NOW()) AS updated_at
+        FROM hn_stories
+        WHERE title IS NOT NULL AND title <> ''
+        ORDER BY COALESCE(updated_at, created_at) DESC
+        LIMIT 5000;
+      `)
+    )
 
-      const bodyCol = cols.has('excerpt') ? 'excerpt' : cols.has('content') ? 'content' : cols.has('body') ? 'body' : null
-      const descExpr = bodyCol ? `LEFT(COALESCE(NULLIF(${bodyCol}, ''), ''), 240)` : `''`
-      const authorCol = cols.has('author_name') ? 'author_name' : cols.has('username') ? 'username' : cols.has('author') ? 'author' : null
-      const authorExpr = authorCol ? `COALESCE(NULLIF(${authorCol}, ''), 'DKP Member')` : `'DKP Member'`
-      const nodeSlugCol = cols.has('node_slug') ? 'node_slug' : cols.has('category') ? 'category' : null
-      const nodeExpr = nodeSlugCol ? `COALESCE(NULLIF(${nodeSlugCol}, ''), 'general')` : `'general'`
-      const hashCol = cols.has('notarization_hash') ? 'notarization_hash' : cols.has('sha256_hash') ? 'sha256_hash' : null
-      const hashExpr = hashCol ? `${hashCol}` : `NULL`
-      const dateExpr = cols.has('updated_at') && cols.has('created_at')
-        ? 'COALESCE(updated_at, created_at, NOW())'
-        : cols.has('created_at')
-          ? 'COALESCE(created_at, NOW())'
-          : 'NOW()'
-
-      const rows = extractRows(
-        await db.execute(
-          sql.raw(`
-            SELECT
-              ${idSelect} AS identifier,
-              ${hasSlug ? 'TRUE' : 'FALSE'} AS is_slug,
-              ${titleCol} AS title,
-              ${descExpr} AS description,
-              ${authorExpr} AS author,
-              ${nodeExpr} AS node_slug,
-              ${hashExpr} AS notarization_hash,
-              ${dateExpr} AS updated_at
-            FROM ${threadTable}
-            WHERE ${titleCol} IS NOT NULL AND ${titleCol} <> ''
-            ORDER BY ${dateExpr} DESC
-            LIMIT 2000;
-          `)
-        )
-      )
-
-      result.threads = rows.map((r: any) => {
-        const ident = encodeURIComponent(String(r.identifier).trim())
-        const url =
-          threadTable === 'items'
-            ? `${DKP_CANONICAL_ORIGIN}/item/${ident}`
-            : r.is_slug && r.node_slug && r.node_slug !== 'general'
-              ? `${DKP_CANONICAL_ORIGIN}/nodes/n/${encodeURIComponent(String(r.node_slug).trim())}/${ident}`
-              : `${DKP_CANONICAL_ORIGIN}/item/${ident}`
-
-        return {
-          kind: 'thread' as const,
-          url,
-          title: String(r.title),
-          description: String(r.description || `Discussione tecnica su ${r.title}`).replace(/\s+/g, ' ').trim(),
-          author: String(r.author || 'DKP Member'),
-          category: String(r.node_slug || 'Forum'),
-          notarizationHash: r.notarization_hash ? String(r.notarization_hash) : undefined,
-          updatedAt: new Date(r.updated_at || Date.now()).toISOString()
-        }
-      })
-      break
-    } catch {
-      // Prova tabella candidata successiva
-    }
+    result.stories = rows.map((r: any) => {
+      const cleanSlug = r.slug ? String(r.slug).trim() : `story-${r.hn_id || r.id}`
+      return {
+        kind: 'story' as const,
+        url: `${DKP_CANONICAL_ORIGIN}/news/${encodeURIComponent(cleanSlug)}`,
+        title: String(r.title),
+        description: String(r.description || `Analisi tecnica e discussione community su ${r.title}.`)
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 240),
+        author: String(r.author || 'DKP Sentinel'),
+        category: String(r.category || 'Tech Intelligence'),
+        notarizationHash: r.sentinel_hash ? String(r.sentinel_hash) : undefined,
+        updatedAt: toIsoDate(r.updated_at)
+      }
+    })
+  } catch (err) {
+    console.warn('[dkpSeoEngine] Errore hn_stories:', err)
   }
 
   return result

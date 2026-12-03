@@ -15,7 +15,7 @@ export default defineNuxtConfig({
     port: 3000
   },
 
-  // 🟢 ROUTE RULES: Gestione Caching ed Isolamento API Nitro Engine
+  // 🟢 ROUTE RULES: Gestione Caching, Redirect SEO ed Isolamento API Nitro Engine
   routeRules: {
     // Asset statici immutabili con hash di build
     '/_nuxt/**': {
@@ -24,6 +24,10 @@ export default defineNuxtConfig({
         'CDN-Cache-Control': 'max-age=31536000, immutable'
       }
     },
+
+    // Redirect permanenti 301 dalle vecchie route duplicate alle canoniche /docs/*
+    '/faq': { redirect: { to: '/docs/faq', statusCode: 301 } },
+    '/ecosystem': { redirect: { to: '/docs/ecosystem', statusCode: 301 } },
     // Pannello Admin & Webmail: Nessuna cache Edge, nessuna interferenza SSR
     '/admin/**': {
       ssr: false,
@@ -33,6 +37,7 @@ export default defineNuxtConfig({
         'CDN-Cache-Control': 'no-store'
       }
     },
+	
     // API Amministrative, Cron, Sentinel & Mail: Nessuna cache
     '/api/admin/**': {
       cache: false,

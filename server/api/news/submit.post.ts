@@ -63,27 +63,37 @@ export default defineEventHandler(async (event) => {
   const meta = await resolveNewsTable()
   if (!db || !meta) throw createError({ statusCode: 500, statusMessage: 'Database non disponibile' })
 
-  const tbl = meta.tableName
+  const tblIdent = sql.identifier(meta.tableName)
   const cols = meta.columns
   const authorCol = cols.has('author') ? 'author' : (cols.has('by') ? 'by' : null)
   const scoreCol = cols.has('points') ? 'points' : (cols.has('score') ? 'score' : null)
 
-  const insertCols = ['title', 'url', 'feed_channel', 'source_provider', 'sentinel_verified', 'sentinel_hash']
-  const insertVals = [
-    `'${title.replace(/'/g, "''")}'`,
-    `'${cleanUrl.replace(/'/g, "''")}'`,
-    `'${channel}'`,
-    `'COMMUNITY_LINK'`,
-    'TRUE',
-    `'${audit.sha256}'`
+  const insertCols = [
+    sql.identifier('title'),
+    sql.identifier('url'),
+    sql.identifier('feed_channel'),
+    sql.identifier('source_provider'),
+    sql.identifier('sentinel_verified'),
+    sql.identifier('sentinel_hash')
   ]
-  if (cols.has('domain')) { insertCols.push('domain'); insertVals.push(`'${domain}'`) }
-  if (authorCol) { insertCols.push(`"${authorCol}"`); insertVals.push(`'${String(user.username || 'dkp_builder').replace(/'/g, "''")}'`) }
-  if (scoreCol) { insertCols.push(`"${scoreCol}"`); insertVals.push('5') }
-  if (cols.has('type')) { insertCols.push('type'); insertVals.push(`'${channel}'`) }
-  if (cols.has('created_at')) { insertCols.push('created_at'); insertVals.push('NOW()') }
+  const insertVals = [
+    sql`${title}`,
+    sql`${cleanUrl}`,
+    sql`${channel}`,
+    sql`${'COMMUNITY_LINK'}`,
+    sql`TRUE`,
+    sql`${audit.sha256}`
+  ]
+  if (cols.has('domain')) { insertCols.push(sql.identifier('domain')); insertVals.push(sql`${domain}`) }
+  if (authorCol) { insertCols.push(sql.identifier(authorCol)); insertVals.push(sql`${String(user.username || 'dkp_builder')}`) }
+  if (scoreCol) { insertCols.push(sql.identifier(scoreCol)); insertVals.push(sql`5`) }
+  if (cols.has('type')) { insertCols.push(sql.identifier('type')); insertVals.push(sql`${channel}`) }
+  if (cols.has('created_at')) { insertCols.push(sql.identifier('created_at')); insertVals.push(sql`NOW()`) }
 
-  await db.execute(sql.raw(`INSERT INTO "${tbl}" (${insertCols.join(', ')}) VALUES (${insertVals.join(', ')});`))
+  await db.execute(sql`
+    INSERT INTO ${tblIdent} (${sql.join(insertCols, sql`, `)})
+    VALUES (${sql.join(insertVals, sql`, `)});
+  `)
 
   await db.execute(sql`
     UPDATE users

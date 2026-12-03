@@ -187,8 +187,34 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // 4. Slug univoco (evita errori 23505 se ripubblichi lo stesso titolo)
+    // 4. Guardia idempotente anti-duplicato + slug univoco
     let generatedSlug = slugify(cleanTitle) || `post-${Date.now()}`
+    const duplicatePost = extractRows(
+      await db.execute(sql`
+        SELECT * FROM blog_posts
+        WHERE author_id = ${authorId}
+          AND (slug = ${generatedSlug} OR LOWER(TRIM(title)) = LOWER(${cleanTitle}))
+        ORDER BY id ASC
+        LIMIT 1;
+      `)
+    )[0]
+
+    if (duplicatePost?.id) {
+      return {
+        success: true,
+        idempotent: true,
+        message: 'Articolo già pubblicato e notarizzato: restituito record esistente.',
+        data: {
+          ...duplicatePost,
+          vaultHash: duplicatePost.vault_hash || null,
+          vaultBlockNumber: duplicatePost.vault_block_number ?? null
+        },
+        proof: duplicatePost.vault_hash
+          ? { vaultHash: duplicatePost.vault_hash, blockNumber: duplicatePost.vault_block_number ?? null }
+          : null
+      }
+    }
+
     const existingSlug = extractRows(
       await db.execute(sql`SELECT id FROM blog_posts WHERE slug = ${generatedSlug} LIMIT 1;`)
     )

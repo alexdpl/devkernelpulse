@@ -1,3 +1,4 @@
+// app/components/admin/DkpAdminShell.vue
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
 

@@ -281,6 +281,38 @@ Risultato scansione statica locale: ${staticSastStatus} (Problemi trovati: ${tot
         }
       }
 
+      // Guardia idempotente anti-duplicato per lo stesso autore/titolo
+      const existingAuthorPost = extractRows(
+        await db.execute(sql`
+          SELECT id, slug, title, status, is_verified AS "isVerified", vault_hash AS "vaultHash", vault_certificate_id AS "vaultCertificateId"
+          FROM blog_posts
+          WHERE author_id = ${authorId}
+            AND (slug = ${baseSlug} OR LOWER(TRIM(title)) = LOWER(${cleanTitle}))
+          ORDER BY id ASC
+          LIMIT 1;
+        `)
+      )[0]
+
+      if (existingAuthorPost?.id) {
+        return {
+          success: true,
+          idempotent: true,
+          message: 'Articolo già presente su NeonDB: nessuna duplicazione creata.',
+          post: existingAuthorPost,
+          vaultData: {
+            totalSnippetsAnalyzed: extractedSnippets.length,
+            sastCheck: aiReport.sastCheck,
+            totalIssuesFound: totalIssues,
+            authenticityScore: aiReport.authenticityScore,
+            securityScore: aiReport.securityScore,
+            plagiarismRisk: aiReport.plagiarismRisk,
+            summary: aiReport.summary,
+            vaultHashPreview: existingAuthorPost.vaultHash || vaultHash,
+            detailedReport: analysisReport
+          }
+        }
+      }
+
       // Controllo preventivo slug per evitare conflitto 23505
       const existingRows = extractRows(
         await db.execute(sql`SELECT id FROM blog_posts WHERE slug = ${finalSlug} LIMIT 1;`)

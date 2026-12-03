@@ -26,3 +26,4 @@ dkp-proprietary-plugins/
 !.env.example
 *.pem
 *.key
+*.bak

@@ -29,9 +29,12 @@ export default defineEventHandler(async (event) => {
 
   const scoreCol = meta.columns.has('points') ? 'points' : (meta.columns.has('score') ? 'score' : null)
   if (scoreCol) {
-    await db.execute(
-      sql.raw(`UPDATE "${meta.tableName}" SET "${scoreCol}" = COALESCE("${scoreCol}", 1) + 1 WHERE id::text = '${itemId}';`)
-    ).catch(() => null)
+    const tblIdent = sql.identifier(meta.tableName)
+    const colIdent = sql.identifier(scoreCol)
+    await db.execute(sql`
+      UPDATE ${tblIdent}
+      SET ${colIdent} = COALESCE(${colIdent}, 1) + 1 WHERE id::text = ${itemId};
+    `).catch(() => null)
   }
 
   if (user?.id) {

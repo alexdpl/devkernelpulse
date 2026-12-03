@@ -269,19 +269,25 @@ function getToolBadgeClass(tone?: 'cyan' | 'emerald' | 'violet') {
             </div>
           </div>
 
-          <!-- Circuito 1 Ads (Verticale - 3 Annunci Shop / House / Sponsor) -->
-          <DkpAdsWidget
-            v-if="showSidebarAds"
-            placement="nodeTalks"
-            layout="vertical"
-            :limit="3"
-            :compact="true"
-          />
+         <!-- SOLO WIDGET SPAZIO -->
+      <DkpAdsWidget
+        placement="feedInline"
+        layout="vertical"
+        :limit="3"
+        :show-advertise-link="true"
+      />
           <slot name="sidebar-extra" />
         </aside>
 
         <!-- Contenuto Principale -->
         <section :class="hideSidebar ? 'col-span-1 space-y-6' : 'lg:col-span-3 space-y-6'">
+		<!-- SOLO WIDGET SPAZIO -->
+      <DkpAdsWidget
+        placement="feedInline"
+        layout="horizontal"
+        :limit="3"
+        :show-advertise-link="true"
+      />
           <slot />
         </section>
       </div>

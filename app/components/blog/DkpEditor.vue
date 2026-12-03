@@ -1,6 +1,6 @@
 <!-- app/components/blog/DkpEditor.vue -->
 <script setup lang="ts">
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted, nextTick } from 'vue'
 import DkpTagInput from '~/components/blog/DkpTagInput.vue'
 import { useSentinelGrammar } from '~/composables/useSentinelGrammar'
 import { highlightCodeDynamic, prismRegistryVersion } from '~/composables/useDynamicPrism'
@@ -86,7 +86,7 @@ const {
   pushUndoSnapshot(prevSnapshot)
 })
 
-const activeTab = ref<'write' | 'preview'>('write')
+const activeTab = ref<'write' | 'split' | 'preview'>('write')
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
 const isZenMode = ref(false)
 
@@ -244,8 +244,16 @@ function resetEditor(clearStorage = true) {
     try { localStorage.removeItem(BLOG_AUTOSAVE_KEY) } catch {}
   }
   syncToParent()
-  isResettingEditor = false
+  nextTick(() => {
+    isResettingEditor = false
+  })
 }
+
+defineExpose({
+  resetEditor,
+  undoContent,
+  redoContent
+})
 
 function clearSavedDraft() {
   savedDraftAvailable.value = null
@@ -542,6 +550,14 @@ const parsedContent = computed(() => {
               class="px-3 py-1 rounded-md transition cursor-pointer"
             >
               Scrivi
+            </button>
+            <button
+              type="button"
+              @click="activeTab = 'split'"
+              :class="activeTab === 'split' ? 'bg-purple-500 text-slate-950 font-extrabold' : 'text-slate-400 hover:text-slate-200'"
+              class="hidden lg:inline-block px-3 py-1 rounded-md transition cursor-pointer"
+            >
+              Split
             </button>
             <button
               type="button"
@@ -1002,6 +1018,14 @@ const parsedContent = computed(() => {
               class="px-3 py-1 rounded-md transition cursor-pointer"
             >
               Scrivi
+            </button>
+            <button
+              type="button"
+              @click="activeTab = 'split'"
+              :class="activeTab === 'split' ? 'bg-purple-500 text-slate-950 font-extrabold' : 'text-slate-400 hover:text-slate-200'"
+              class="hidden lg:inline-block px-3 py-1 rounded-md transition cursor-pointer"
+            >
+              Split
             </button>
             <button
               type="button"
