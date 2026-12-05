@@ -20,27 +20,23 @@ export default defineEventHandler(async (event) => {
   const targetUrl = body?.url || ''
   const targetUserId = body?.userId ? Number(body.userId) : 1
 
-  // Deriva repoPath in modo sicuro usando URL parsing
   let repoPath = ''
   try {
     const rawUrl = String(targetUrl || '').trim()
     const parsedUrl = new URL(rawUrl)
 
-    // Protocollo consentito
     const isHttp = parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:'
     if (!isHttp) {
       return { success: false, error: 'Inserisci un URL GitHub valido.' }
     }
 
-    // Host consentito (solo github.com e www.github.com)
     const host = parsedUrl.hostname.toLowerCase()
     const isGithubHost = host === 'github.com' || host === 'www.github.com'
     if (!isGithubHost) {
       return { success: false, error: 'Inserisci un URL GitHub valido.' }
     }
 
-    // Estrai owner e repo dai segmenti del pathname
-    const segments = parsedUrl.pathname.split('/').filter(Boolean) // rimuove segmenti vuoti
+    const segments = parsedUrl.pathname.split('/').filter(Boolean)
     if (segments.length < 2) {
       return { success: false, error: 'Inserisci un URL GitHub valido.' }
     }
@@ -53,15 +49,21 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
+    const ghHeaders: Record<string, string> = {
+      'User-Agent': 'DevKernelPulse-Sentinel/2.6',
+      'Accept': 'application/vnd.github.v3+json',
+      ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {})
+    }
+
     // 1. Rileva il branch predefinito (main, master, ecc.)
     const repoInfo: any = await $fetch(`https://api.github.com/repos/${repoPath}`, {
-      headers: { 'User-Agent': 'DKP-AI-Repo-Scanner-v2.5' }
+      headers: ghHeaders
     })
     const defaultBranch = repoInfo?.default_branch || 'main'
 
     // 2. Recupera l'albero completo dei file
     const response: any = await $fetch(`https://api.github.com/repos/${repoPath}/git/trees/${defaultBranch}?recursive=1`, {
-      headers: { 'User-Agent': 'DKP-AI-Repo-Scanner-v2.5' }
+      headers: ghHeaders
     })
 
     const tree = response?.tree || []
@@ -73,7 +75,7 @@ export default defineEventHandler(async (event) => {
     else if (paths.some((p: string) => p.includes('next.config'))) detectedStack.push('Next.js')
     else if (paths.some((p: string) => p.includes('vue'))) detectedStack.push('Vue.js')
     else if (paths.some((p: string) => p.includes('react'))) detectedStack.push('React')
-    
+
     if (paths.some((p: string) => p.includes('tailwind.config'))) detectedStack.push('TailwindCSS')
     if (paths.some((p: string) => p.endsWith('.ts') || p.endsWith('.tsx'))) detectedStack.push('TypeScript')
     if (paths.some((p: string) => p.includes('drizzle.config') || p.includes('schema.ts'))) detectedStack.push('Drizzle ORM')
@@ -82,7 +84,7 @@ export default defineEventHandler(async (event) => {
     if (paths.some((p: string) => p === 'cargo.toml')) detectedStack.push('Rust')
     if (paths.some((p: string) => p === 'go.mod')) detectedStack.push('Go')
     if (paths.some((p: string) => p.includes('dockerfile'))) detectedStack.push('Docker')
-    
+
     if (detectedStack.length === 0) detectedStack.push('Vanilla / Custom Stack')
 
     // 4. Verifiche di presenza file per Audit
@@ -92,12 +94,12 @@ export default defineEventHandler(async (event) => {
     const hasDocs = paths.some((p: string) => p.startsWith('docs/') || p.includes('readme.md'))
 
     // 5. Calcolo Punteggio Dinamico
-    let score = 55 // Base score
+    let score = 55
     if (hasTests) score += 20
     if (hasGithubActions) score += 10
     if (hasContributing) score += 5
     if (hasDocs) score += 10
-    if (detectedStack.includes('TypeScript') || detectedStack.includes('Rust') || detectedStack.includes('Go')) score += 5 // Bonus linguaggi tipizzati
+    if (detectedStack.includes('TypeScript') || detectedStack.includes('Rust') || detectedStack.includes('Go')) score += 5
 
     if (score > 100) score = 100
     const docCoverageScore = (hasContributing ? 50 : 10) + (hasDocs ? 50 : 20)
@@ -105,7 +107,7 @@ export default defineEventHandler(async (event) => {
 
     // 6. GENERAZIONE PIANO D'AZIONE DINAMICO
     const dynamicActionPlan: any[] = []
-    
+
     if (!hasTests) {
       dynamicActionPlan.push({ priority: 'ALTA', task: `La repo ${repoPath.split('/')[1]} non ha una suite di test (es. Vitest/Jest). Aggiungila per evitare regressioni.`, xpGain: '+60 XP', done: false, color: 'text-red-400 border-red-400/30 bg-red-400/10' })
     } else {

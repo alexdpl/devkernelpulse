@@ -22,6 +22,12 @@
         <span v-if="!vertical" class="text-label">Facebook</span>
       </button>
 
+      <!-- WhatsApp -->
+      <button @click="shareTo('whatsapp')" class="share-btn whatsapp" title="Condividi su WhatsApp" type="button">
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/></svg>
+        <span v-if="!vertical" class="text-label">WhatsApp</span>
+      </button>
+
       <!-- Reddit -->
       <button @click="shareTo('reddit')" class="share-btn reddit" title="Condividi su Reddit" type="button">
         <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z"/></svg>
@@ -32,6 +38,12 @@
       <button @click="shareTo('telegram')" class="share-btn telegram" title="Condividi su Telegram" type="button">
         <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.892-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
         <span v-if="!vertical" class="text-label">Telegram</span>
+      </button>
+
+      <!-- Email -->
+      <button @click="shareTo('email')" class="share-btn email" title="Invia per Email" type="button">
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M1.5 8.67v8.58a3 3 0 003 3h15a3 3 0 003-3V8.67l-8.928 5.493a3 3 0 01-3.144 0L1.5 8.67z"/><path d="M22.5 6.908V6.75a3 3 0 00-3-3h-15a3 3 0 00-3 3v.158l9.714 5.978a1.5 1.5 0 001.572 0L22.5 6.908z"/></svg>
+        <span v-if="!vertical" class="text-label">Email</span>
       </button>
 
       <!-- Copy Link -->
@@ -60,11 +72,22 @@ const currentUrl = computed(() => {
 const shareTo = (platform: string) => {
   const text = encodeURIComponent(props.title)
   const url = encodeURIComponent(currentUrl.value)
+
+  if (platform === 'email') {
+    const subject = encodeURIComponent(props.title)
+    const bodyText = props.excerpt
+      ? `${props.title}\n${props.excerpt}\n\nLeggi su DevKernelPulse: ${currentUrl.value}`
+      : `${props.title}\n\nLeggi su DevKernelPulse: ${currentUrl.value}`
+    window.location.href = `mailto:?subject=${subject}&body=${encodeURIComponent(bodyText)}`
+    return
+  }
+
   let shareUrl = ''
   switch (platform) {
     case 'twitter': shareUrl = `https://twitter.com/intent/tweet?text=${text}&url=${url}`; break;
     case 'linkedin': shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${url}`; break;
     case 'facebook': shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`; break;
+    case 'whatsapp': shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${props.title} - ${currentUrl.value}`)}`; break;
     case 'reddit': shareUrl = `https://reddit.com/submit?url=${url}&title=${text}`; break;
     case 'telegram': shareUrl = `https://t.me/share/url?url=${url}&text=${text}`; break;
   }
@@ -84,17 +107,17 @@ const copyLink = async () => {
 .social-share-container { display: flex; flex-direction: column; gap: 0.75rem; }
 .social-share-container.horizontal { padding: 1rem 1.25rem; background: rgba(3, 8, 20, 0.85); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 0.75rem; }
 .share-label { font-size: 0.7rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; }
-.share-buttons-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.share-buttons-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
 .share-buttons-grid.flex-col { flex-direction: column; gap: 0.8rem; }
 .share-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.5rem 1rem;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
   border-radius: 0.75rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   font-weight: 800;
   cursor: pointer;
   border: 1px solid rgba(56, 189, 248, 0.35);
@@ -107,7 +130,9 @@ const copyLink = async () => {
 .share-btn.twitter:hover { border-color: #e2e8f0; color: #ffffff; }
 .share-btn.linkedin:hover { border-color: #38bdf8; color: #7dd3fc; }
 .share-btn.facebook:hover { border-color: #60a5fa; color: #93c5fd; }
+.share-btn.whatsapp:hover { border-color: #25d366; color: #4ade80; }
 .share-btn.reddit:hover { border-color: #fb923c; color: #fdba74; }
 .share-btn.telegram:hover { border-color: #38bdf8; color: #7dd3fc; }
+.share-btn.email:hover { border-color: #f59e0b; color: #fcd34d; }
 .share-btn.copy.copied { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; }
 </style>

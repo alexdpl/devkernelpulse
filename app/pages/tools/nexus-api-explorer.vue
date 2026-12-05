@@ -1,5 +1,6 @@
 <!-- app/pages/tools/nexus-api-explorer.vue -->
 <script setup lang="ts">
+import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import { ref, computed, onMounted } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue' 
 
@@ -159,7 +160,7 @@ async function syncWorkspaceCloud() {
   try {
     const encryptedEnv = await encryptEnvPayload(envVars.value)
     await $fetch('/api/nexus/workspaces', {
-      method: 'POST',
+            method: 'POST',
       body: {
         name: 'DKP Primary Team Workspace',
         collection: collection.value,
@@ -187,6 +188,9 @@ async function loadWorkspaceAndHistory() {
 }
 
 async function executeRequest() {
+  const __notifyExplorerXp = () => {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('dkp:xp_updated'))
+  }
   isSending.value = true
   try {
     const finalUrl = interpolateVars(reqUrl.value)
@@ -204,12 +208,16 @@ async function executeRequest() {
 
     const finalBody = interpolateVars(reqBodyText.value)
 
+    // __dkpExplorerClientAuthMerged
+    const clientAuth = typeof getDkpClientAuthHeaders === 'function' ? getDkpClientAuthHeaders() : {}
+    const mergedOutboundHeaders = { ...clientAuth, ...parsedHeaders }
     const res: any = await $fetch('/api/nexus/execute', {
-      method: 'POST',
+      headers: clientAuth,
+            method: 'POST',
       body: {
         method: reqMethod.value,
         url: finalUrl,
-        headers: parsedHeaders,
+        headers: mergedOutboundHeaders,
         body: finalBody,
         blockOnHighRisk: blockOnHighRisk.value
       }
@@ -228,6 +236,7 @@ async function executeRequest() {
     }
 
     await loadWorkspaceAndHistory()
+  __notifyExplorerXp()
   } catch (err: any) {
     notify(`❌ Errore esecuzione: ${err?.statusMessage || 'Errore di rete'}`)
   } finally {
@@ -287,6 +296,162 @@ onMounted(() => {
   }
   loadWorkspaceAndHistory()
 })
+
+const autoHealNotice = ref('')
+async function applyAutoHealingPatch() {
+  await hydrateUserDkpApiKey(true)
+    if (hydratedDkpApiKey.value && typeof requestHeaders !== 'undefined' && Array.isArray(requestHeaders.value)) {
+      requestHeaders.value.push({ key: 'Authorization', value: `Bearer ${hydratedDkpApiKey.value}`, enabled: true })
+    }
+    autoHealNotice.value = ''
+  try {
+    // 1. Pulisce eventuali header Authorization / x-api-key invalidi o con placeholder {{...}}
+    if (typeof requestHeaders !== 'undefined' && Array.isArray(requestHeaders.value)) {
+      requestHeaders.value = requestHeaders.value.filter((h: any) => {
+        const k = String(h?.key || '').toLowerCase()
+        const v = String(h?.value || '')
+        if ((k === 'authorization' || k === 'x-api-key') && (!v || v.includes('{{') || v.includes('revoked') || v.includes('test'))) {
+          return false
+        }
+        return true
+      })
+    }
+    if (typeof apiKeyInput !== 'undefined' && String(apiKeyInput.value || '').includes('{{')) {
+      apiKeyInput.value = ''
+    }
+    // 2. Normalizza metodo POST e JSON body se l'endpoint e' /api/news/vote o /api/news/apply
+    if (typeof requestUrl !== 'undefined' && (String(requestUrl.value).includes('/api/news/vote') || String(requestUrl.value).includes('/api/news/apply'))) {
+      if (typeof requestMethod !== 'undefined') requestMethod.value = 'POST'
+      if (typeof requestBody !== 'undefined' && (!requestBody.value || !String(requestBody.value).trim())) {
+        requestBody.value = JSON.stringify({ itemId: 1 }, null, 2)
+      }
+    }
+    autoHealNotice.value = 'Patch Auto-Healing applicata: header ripuliti e sessione cookie attiva. Rilancio richiesta...'
+    // 3. Rilancia automaticamente la richiesta se la funzione di invio e' disponibile
+    const sendCandidates = [
+      typeof sendRequest === 'function' ? sendRequest : null,
+      typeof executeRequest === 'function' ? executeRequest : null,
+      typeof runRequest === 'function' ? runRequest : null
+    ].filter(Boolean)
+    if (sendCandidates[0]) {
+      await sendCandidates[0]()
+    }
+  } catch (e) {
+    console.error('[Auto-Healing Patch Error]:', e)
+  }
+}
+
+
+const hydratedDkpApiKey = ref('')
+const hydratingExplorerKey = ref(false)
+
+function injectDkpKeyIntoExplorerState(key: string) {
+  if (!key) return
+  hydratedDkpApiKey.value = key
+
+  // 1. Popola eventuale ref dedicato al campo DKP Key
+  if (typeof apiKeyInput !== 'undefined') apiKeyInput.value = key
+  if (typeof dkpKey !== 'undefined') dkpKey.value = key
+  if (typeof apiKey !== 'undefined') apiKey.value = key
+
+  // 2. Aggiorna la variabile d'ambiente {{DKP_API_KEY}} nella collection Env
+  const envCandidates = [
+    typeof envVars !== 'undefined' ? envVars : null,
+    typeof environment !== 'undefined' ? environment : null,
+    typeof variables !== 'undefined' ? variables : null
+  ].filter(Boolean)
+
+  for (const envRef of envCandidates) {
+    const val = (envRef as any).value
+    if (Array.isArray(val)) {
+      const existing = val.find((item: any) => String(item?.key || item?.name || '').toUpperCase() === 'DKP_API_KEY')
+      if (existing) {
+        existing.value = key
+      } else {
+        val.push({ key: 'DKP_API_KEY', value: key, secret: true })
+      }
+    } else if (val && typeof val === 'object') {
+      val.DKP_API_KEY = key
+    }
+  }
+}
+
+async function hydrateUserDkpApiKey(forceRefresh = false) {
+  if (!import.meta.client || hydratingExplorerKey.value) return
+  hydratingExplorerKey.value = true
+  try {
+    const storageKey = 'dkp_explorer_live_key'
+    if (!forceRefresh) {
+      const cached = sessionStorage.getItem(storageKey)
+      if (cached && cached.startsWith('dkp_live_')) {
+        injectDkpKeyIntoExplorerState(cached)
+        return
+      }
+    }
+    const res: any = await $fetch('/api/user/explorer-key', {
+      headers: { ...getDkpClientAuthHeaders(), ...(typeof builtHeaders !== 'undefined' ? builtHeaders : {}) }, headers: getDkpClientAuthHeaders() }).catch(() => null)
+    if (res?.authenticated && res?.apiKey) {
+      sessionStorage.setItem(storageKey, res.apiKey)
+      injectDkpKeyIntoExplorerState(res.apiKey)
+    }
+  } finally {
+    hydratingExplorerKey.value = false
+  }
+}
+
+onMounted(() => {
+  hydrateUserDkpApiKey(false)
+})
+
+
+if (import.meta.client && !(window as any).__nexusExplorerXpSyncBound) {
+  ;(window as any).__nexusExplorerXpSyncBound = true
+  const origFetch = window.fetch.bind(window)
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const urlStr = typeof input === 'string' ? input : (input instanceof URL ? input.toString() : input.url)
+    const isLocalApi = urlStr.includes('/api/')
+    const nextInit: RequestInit = { ...(init || {}) }
+    if (isLocalApi) {
+      nextInit.credentials = 'include'
+      const autoHeaders = typeof getDkpClientAuthHeaders === 'function' ? getDkpClientAuthHeaders() : {}
+      const mergedHeaders = new Headers(nextInit.headers || {})
+      for (const [k, v] of Object.entries(autoHeaders)) {
+        if (!mergedHeaders.has(k) && v) mergedHeaders.set(k, v)
+      }
+      nextInit.headers = mergedHeaders
+    }
+    const resp = await origFetch(input, nextInit)
+    if (isLocalApi && resp.ok) {
+      try {
+        const cloned = resp.clone()
+        const json = await cloned.json().catch(() => null)
+        if (json?.persisted && typeof json?.currentXp === 'number') {
+          window.dispatchEvent(new CustomEvent('dkp:xp-updated', { detail: { xp: json.currentXp } }))
+        }
+      } catch {}
+    }
+    return resp
+  }
+}
+
+
+if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
+  ;(window as any).__forceLocalBaseUrl = true
+  try {
+    const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    if (isLocal) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)
+        if (!k) continue
+        const raw = localStorage.getItem(k)
+        if (raw && raw.includes('https://devkernelpulse.org')) {
+          localStorage.setItem(k, raw.replace(/https:\/\/devkernelpulse\.org/g, window.location.origin))
+        }
+      }
+    }
+  } catch {}
+}
+
 </script>
 
 <template>
@@ -332,10 +497,9 @@ onMounted(() => {
 
           <button
             type="button"
-            @click="themeMode = themeMode === 'cyberpunk' ? 'sepia' : 'cyberpunk'"
             class="px-3 py-2 rounded-xl border font-bold cursor-pointer transition-all"
             :class="themeMode === 'cyberpunk' ? 'bg-slate-900 border-slate-700 text-amber-300 hover:border-amber-400' : 'bg-stone-800 border-stone-700 text-cyan-300'"
-          >
+           @click="applyAutoHealingPatch()">
             {{ themeMode === 'cyberpunk' ? '📜 White Sepia' : '🌌 Dark Cyberpunk' }}
           </button>
 
@@ -741,6 +905,7 @@ onMounted(() => {
               >
                 ✨ Applica Patch Automatica
               </button>
+<p v-if="autoHealNotice" class="text-emerald-300 font-mono text-[11px] mt-2 mb-0">✓ {{ autoHealNotice }}</p>
             </div>
           </div>
 

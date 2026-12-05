@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import { ref, computed, onMounted, watch } from 'vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
@@ -47,8 +48,9 @@ const hnTabs = [
 ]
 
 const userLevel = computed(() => {
+  if (navAuthoritativeLevel.value !== null) return navAuthoritativeLevel.value
   const xp = Number(currentUser.value?.xp || 0)
-  return Math.max(1, Math.floor(xp / 1000) + 1)
+  return Math.max(1, Math.floor(xp / 250) + 1)
 })
 
 function openSubmitModal() {
@@ -141,6 +143,94 @@ watch(() => props.feedType, () => {
 })
 
 onMounted(loadFeed)
+
+if (import.meta.client) {
+  window.addEventListener('dkp:xp-updated', (ev: any) => {
+    const nextXp = Number(ev?.detail?.xp)
+    if (Number.isNaN(nextXp)) return
+    const gXp = useState<number>('dkp_global_xp')
+    if (gXp) gXp.value = nextXp
+    for (const k of ['dkp_user', 'user']) {
+      const st = useState<any>(k)
+      if (st?.value && typeof st.value === 'object') {
+        st.value = { ...st.value, xp: nextXp }
+      }
+    }
+  })
+}
+
+
+if (import.meta.client && !(window as any).__dkpXpListenerBound_DkpHnFeedView_vue) {
+  ;(window as any).__dkpXpListenerBound_DkpHnFeedView_vue = true
+  window.addEventListener('dkp:xp-updated', async (ev: any) => {
+    const nextXp = Number(ev?.detail?.xp)
+    if (Number.isNaN(nextXp)) return
+    try {
+      const gXp = useState<number>('dkp_global_xp')
+      if (gXp) gXp.value = nextXp
+      for (const k of ['dkp_user', 'user']) {
+        const st = useState<any>(k)
+        if (st?.value && typeof st.value === 'object') {
+          st.value = { ...st.value, xp: nextXp }
+        }
+      }
+      if (typeof user !== 'undefined' && user && typeof user === 'object' && 'value' in user && user.value) {
+        user.value = { ...user.value, xp: nextXp }
+      }
+      if (typeof currentUser !== 'undefined' && currentUser && typeof currentUser === 'object' && 'value' in currentUser && currentUser.value) {
+        currentUser.value = { ...currentUser.value, xp: nextXp }
+      }
+      if (typeof profile !== 'undefined' && profile && typeof profile === 'object' && 'value' in profile && profile.value) {
+        profile.value = { ...profile.value, xp: nextXp }
+      }
+      if (typeof refreshUser === 'function') await refreshUser().catch(() => null)
+      if (typeof fetchUser === 'function') await fetchUser().catch(() => null)
+      if (typeof loadProfile === 'function') await loadProfile().catch(() => null)
+    } catch {}
+  })
+}
+
+
+// __dkpNavbarAuthoritativeXp
+const navAuthoritativeXp = ref<number | null>(null)
+const navAuthoritativeLevel = ref<number | null>(null)
+
+async function refreshNavbarXpFromDb() {
+  if (!import.meta.client) return
+  try {
+    const res: any = await $fetch('/api/user/xp-sync', {
+      headers: getDkpClientAuthHeaders(),
+      query: { _t: Date.now() }
+    }).catch(() => null)
+    if (res?.success && res?.authenticated && typeof res?.xp === 'number') {
+      navAuthoritativeXp.value = res.xp
+      // __dkpFeedNavBound
+      if (typeof currentUser !== 'undefined' && currentUser?.value && typeof currentUser.value === 'object') {
+        currentUser.value = { ...currentUser.value, xp: res.xp }
+      }
+      // __syncCurrentUserRef
+      if (currentUser?.value && typeof currentUser.value === 'object') { currentUser.value = { ...currentUser.value, xp: res.xp } }
+      navAuthoritativeLevel.value = res.level ?? Math.max(1, Math.floor(res.xp / 250) + 1)
+    }
+  } catch {}
+}
+
+if (import.meta.client && !(window as any).__dkpNavXpBound) {
+  ;(window as any).__dkpNavXpBound = true
+  window.addEventListener('dkp:xp-updated', (ev: any) => {
+    const nextXp = Number(ev?.detail?.xp)
+    if (!Number.isNaN(nextXp)) {
+      navAuthoritativeXp.value = nextXp
+      if (typeof currentUser !== 'undefined' && currentUser?.value && typeof currentUser.value === 'object') {
+        currentUser.value = { ...currentUser.value, xp: nextXp }
+      }
+      if (currentUser?.value && typeof currentUser.value === 'object') { currentUser.value = { ...currentUser.value, xp: nextXp } }
+      navAuthoritativeLevel.value = Math.max(1, Math.floor(nextXp / 250) + 1)
+    }
+    refreshNavbarXpFromDb()
+  })
+}
+
 </script>
 
 <template>

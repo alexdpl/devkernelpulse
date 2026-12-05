@@ -65,7 +65,10 @@ export default defineEventHandler(async (event) => {
       sentinel
     }).catch(() => null)
 
+    const xpResult = await awardXpToDkpUser(event, 15, 'news_comment').catch(() => null)
     return {
+      xpAwarded: 15,
+      ...(xpResult || {}),
       success: true,
       id: newComment?.id,
       data: {

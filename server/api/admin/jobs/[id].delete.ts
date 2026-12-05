@@ -1,69 +1,23 @@
 // server/api/admin/jobs/[id].delete.ts
-import { eq } from 'drizzle-orm'
+import { defineEventHandler, getRouterParam, createError } from 'h3'
+import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { jobs } from '~~/server/db/schema'
+import { verifyAdminOrCronAuth } from '~~/server/utils/cronAuth'
 
 export default defineEventHandler(async (event) => {
-  const config = useRuntimeConfig(event)
-  
-  // 1. Estrazione del parametro :id dalla rotta
-  const id = getRouterParam(event, 'id')
+  const db = await getDb()
+  if (!db) throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })
 
-  if (!id) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'ID del job non specificato.'
-    })
-  }
+  await verifyAdminOrCronAuth(event, db)
 
-  // 2. Lettura della chiave segreta dal body della richiesta DELETE
-  const body = await readBody(event).catch(() => ({}))
-  const secret = body?.secret
+  const id = Number(getRouterParam(event, 'id') || 0)
+  if (!id) throw createError({ statusCode: 400, statusMessage: 'ID del job non valido.' })
 
-  const expectedSecret = 
-    config.adminSecret || 
-    process.env.ADMIN_SECRET || 
-    process.env.NUXT_ADMIN_SECRET
+  const deleted: any = await db.execute(sql`
+    DELETE FROM jobs WHERE id = ${id} RETURNING id;
+  `)
+  const rows = Array.isArray(deleted) ? deleted : (deleted?.rows || [])
+  if (!rows.length) throw createError({ statusCode: 404, statusMessage: 'Annuncio di lavoro non trovato.' })
 
-  // 3. Controllo autorizzazione Admin
-  if (!secret || secret !== expectedSecret) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: 'Chiave segreta di amministrazione non valida o mancante.'
-    })
-  }
-
-  try {
-    // Converti l'ID in numero se la colonna id nel database è integer/serial
-    const numericId = Number(id)
-    const targetId = isNaN(numericId) ? id : numericId
-
-    // 4. Esecuzione query di eliminazione con Drizzle ORM
-    const deleted = await db
-      .delete(jobs)
-      .where(eq(jobs.id, targetId as any))
-      .returning()
-
-    if (!deleted || deleted.length === 0) {
-      throw createError({
-        statusCode: 404,
-        statusMessage: 'Annuncio di lavoro non trovato nel database.'
-      })
-    }
-
-    return {
-      success: true,
-      message: 'Job eliminato con successo.',
-      deletedJob: deleted[0]
-    }
-  } catch (error: any) {
-    // Se l'errore è già gestito tramite createError, lo rilanciamo
-    if (error.statusCode) throw error
-
-    console.error('Errore durante l\'eliminazione del Job:', error)
-    throw createError({
-      statusCode: 500,
-      statusMessage: 'Errore durante l\'eliminazione dell\'annuncio dal database.'
-    })
-  }
+  return { success: true, message: 'Job eliminato con successo.' }
 })

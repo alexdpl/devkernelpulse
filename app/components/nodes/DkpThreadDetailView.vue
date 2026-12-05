@@ -7,6 +7,7 @@ import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
+import SocialShareTalks from '~/components/nodes/SocialShareTalks.vue'
 import DkpUserBadges from '~/components/DkpUserBadges.vue'
 import DkpSentinelMarkdown from '~/components/DkpSentinelMarkdown.vue'
 
@@ -403,6 +404,28 @@ watch(() => props.threadIdOrSlug, async () => {
           </div>
         </div>
       </section>
+
+      <!-- SEZIONE CONDIVISIONE DISCUSSIONE (TRA I COMMENTI E DkpAdsWidget) -->
+      <div class="share-horizontal-card bg-[#020420] border border-slate-800 rounded-2xl p-6 relative z-10 shadow-lg">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/30 flex items-center justify-center text-violet-300 text-xl font-bold shrink-0">
+              &#128640;
+            </div>
+            <div>
+              <h4 class="text-white font-extrabold text-base m-0">Condividi Discussione nel Network</h4>
+              <p class="text-slate-400 text-xs m-0 mt-0.5">Diffondi questo thread tecnico su X, LinkedIn, Facebook, WhatsApp, Reddit, Telegram o Email</p>
+            </div>
+          </div>
+
+          <div class="w-full lg:w-auto">
+            <SocialShareTalks
+              :title="thread?.title || 'DevKernelPulse Talks'"
+              :horizontal="true"
+            />
+          </div>
+        </div>
+      </div>
 
       <DkpAdsWidget
         placement="feedInline"

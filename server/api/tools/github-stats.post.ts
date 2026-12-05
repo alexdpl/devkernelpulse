@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   try {
     // 1. Chiamata all'API pubblica di GitHub
     const response: any = await $fetch(`https://api.github.com/users/${username}`, {
-      headers: { 
+      headers: {
         'User-Agent': 'DevKernelPulse-App-v2.5',
         'Accept': 'application/vnd.github.v3+json'
       }

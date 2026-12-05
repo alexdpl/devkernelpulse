@@ -5,6 +5,7 @@ import DkpLayout from '~/components/DkpLayout.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
+import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 const route = useRoute()
 const slugParam = computed(() => String(route.params.slug || route.params.id || '').trim())
@@ -25,10 +26,16 @@ const story = computed<any>(() => apiRes.value)
 const effectiveSlug = computed(() => String(story.value?.slug || slugParam.value))
 const canonicalPath = computed(() => `/news/${effectiveSlug.value}`)
 
+const isJobStory = computed(() => {
+  const t = String(story.value?.type || story.value?.channel || story.value?.category || '').toLowerCase()
+  const title = String(story.value?.title || '').toLowerCase()
+  return t === 'jobs' || t === 'job' || title.startsWith('[italia') || title.startsWith('[itjobs') || title.startsWith('[remote') || title.startsWith('[eu tech')
+})
+
 const seoTitle = computed(() =>
   story.value?.title
-    ? `${story.value.title} \u2014 DKP Tech Intelligence`
-    : 'Segnale Tecnico \u2014 DevKernelPulse'
+    ? `${story.value.title} — DKP Tech Intelligence`
+    : 'Segnale Tecnico — DevKernelPulse'
 )
 const seoDescription = computed(() =>
   story.value?.summary_it ||
@@ -43,8 +50,16 @@ useDkpSeo({
   type: 'article',
   publishedTime: computed(() => story.value?.createdAt || new Date().toISOString()),
   authorName: computed(() => story.value?.author || 'Trinity AI Crawler'),
-  section: computed(() => String(story.value?.type || 'NEWS').toUpperCase()),
+  section: computed(() => (isJobStory.value ? 'JOBS' : String(story.value?.type || 'NEWS').toUpperCase())),
   canonicalPath
+})
+
+const jobSourcePlatform = computed(() => {
+  const u = String(story.value?.apply_url || story.value?.source_url || story.value?.url || '').toLowerCase()
+  const t = String(story.value?.title || '').toLowerCase()
+  if (u.includes('indeed.') || t.includes('indeed')) return 'Indeed'
+  if (u.includes('linkedin.') || t.includes('linkedin')) return 'LinkedIn'
+  return domainLabel.value
 })
 
 const domainLabel = computed(() => {
@@ -57,7 +72,7 @@ const domainLabel = computed(() => {
   }
 })
 
-const authorName = computed(() => String(story.value?.author || story.value?.by || 'jdns'))
+const authorName = computed(() => String(story.value?.author || story.value?.by || 'sentinel_ai'))
 const authorInitial = computed(() => authorName.value.charAt(0).toUpperCase() || 'D')
 const authorRank = computed(() => {
   const pts = Number(story.value?.points || story.value?.score || 10)
@@ -84,14 +99,79 @@ const storyTags = computed<string[]>(() => {
   if (Array.isArray(story.value?.tags) && story.value.tags.length > 0) {
     return story.value.tags.map((t: any) => String(t).replace(/^#/, ''))
   }
+  if (isJobStory.value) return ['JobsIT', 'TechCareer', 'SentinelVerified']
   const ch = String(story.value?.type || 'News')
   return ['HackerNews', 'Tech', ch.charAt(0).toUpperCase() + ch.slice(1)]
 })
 
-// Upvote (+5 XP)
+const summaryText = computed(() => {
+  if (story.value?.summary_it) return story.value.summary_it
+  if (story.value?.summary) return story.value.summary
+  if (isJobStory.value) {
+    return `Opportunita' professionale verificata da Sentinel Jobs Network: ${story.value?.title}. Clicca su "Candidati (+25 XP)" per accedere direttamente all'offerta e ricevere il bonus XP.`
+  }
+  return `Segnale tecnologico indicizzato su DevKernelPulse: ${story.value?.title}`
+})
+
+// Condivisione
+const linkCopied = ref(false)
+async function copyCanonicalUrl() {
+  if (!import.meta.client) return
+  await navigator.clipboard?.writeText(window.location.href).catch(() => null)
+  linkCopied.value = true
+  setTimeout(() => {
+    linkCopied.value = false
+  }, 2000)
+}
+
+// Upvote (+5 XP) & Candidatura Job (+25 XP)
 const optimisticBonus = ref(0)
 const hasUpvoted = ref(false)
+const hasApplied = ref(false)
 const xpBanner = ref('')
+
+
+function getClientAuthHeaders(): Record<string, string> {
+  if (!import.meta.client) return {}
+  const keys = ['dkp_token', 'dkp_session', 'auth_token', 'token', 'dkp_user', 'user']
+  for (const k of keys) {
+    const v = localStorage.getItem(k) || sessionStorage.getItem(k)
+    if (v && v.trim()) {
+      return { 'x-dkp-token': v.trim() }
+    }
+  }
+  return {}
+}
+
+
+function syncClientGlobalXp(newXp: number | null | undefined) {
+  if (!import.meta.client || typeof newXp !== 'number' || Number.isNaN(newXp)) return
+  try {
+    const globalXp = useState<number>('dkp_global_xp')
+    if (globalXp) globalXp.value = newXp
+    for (const stateKey of ['dkp_user', 'user']) {
+      const uState = useState<any>(stateKey)
+      if (uState?.value && typeof uState.value === 'object') {
+        uState.value = { ...uState.value, xp: newXp }
+      }
+    }
+    for (const storageKey of ['dkp_session_user', 'dkp_user', 'user']) {
+      const raw = localStorage.getItem(storageKey)
+      if (raw && raw.trim().startsWith('{')) {
+        const parsed = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.user && typeof parsed.user === 'object') {
+            parsed.user.xp = newXp
+          } else {
+            parsed.xp = newXp
+          }
+          localStorage.setItem(storageKey, JSON.stringify(parsed))
+        }
+      }
+    }
+    window.dispatchEvent(new CustomEvent('dkp:xp-updated', { detail: { xp: newXp } }))
+  } catch {}
+}
 
 const totalPoints = computed(() => Number(story.value?.points || story.value?.score || 1) + optimisticBonus.value)
 
@@ -101,10 +181,41 @@ async function handleUpvote() {
   optimisticBonus.value += 1
   const res: any = await $fetch('/api/news/vote', {
     method: 'POST',
+    credentials: 'include',
+    headers: getDkpClientAuthHeaders(),
     body: { itemId: story.value.id }
   }).catch(() => null)
   const gained = Number(res?.xpAwarded || 5)
-  xpBanner.value = `Upvote registrato! +${gained} XP accreditati al tuo profilo.`
+  if (res?.persisted) syncClientGlobalXp(res?.currentXp)
+  xpBanner.value = res?.persisted
+    ? `Upvote registrato! +${gained} XP accreditati (Totale: ${res.currentXp} XP).`
+    : `Upvote registrato! Accedi per salvare i +${gained} XP nel profilo.`
+}
+
+async function handleJobApply() {
+  if (!story.value) return
+  let targetUrl = String(story.value.apply_url || story.value.source_url || story.value.url || '').trim()
+  if (!targetUrl || targetUrl === '/jobs' || targetUrl.endsWith('/jobs')) {
+    const roleQ = encodeURIComponent(String(story.value.title || '').replace(/^\[[^\]]+\]\s*/g, '').trim())
+    targetUrl = `https://www.linkedin.com/jobs/search/?keywords=${roleQ}&location=Italia`
+  }
+  if (import.meta.client && targetUrl) {
+    window.open(targetUrl, '_blank', 'noopener,noreferrer')
+  }
+  if (hasApplied.value) return
+  hasApplied.value = true
+  optimisticBonus.value += 1
+  const res: any = await $fetch('/api/news/apply', {
+    method: 'POST',
+    credentials: 'include',
+    headers: getDkpClientAuthHeaders(),
+    body: { itemId: story.value.id, slug: effectiveSlug.value }
+  }).catch(() => null)
+  const gained = Number(res?.xpAwarded || 25)
+  if (res?.persisted) syncClientGlobalXp(res?.currentXp)
+  xpBanner.value = res?.persisted
+    ? `Candidatura avviata! +${gained} XP accreditati (Totale: ${res.currentXp} XP).`
+    : `Candidatura avviata! Accedi per salvare i +${gained} XP nel profilo.`
 }
 
 // Commenti & Peer Review (+15 XP)
@@ -158,6 +269,7 @@ onMounted(() => {
 watch(slugParam, () => {
   optimisticBonus.value = 0
   hasUpvoted.value = false
+  hasApplied.value = false
   xpBanner.value = ''
   loadComments()
 })
@@ -178,7 +290,7 @@ watch(slugParam, () => {
       <h1 class="text-xl font-bold text-white m-0">Segnale non trovato</h1>
       <p class="text-slate-400 text-sm m-0">L&apos;articolo richiesto non &egrave; disponibile o lo slug &egrave; stato aggiornato.</p>
       <NuxtLink to="/news" class="inline-block px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-mono text-xs font-extrabold no-underline">
-        Torna al Tech Feed &rarr;
+        &larr; Torna al Tech Feed
       </NuxtLink>
     </div>
 
@@ -188,8 +300,8 @@ watch(slugParam, () => {
         v-if="xpBanner"
         class="bg-emerald-500/15 border border-emerald-400/60 text-emerald-300 font-mono text-xs font-bold px-4 py-3 rounded-xl flex items-center justify-between"
       >
-        <span> {{ xpBanner }}</span>
-        <button type="button" @click="xpBanner = ''" class="text-emerald-200 bg-transparent border-none cursor-pointer font-bold">x</button>
+        <span>✓ {{ xpBanner }}</span>
+        <button type="button" @click="xpBanner = ''" class="text-emerald-200 bg-transparent border-none cursor-pointer font-bold">✕</button>
       </div>
 
       <!-- Card Principale Canonica -->
@@ -197,24 +309,31 @@ watch(slugParam, () => {
         <!-- Breadcrumb -->
         <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-400">
           <NuxtLink to="/news" class="text-slate-300 hover:text-cyan-400 no-underline flex items-center gap-1.5">
-            <span></span> Tech Feed
+            <span>&larr;</span> Tech Feed
           </NuxtLink>
           <span>/</span>
-          <span class="text-cyan-400 font-bold uppercase">{{ story.type || 'NEWS' }}</span>
+          <span class="text-cyan-400 font-bold uppercase">{{ isJobStory ? 'JOBS IT' : (story.type || 'NEWS') }}</span>
           <span>/</span>
           <span class="text-slate-200 font-semibold truncate max-w-md">{{ story.title }}</span>
         </nav>
 
         <!-- Badge Stato & Sentinel -->
         <div class="flex flex-wrap items-center gap-2.5 font-mono text-[11px]">
-          <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-extrabold uppercase">
-            {{ story.type || 'NEWS' }}
+          <span
+            :class="[
+              'px-2.5 py-1 rounded-md border font-extrabold uppercase',
+              isJobStory
+                ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+            ]"
+          >
+            {{ isJobStory ? 'JOBS IT' : (story.type || 'NEWS') }}
           </span>
           <span class="px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/40 font-bold">
-             PURE-SQL INDEXED
+            PURE-SQL INDEXED
           </span>
           <span class="px-2.5 py-1 rounded-md bg-teal-500/15 text-teal-300 border border-teal-500/40 font-bold">
-             TRINITY SENTINEL {{ story.tech_score || 60 }}%
+            TRINITY SENTINEL {{ story.tech_score || 60 }}%
           </span>
         </div>
 
@@ -225,7 +344,7 @@ watch(slugParam, () => {
           {{ story.title }}
         </h1>
 
-        <!-- Box Autore + Bottone Fonte Esterna -->
+        <!-- Box Autore + Bottone Fonte Esterna / Candidati (+25 XP) -->
         <div class="bg-[#030712] border border-slate-800/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-full bg-sky-500/20 border-2 border-sky-400 flex items-center justify-center text-sky-300 font-extrabold text-base shrink-0">
@@ -235,19 +354,27 @@ watch(slugParam, () => {
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-white font-bold text-sm">@{{ authorName }}</span>
                 <span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/40 text-sky-300 font-mono text-[10px] font-extrabold">
-                   LVL. {{ authorRank.level }} - {{ authorRank.title }}
+                  LVL. {{ authorRank.level }} &bull; {{ authorRank.title }}
                 </span>
               </div>
               <div class="flex flex-wrap items-center gap-3 font-mono text-xs text-slate-400">
-                <span> {{ formattedDate }}</span>
-                <span class="text-amber-300 font-bold"> {{ totalPoints }} pts HN</span>
-                <span> {{ comments.length }} commenti</span>
-                <span> {{ readMinutes }} min lettura</span>
+                <span>📅 {{ formattedDate }}</span>
+                <span class="text-amber-300 font-bold">⚡ {{ totalPoints }} pts</span>
+                <span>💬 {{ comments.length }} commenti</span>
+                <span>⏱️ {{ readMinutes }} min lettura</span>
               </div>
             </div>
           </div>
 
-          <div class="flex items-center gap-2.5 shrink-0">
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              @click="copyCanonicalUrl"
+              class="px-3 py-2.5 rounded-xl bg-[#081226] hover:border-cyan-400/60 border border-slate-700 text-slate-200 font-mono text-xs font-bold cursor-pointer transition-colors"
+            >
+              {{ linkCopied ? '✓ Copiato' : 'Condividi' }}
+            </button>
+
             <button
               type="button"
               :disabled="hasUpvoted"
@@ -259,11 +386,25 @@ watch(slugParam, () => {
                   : 'bg-[#081226] hover:bg-amber-500/15 border-amber-500/40 text-amber-300'
               ]"
             >
-               {{ hasUpvoted ? 'Votato' : 'Upvote (+5 XP)' }}
+              {{ hasUpvoted ? '★ Votato' : 'Upvote (+5 XP)' }}
+            </button>
+
+            <button
+              v-if="isJobStory && story.url"
+              type="button"
+              @click="handleJobApply"
+              :class="[
+                'px-4 py-2.5 rounded-xl font-mono text-xs font-extrabold border transition-colors cursor-pointer',
+                hasApplied
+                  ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                  : 'bg-amber-500 hover:bg-amber-400 border-amber-400 text-slate-950'
+              ]"
+            >
+              {{ hasApplied ? `✓ Candidato su ${jobSourcePlatform} ↗` : `Candidati su ${jobSourcePlatform} (+25 XP) ↗` }}
             </button>
 
             <a
-              v-if="story.url"
+              v-else-if="story.url"
               :href="story.url"
               target="_blank"
               rel="noopener noreferrer"
@@ -287,7 +428,7 @@ watch(slugParam, () => {
           </div>
 
           <p class="text-slate-100 text-sm sm:text-base leading-relaxed m-0">
-            {{ story.summary_it || story.summary || `Notizia di tendenza su Hacker News: ${story.title}` }}
+            {{ summaryText }}
           </p>
         </div>
 
@@ -313,7 +454,7 @@ watch(slugParam, () => {
       <section id="comments" class="bg-[#050914]/95 border border-slate-800 rounded-2xl p-6 sm:p-8 card-glow space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
           <div class="flex items-center gap-2.5">
-            <span class="text-lg"></span>
+            <span class="text-lg">💬</span>
             <h2 class="text-base sm:text-lg font-extrabold text-white m-0 font-display">
               Discussione Tecnica &amp; Peer Review ({{ comments.length }})
             </h2>
@@ -387,5 +528,11 @@ watch(slugParam, () => {
       </div>
       <DkpAdsWidget placement="feedInline" layout="horizontal" :limit="3" />
     </article>
+
+    <!-- 3. IDENTICO ALLA HOME: Circuito Approfondimenti dal Vault -->
+    <DkpAdStrip
+      layout="horizontal"
+      category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+    />
   </DkpLayout>
 </template>

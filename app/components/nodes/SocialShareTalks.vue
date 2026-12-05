@@ -20,12 +20,20 @@ const currentUrl = computed(() => {
 const shareTo = (platform: string) => {
   const text = encodeURIComponent(`[DKP Nodes] ${props.title}`)
   const url = encodeURIComponent(currentUrl.value)
-  let shareUrl = ''
 
+  if (platform === 'email') {
+    const subject = encodeURIComponent(`[DKP Talks] ${props.title}`)
+    const bodyText = `Partecipa alla discussione su DevKernelPulse:\n${props.title}\n\n${currentUrl.value}`
+    window.location.href = `mailto:?subject=${subject}&body=${encodeURIComponent(bodyText)}`
+    return
+  }
+
+  let shareUrl = ''
   switch (platform) {
     case 'twitter': shareUrl = `https://twitter.com/intent/tweet?text=${text}&url=${url}`; break;
     case 'linkedin': shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${url}`; break;
     case 'facebook': shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`; break;
+    case 'whatsapp': shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(`[DKP Talks] ${props.title} - ${currentUrl.value}`)}`; break;
     case 'reddit': shareUrl = `https://reddit.com/submit?url=${url}&title=${text}`; break;
     case 'telegram': shareUrl = `https://t.me/share/url?url=${url}&text=${text}`; break;
   }
@@ -45,8 +53,8 @@ const copyLink = async () => {
 
 <template>
   <div class="social-share-talks-container" :class="{ 'vertical': vertical, 'horizontal': horizontal }">
-    <span v-if="!vertical" class="share-label">💬 Condividi Discussione DKP</span>
-    
+    <span v-if="!vertical" class="share-label font-mono">&#128172; Condividi Discussione nel Network DKP</span>
+
     <div class="share-buttons-grid" :class="{ 'flex-col': vertical }">
       <!-- X / Twitter -->
       <button @click="shareTo('twitter')" class="share-btn twitter" title="Condividi su X (Twitter)" type="button">
@@ -58,6 +66,18 @@ const copyLink = async () => {
       <button @click="shareTo('linkedin')" class="share-btn linkedin" title="Condividi su LinkedIn" type="button">
         <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
         <span v-if="!vertical" class="text-label">LinkedIn</span>
+      </button>
+
+      <!-- Facebook -->
+      <button @click="shareTo('facebook')" class="share-btn facebook" title="Condividi su Facebook" type="button">
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        <span v-if="!vertical" class="text-label">Facebook</span>
+      </button>
+
+      <!-- WhatsApp -->
+      <button @click="shareTo('whatsapp')" class="share-btn whatsapp" title="Condividi su WhatsApp" type="button">
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/></svg>
+        <span v-if="!vertical" class="text-label">WhatsApp</span>
       </button>
 
       <!-- Reddit -->
@@ -72,51 +92,61 @@ const copyLink = async () => {
         <span v-if="!vertical" class="text-label">Telegram</span>
       </button>
 
+      <!-- Email -->
+      <button @click="shareTo('email')" class="share-btn email" title="Invia per Email" type="button">
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M1.5 8.67v8.58a3 3 0 003 3h15a3 3 0 003-3V8.67l-8.928 5.493a3 3 0 01-3.144 0L1.5 8.67z"/><path d="M22.5 6.908V6.75a3 3 0 00-3-3h-15a3 3 0 00-3 3v.158l9.714 5.978a1.5 1.5 0 001.572 0L22.5 6.908z"/></svg>
+        <span v-if="!vertical" class="text-label">Email</span>
+      </button>
+
       <!-- Copy Link -->
       <button @click="copyLink" class="share-btn copy" :class="{ 'copied': isCopied }" title="Copia link" type="button">
-        <span class="text-base">{{ isCopied ? '✅' : '🔗' }}</span> 
+        <span class="text-sm leading-none">{{ isCopied ? '&#9989;' : '&#128279;' }}</span>
         <span v-if="!vertical" class="text-label">{{ isCopied ? 'Copiato!' : 'Copia Link' }}</span>
       </button>
+
+      <slot />
     </div>
   </div>
 </template>
 
 <style scoped>
-.social-share-talks-container { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; align-items: center; }
-.social-share-talks-container.horizontal { padding: 1rem; background: #090d16; border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 12px; margin: 1rem 0; }
-.share-label { font-size: 0.75rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-family: monospace; }
-.share-buttons-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.social-share-talks-container { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; }
+.social-share-talks-container.horizontal { padding: 1rem 1.25rem; background: rgba(3, 8, 20, 0.85); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 0.75rem; }
+.share-label { font-size: 0.7rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; }
+.share-buttons-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
 .share-buttons-grid.flex-col { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 
-.share-btn { 
-  display: flex; 
-  align-items: center; 
-  justify-content: center; 
-  gap: 0.4rem; 
-  padding: 0.45rem 0.75rem; 
-  border-radius: 8px; 
-  font-size: 0.8rem; 
-  font-weight: 600; 
-  cursor: pointer; 
-  border: 1px solid #1e293b; 
-  background: #020420; 
-  color: #cbd5e1; 
-  transition: all 0.2s ease; 
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.73rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.12);
+  color: #e2e8f0;
+  transition: all 0.2s ease;
 }
 
-.share-buttons-grid.flex-col .share-btn { 
-  padding: 0; 
-  width: 2.3rem; 
-  height: 2.3rem; 
-  border-radius: 8px; 
+.share-buttons-grid.flex-col .share-btn {
+  padding: 0;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 0.75rem;
 }
 
-.share-btn:hover { transform: translateY(-2px); background: #0f172a; }
-
-/* Colori al passaggio del mouse per ciascun network */
-.share-btn.twitter:hover { border-color: #38bdf8; color: #38bdf8; }
-.share-btn.linkedin:hover { border-color: #0a66c2; color: #0a66c2; }
-.share-btn.reddit:hover { border-color: #ff4500; color: #ff4500; }
-.share-btn.telegram:hover { border-color: #229ed9; color: #229ed9; }
-.share-btn.copy.copied { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #10b981; }
+.share-btn:hover { background: rgba(139, 92, 246, 0.22); border-color: #a78bfa; color: #ffffff; }
+.share-btn.twitter:hover { border-color: #e2e8f0; color: #ffffff; }
+.share-btn.linkedin:hover { border-color: #38bdf8; color: #7dd3fc; }
+.share-btn.facebook:hover { border-color: #60a5fa; color: #93c5fd; }
+.share-btn.whatsapp:hover { border-color: #25d366; color: #4ade80; }
+.share-btn.reddit:hover { border-color: #fb923c; color: #fdba74; }
+.share-btn.telegram:hover { border-color: #38bdf8; color: #7dd3fc; }
+.share-btn.email:hover { border-color: #f59e0b; color: #fcd34d; }
+.share-btn.copy.copied { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; }
 </style>

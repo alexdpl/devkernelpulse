@@ -1,28 +1,54 @@
 // server/api/user/xp/stats.get.ts
-import { defineEventHandler, getCookie } from 'h3'
-import { eq } from 'drizzle-orm'
+import { defineEventHandler, getCookie, setResponseHeader } from 'h3'
+import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { users } from '~~/server/db/schema'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
+
+function extractRows(res: any): any[] {
+  return Array.isArray(res) ? res : (res?.rows || [])
+}
 
 export default defineEventHandler(async (event) => {
-  const username = getCookie(event, 'dkp_user') || 'alexdpl'
-  const db = getDb()
+  setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
+  const db = await getDb()
+  if (!db) {
+    return { success: true, stats: { xp: 0, level: 'COMMUNITY MEMBER', nextLevelXp: 500, progress: 0 } }
+  }
 
   try {
-    const [userRecord] = await db
-      .select({ xp: users.xp, rankTier: users.rankTier })
-      .from(users)
-      .where(eq(users.username, username))
-      .limit(1)
+    const sessionUser = extractDkpUserFromEvent(event)
+    const cookieUsername = getCookie(event, 'dkp_user') || ''
 
-    const totalXp = userRecord?.xp ?? 10860
-    
-    // Calcolo dinamico dei tier di livello conforme al DKP Kernel
-    let levelName = userRecord?.rankTier || 'S-TIER ARCHITECT'
-    let nextLevelXp = 15000
-    
-    if (totalXp < 5000) {
-      levelName = 'VIP DEVELOPER'
+    const res = sessionUser?.id
+      ? await db.execute(sql`
+          SELECT COALESCE(w.xp_balance, u.xp, 0) AS xp, u.rank_tier AS "rankTier"
+          FROM users u
+          LEFT JOIN wallet w ON w.user_id = u.id
+          WHERE u.id = ${Number(sessionUser.id)}
+          LIMIT 1;
+        `)
+      : await db.execute(sql`
+          SELECT COALESCE(w.xp_balance, u.xp, 0) AS xp, u.rank_tier AS "rankTier"
+          FROM users u
+          LEFT JOIN wallet w ON w.user_id = u.id
+          WHERE LOWER(u.username) = LOWER(${cookieUsername || 'alexdpl'})
+          LIMIT 1;
+        `)
+
+    const row = extractRows(res)[0]
+    const totalXp = Number(row?.xp ?? 0)
+
+    let levelName = row?.rankTier || 'S-TIER ARCHITECT'
+    let nextLevelXp = 25000
+
+    if (totalXp < 500) {
+      levelName = 'COMMUNITY MEMBER'
+      nextLevelXp = 500
+    } else if (totalXp < 2000) {
+      levelName = 'VERIFIED BUILDER'
+      nextLevelXp = 2000
+    } else if (totalXp < 5000) {
+      levelName = 'CORE PIONEER'
       nextLevelXp = 5000
     } else if (totalXp < 10000) {
       levelName = 'PULSE ARCHITECT'
@@ -40,10 +66,10 @@ export default defineEventHandler(async (event) => {
         progress
       }
     }
-  } catch (error) {
+  } catch {
     return {
       success: true,
-      stats: { xp: 10860, level: 'S-TIER ARCHITECT', nextLevelXp: 15000, progress: 72 }
+      stats: { xp: 0, level: 'COMMUNITY MEMBER', nextLevelXp: 500, progress: 0 }
     }
   }
 })

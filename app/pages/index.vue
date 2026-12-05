@@ -4,9 +4,6 @@ import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
-import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
-
-
 
 useDkpSeo({
   title: 'DevKernelPulse \u2014 La Piattaforma per Sviluppatori & Sentinel AI',
@@ -148,7 +145,7 @@ const heroCards = [
      <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
       <DkpAdStrip
         layout="horizontal"
-        category-tag="DKP ADS NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
       />
     </DkpLayout>
   </div>

@@ -15,6 +15,20 @@ function extractRows(res: any): any[] {
 }
 
 export default defineEventHandler(async (event) => {
+
+  // __dkpNexusAuthForward: inoltra gli header di sessione del browser verso le API DKP interne
+  const __dkpCallerAuthHeaders: Record<string, string> = {}
+  const __inCookie = getHeader(event, 'cookie')
+  const __inAuth = getHeader(event, 'authorization')
+  const __inToken = getHeader(event, 'x-dkp-token')
+  const __inUser = getHeader(event, 'x-dkp-user')
+  if (__inCookie) __dkpCallerAuthHeaders['cookie'] = String(__inCookie)
+  if (__inAuth) __dkpCallerAuthHeaders['authorization'] = String(__inAuth)
+  if (__inToken) __dkpCallerAuthHeaders['x-dkp-token'] = String(__inToken)
+  if (__inUser) __dkpCallerAuthHeaders['x-dkp-user'] = String(__inUser)
+
+  const forwardedCookie = getHeader(event, 'cookie') || '';
+  const forwardedAuth = getHeader(event, 'authorization') || '';
   const body = await readBody(event)
   const method = String(body?.method || 'GET').toUpperCase()
   const rawUrl = String(body?.url || '').trim()
@@ -38,7 +52,7 @@ export default defineEventHandler(async (event) => {
   const sentinel = runSentinelApiInspection({
     method,
     url: rawUrl,
-    headers: headersInput,
+    headers: { ...__dkpCallerAuthHeaders, ...(headersInput || {}) },
     body: requestBody,
     blockOnHighRisk
   })
@@ -61,7 +75,9 @@ export default defineEventHandler(async (event) => {
         status: 403,
         statusText: 'Blocked by DKP Sentinel Network',
         latencyMs: 0,
-        headers: { 'x-dkp-sentinel': 'BLOCKED' },
+        headers: {
+        ...(forwardedCookie ? { cookie: forwardedCookie } : {}),
+        ...(forwardedAuth ? { authorization: forwardedAuth } : {}), 'x-dkp-sentinel': 'BLOCKED' },
         body: JSON.stringify(
           {
             error: 'SENTINEL_SECURITY_BLOCK',
@@ -99,7 +115,7 @@ export default defineEventHandler(async (event) => {
 
     const fetchRes = await fetch(rawUrl, {
       method,
-      headers: cleanHeaders,
+      headers: { ...__dkpCallerAuthHeaders, ...(cleanHeaders || {}) },
       body: ['GET', 'HEAD'].includes(method) ? undefined : requestBody || undefined,
       signal: controller.signal
     })
@@ -181,7 +197,7 @@ export default defineEventHandler(async (event) => {
       status: responseStatus,
       statusText: responseStatusText,
       latencyMs,
-      headers: responseHeaders,
+      headers: { ...__dkpCallerAuthHeaders, ...(responseHeaders || {}) },
       body: responseBodyText
     },
     openApiSpec,

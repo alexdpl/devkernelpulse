@@ -1,52 +1,80 @@
 // server/api/user/gamification.get.ts
-import { defineEventHandler, getCookie } from 'h3'
-import { sql, eq } from 'drizzle-orm'
+import { defineEventHandler, getCookie, setResponseHeader } from 'h3'
+import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { users } from '~~/server/db/schema'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { ensureDkpGamificationSchema, ensureUserWallet } from '~~/server/utils/dkpGamification'
+
+function extractRows(res: any): any[] {
+  return Array.isArray(res) ? res : (res?.rows || [])
+}
 
 export default defineEventHandler(async (event) => {
-  const username = getCookie(event, 'dkp_user') || 'alexdpl'
-  const db = getDb()
+  setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
+  const db = await getDb()
+  if (!db) {
+    return { success: true, data: { xp: 0, level: 'Kernel Initiate', badges: [] } }
+  }
 
   try {
-    // 1. Trova l'utente
-    const userRecords = await db.select().from(users).where(eq(users.username, username)).limit(1)
-    if (userRecords.length === 0) {
-      return { success: true, data: { xp: 2990, level: 'VIP Developer', badges: ['Developer VIP Member'] } }
+    await ensureDkpGamificationSchema(db).catch(() => null)
+    const sessionUser = extractDkpUserFromEvent(event)
+    const cookieUsername = getCookie(event, 'dkp_user') || ''
+
+    let userRow: any = null
+    if (sessionUser?.id && Number(sessionUser.id) > 0) {
+      const res = await db.execute(sql`
+        SELECT u.id, u.username, COALESCE(w.xp_balance, u.xp, 0) AS xp, COALESCE(w.pulse_balance, u.pulse_balance, 0) AS pulse_balance
+        FROM users u
+        LEFT JOIN wallet w ON w.user_id = u.id
+        WHERE u.id = ${Number(sessionUser.id)}
+        LIMIT 1;
+      `)
+      userRow = extractRows(res)[0] || null
+    } else if (cookieUsername) {
+      const res = await db.execute(sql`
+        SELECT u.id, u.username, COALESCE(w.xp_balance, u.xp, 0) AS xp, COALESCE(w.pulse_balance, u.pulse_balance, 0) AS pulse_balance
+        FROM users u
+        LEFT JOIN wallet w ON w.user_id = u.id
+        WHERE LOWER(u.username) = LOWER(${cookieUsername})
+        LIMIT 1;
+      `)
+      userRow = extractRows(res)[0] || null
     }
 
-    const userId = userRecords[0].id
-
-    // 2. Somma reale degli XP dalle transazioni nel DB
-    const result: any = await db.execute(sql`
-      SELECT COALESCE(SUM(amount), 0) as total_xp
-      FROM user_xp_transactions
-      WHERE user_id = ${userId}
-    `)
-
-    const rows = Array.isArray(result) ? result : (result?.rows || [])
-    let totalXp = rows.length > 0 ? Number(rows[0].total_xp) : 0
-
-    // Se per caso le transazioni non sono ancora popolate ma l'utente ha XP sul profilo, usiamo il massimo tra i due
-    if (totalXp < (userRecords[0].xp ?? 2990)) {
-      totalXp = userRecords[0].xp ?? 2990
+    if (!userRow?.id) {
+      return { success: true, data: { xp: 0, level: 'Kernel Initiate', badges: [] } }
     }
 
-    // 3. Calcolo livello RPG
-    let level = 'VIP Developer'
-    if (totalXp >= 5000) level = 'Pulse Architect'
-    else if (totalXp >= 2000) level = 'Core Pioneer'
+    const wallet = await ensureUserWallet(db, Number(userRow.id)).catch(() => null)
+    const totalXp = Number(wallet?.xp_balance ?? userRow.xp ?? 0)
+
+    const badgesRes = await db.execute(sql`
+      SELECT b.name
+      FROM user_badges ub
+      JOIN badges b ON b.id = ub.badge_id
+      WHERE ub.user_id = ${Number(userRow.id)}
+      ORDER BY ub.awarded_at DESC;
+    `).catch(() => [])
+    const badges = extractRows(badgesRes).map((b: any) => String(b.name)).filter(Boolean)
+
+    let level = 'COMMUNITY MEMBER'
+    if (totalXp >= 10000) level = 'S-TIER ARCHITECT'
+    else if (totalXp >= 5000) level = 'PULSE ARCHITECT'
+    else if (totalXp >= 2000) level = 'CORE PIONEER'
+    else if (totalXp >= 500) level = 'VERIFIED BUILDER'
 
     return {
       success: true,
       data: {
         xp: totalXp,
+        pulseBalance: Number(wallet?.pulse_balance ?? userRow.pulse_balance ?? 0),
         level,
-        badges: ['Developer VIP Member', 'Early Pioneer']
+        badges: badges.length > 0 ? badges : ['Developer Member']
       }
     }
   } catch (err: any) {
-    console.error('❌ Errore gamification:', err)
-    return { success: true, data: { xp: 2990, level: 'VIP Developer', badges: ['Developer VIP Member'] } }
+    console.error('? Errore gamification:', err)
+    return { success: true, data: { xp: 0, level: 'COMMUNITY MEMBER', badges: [] } }
   }
 })

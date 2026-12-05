@@ -1,50 +1,52 @@
 // server/api/admin/jobs/index.ts
-import { desc } from 'drizzle-orm'
+import { defineEventHandler, readBody, createError, setResponseHeader } from 'h3'
+import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { jobs } from '~~/server/db/schema'
+import { verifyAdminOrCronAuth } from '~~/server/utils/cronAuth'
+
+function extractRows(res: any): any[] {
+  return Array.isArray(res) ? res : (res?.rows || [])
+}
+
+function mapDbJobRow(r: any) {
+  return {
+    id: r.id,
+    title: r.title || '',
+    company: r.company || 'DKP Tech Partner',
+    location: r.location || 'Full Remote (Italia)',
+    type: r.type || 'remote',
+    applyUrl: r.apply_url || r.applyUrl || 'https://devkernelpulse.org/jobs',
+    tags: 'TypeScript, Cloud, Pure SQL',
+    salary: 'Competitiva / RAL Verificata',
+    isFeatured: false,
+    isActive: true,
+    createdAt: r.created_at || r.createdAt || new Date().toISOString()
+  }
+}
 
 export default defineEventHandler(async (event) => {
+  setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
   const method = event.method
-  const config = useRuntimeConfig(event)
+  const db = await getDb()
+  if (!db) {
+    throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })
+  }
 
-  // 1. Chiave segreta di amministrazione
-  const expectedSecret =
-    config.adminSecret ||
-    process.env.ADMIN_SECRET ||
-    process.env.NUXT_ADMIN_SECRET
+  await verifyAdminOrCronAuth(event, db)
 
-  // Estrazione token dagli header
-  const authHeader = getHeader(event, 'authorization')
-  const xAdminSecret = getHeader(event, 'x-admin-secret')
-  let token = xAdminSecret || (authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : authHeader)
-
-  const db = getDb()
-
-  // --------------------------------------------------------------------------
-  // GET /api/admin/jobs -> Recupera la lista di tutti i jobs
-  // --------------------------------------------------------------------------
   if (method === 'GET') {
-    const query = getQuery(event)
-    if (!token && query.secret) {
-      token = query.secret as string
-    }
-
-    if (!expectedSecret || !token || token !== expectedSecret) {
-      throw createError({
-        statusCode: 401,
-        statusMessage: 'Accesso negato. Chiave amministrativa non valida o mancante.'
-      })
-    }
-
     try {
-      const allJobs = await db
-        .select()
-        .from(jobs)
-        .orderBy(desc(jobs.createdAt))
-
+      const res = await db.execute(sql`
+        SELECT id, title, company, location, type, apply_url, user_id, created_at
+        FROM jobs
+        ORDER BY created_at DESC, id DESC
+        LIMIT 200;
+      `)
+      const formatted = extractRows(res).map(mapDbJobRow)
       return {
         success: true,
-        data: allJobs
+        jobs: formatted,
+        data: formatted
       }
     } catch (error: any) {
       console.error('Errore durante il recupero dei jobs:', error)
@@ -55,48 +57,40 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // --------------------------------------------------------------------------
-  // POST /api/admin/jobs -> Crea un nuovo annuncio di lavoro
-  // --------------------------------------------------------------------------
   if (method === 'POST') {
     const body = await readBody(event).catch(() => ({}))
+    const title = String(body?.title || '').trim()
+    const company = String(body?.company || 'DevKernelPulse Partner').trim()
+    const location = String(body?.location || 'Full Remote (Italia)').trim()
+    const type = String(body?.type || 'remote').trim()
+    const applyUrl = String(body?.applyUrl || body?.url || 'https://devkernelpulse.org/jobs').trim()
 
-    if (!token && body?.secret) {
-      token = body.secret
-    }
-
-    if (!expectedSecret || !token || token !== expectedSecret) {
-      throw createError({
-        statusCode: 401,
-        statusMessage: 'Accesso negato. Chiave amministrativa non valida o mancante.'
-      })
-    }
-
-    const { title, company, url, location, description } = body
-
-    if (!title || typeof title !== 'string' || !title.trim()) {
+    if (!title) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Il titolo dell\'annuncio è un campo obbligatorio.'
+        statusMessage: 'Il titolo dell\'annuncio ? un campo obbligatorio.'
       })
     }
 
     try {
-      const newJob = await db
-        .insert(jobs)
-        .values({
-          title: title.trim(),
-          company: company?.trim() || null,
-          url: url?.trim() || null,
-          location: location?.trim() || null,
-          description: description?.trim() || null
-        })
-        .returning()
+      const uRes = await db.execute(sql`
+        SELECT id FROM users
+        ORDER BY CASE WHEN LOWER(COALESCE(role, '')) = 'admin' THEN 0 ELSE 1 END, id ASC
+        LIMIT 1;
+      `)
+      const ownerId = Number(extractRows(uRes)[0]?.id || 1)
 
+      const inserted = await db.execute(sql`
+        INSERT INTO jobs (title, company, location, type, apply_url, user_id, created_at)
+        VALUES (${title}, ${company}, ${location}, ${type}, ${applyUrl}, ${ownerId}, NOW())
+        RETURNING id, title, company, location, type, apply_url, created_at;
+      `)
+      const job = mapDbJobRow(extractRows(inserted)[0] || {})
       return {
         success: true,
         message: 'Annuncio di lavoro inserito con successo.',
-        job: newJob[0]
+        job,
+        data: job
       }
     } catch (error: any) {
       console.error('Errore durante l\'inserimento del job:', error)
@@ -107,7 +101,6 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // Gestione metodi HTTP non consentiti
   throw createError({
     statusCode: 405,
     statusMessage: 'Metodo non supportato. Utilizzare GET o POST.'

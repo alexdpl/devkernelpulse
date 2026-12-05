@@ -6,6 +6,8 @@ import { getDb } from '~~/server/utils/db'
 import { xpTransactions } from '~~/server/db/schema'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import { VaultService } from '~~/server/services/vault.service'
+import { awardNodeXpAndBadges, GamificationRules } from '~~/server/utils/gamification'
+import { ensureUserWallet } from '~~/server/utils/dkpGamification'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -141,26 +143,28 @@ export default defineEventHandler(async (event) => {
       }).catch(() => null)
     }
 
-    // 3. Reward Gamification (+25 XP) per la creazione del thread
-    const rewardXp = 25
-    await db.execute(sql`
-      UPDATE users SET xp = COALESCE(xp, 0) + ${rewardXp} WHERE id = ${targetUserId};
-    `).catch(() => {})
+    // 3. Reward Gamification atomico (+50 XP su wallet.xp_balance, users.xp, xp_transactions, streak & badge)
+    const rewardXp = GamificationRules.NEW_THREAD
+    await awardNodeXpAndBadges(
+      targetUserId,
+      `Published Thread in DKP Node #${numericNodeId}: ${cleanTitle.substring(0, 45)}`,
+      rewardXp
+    ).catch((xpErr: any) => {
+      console.warn('?? [XP AWARD THREAD WARN]:', xpErr?.message || xpErr)
+    })
 
-    await db.insert(xpTransactions).values({
-      userId: targetUserId,
-      action: `Published Thread in DKP Node #${numericNodeId}: ${cleanTitle.substring(0, 30)}...`,
-      points: rewardXp
-    }).catch(() => {})
+    const updatedWallet = await ensureUserWallet(db, targetUserId).catch(() => null)
+    const newXpBalance = Number(updatedWallet?.xp_balance ?? 0)
 
     return {
       success: true,
       message: vaultProof
-        ? `Thread pubblicato e notarizzato On-Chain (Block #${vaultProof.blockNumber})! +25 XP ⚡`
-        : 'Thread pubblicato con successo! +25 XP ⚡',
+        ? `Thread pubblicato e notarizzato On-Chain (Block #${vaultProof.blockNumber})! +${rewardXp} XP ?`
+        : `Thread pubblicato con successo! +${rewardXp} XP ?`,
       data: newPost,
       vaultProof,
-      xpAwarded: rewardXp
+      xpAwarded: rewardXp,
+      newXpBalance
     }
   } catch (err: any) {
     console.error('❌ [NODE POSTS CREATE ERROR]:', err)

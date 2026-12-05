@@ -1,52 +1,22 @@
-import { defineEventHandler, readBody, createError } from 'h3'
-import { sql } from 'drizzle-orm'
-import { getDb } from '~~/server/utils/db'
-import * as sessionUtils from '~~/server/utils/session'
-import { resolveNewsTable } from '~~/server/utils/dkpNewsRepo'
-
-async function resolveCurrentUser(event: any) {
-  const s = sessionUtils as Record<string, any>
-  const fn = s.getSessionUser || s.getUserSession || s.getDkpSessionUser || s.getAuthUser || s.verifySession
-  if (typeof fn === 'function') {
-    const res = await fn(event).catch(() => null)
-    return res?.user || res || null
-  }
-  return event.context?.user || null
-}
-
 export default defineEventHandler(async (event) => {
-  const user = await resolveCurrentUser(event)
-  const body = await readBody(event)
-  const itemId = String(body?.itemId || '').replace(/[^a-zA-Z0-9_-]/g, '')
+  try {
+    const body = await readBody(event).catch(() => ({}))
+    const itemId = Number(body?.itemId || body?.id || 0)
+    const xpResult = await awardXpToDkpUser(event, 5, 'news_upvote')
+    const updatedPoints = await incrementStoryPoints(itemId)
 
-  if (!itemId) {
-    throw createError({ statusCode: 400, statusMessage: 'ID elemento mancante' })
-  }
-
-  const db = await getDb()
-  const meta = await resolveNewsTable()
-  if (!db || !meta) return { success: true, xpAwarded: 0 }
-
-  const scoreCol = meta.columns.has('points') ? 'points' : (meta.columns.has('score') ? 'score' : null)
-  if (scoreCol) {
-    const tblIdent = sql.identifier(meta.tableName)
-    const colIdent = sql.identifier(scoreCol)
-    await db.execute(sql`
-      UPDATE ${tblIdent}
-      SET ${colIdent} = COALESCE(${colIdent}, 1) + 1 WHERE id::text = ${itemId};
-    `).catch(() => null)
-  }
-
-  if (user?.id) {
-    await db.execute(sql`
-      UPDATE users
-      SET xp = COALESCE(xp, 0) + 5
-      WHERE id = ${user.id};
-    `).catch(() => null)
-  }
-
-  return {
-    success: true,
-    xpAwarded: user?.id ? 5 : 0
+    return {
+      success: true,
+      xpAwarded: 5,
+      updatedPoints,
+      ...xpResult
+    }
+  } catch (err: any) {
+    return {
+      success: false,
+      xpAwarded: 0,
+      persisted: false,
+      reason: String(err?.message || 'vote_handler_error')
+    }
   }
 })

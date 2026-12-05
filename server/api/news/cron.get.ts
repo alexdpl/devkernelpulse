@@ -4,22 +4,11 @@ import { sql } from 'drizzle-orm'
 import { ingestHnFeed } from '~~/server/utils/hnFetcher'
 import { processUnprocessedStories } from '~~/server/utils/hnAiPipeline'
 import { getDb } from '~~/server/utils/db'
+import { verifyAdminOrCronAuth } from '~~/server/utils/cronAuth'
 
 export default defineEventHandler(async (event) => {
-  const authHeader = getHeader(event, 'authorization') || ''
-  const xApiKey = getHeader(event, 'x-api-key') || ''
-  const token = authHeader.replace(/^Bearer\s+/i, '').trim() || xApiKey.trim()
-
-  const expectedSecret = String(process.env.CRON_SECRET || '').trim()
-
-  if (!expectedSecret || token !== expectedSecret) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: 'Unauthorized: Invalid CRON_SECRET'
-    })
-  }
-
   const db = await getDb()
+  await verifyAdminOrCronAuth(event, db)
   console.log('[HN Auto-Sync] Avvio ciclo automatico di sincronizzazione...')
 
   try {

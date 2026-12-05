@@ -829,6 +829,40 @@ onUnmounted(() => {
     window.removeEventListener('dkp:xp_updated', handleGlobalXpSync)
   }
 })
+
+if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
+  ;(window as any).__dkpProfilePayloadSyncBound_dash = true
+  window.addEventListener('dkp:xp-state-applied', async (ev: any) => {
+    const d = ev?.detail
+    if (!d || typeof d.xp !== 'number') return
+    try {
+      // Aggiorna eventuali ref data / profileRes / userRes che contengono { data: { user, gamification, xpHistory } }
+      for (const refCandidate of [
+        typeof data !== 'undefined' ? data : null,
+        typeof profileRes !== 'undefined' ? profileRes : null,
+        typeof userProfile !== 'undefined' ? userProfile : null,
+        typeof profile !== 'undefined' ? profile : null
+      ]) {
+        const raw = refCandidate && typeof refCandidate === 'object' && 'value' in refCandidate ? refCandidate.value : null
+        if (!raw || typeof raw !== 'object') continue
+        const target = raw.data && typeof raw.data === 'object' ? raw.data : raw
+        if (target.user && typeof target.user === 'object') {
+          target.user.xp = d.xp
+          target.user.reputationTier = d.rankTier
+        }
+        if (target.gamification && typeof target.gamification === 'object') {
+          target.gamification.xp = d.xp
+          target.gamification.level = d.level
+          target.gamification.levelProgressPct = d.levelProgressPct
+          target.gamification.xpToNextLevel = d.xpToNextLevel
+          target.gamification.rankTier = d.rankTier
+        }
+      }
+      await refreshNuxtData()
+    } catch {}
+  })
+}
+
 </script>
 
 <template>

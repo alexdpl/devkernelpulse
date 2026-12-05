@@ -9,6 +9,9 @@ export interface DkpUser {
   avatar?: string
   bio?: string
   reputation?: number
+  xp?: number
+  level?: number
+  rankTier?: string
   provider?: 'local' | 'github' | 'google' | 'linkedin' | 'gitlab' | 'discord' | 'bitbucket'
 }
 
@@ -24,7 +27,45 @@ export function getDkpAuthToken(): string {
   return tokenCookie.value || ''
 }
 
+
+let __dkpXpListenerBound = false
+
+export async function syncUserXp() {
+  if (!import.meta.client || !currentUser.value) return null
+  try {
+    const token = getDkpAuthToken()
+    const headers: Record<string, string> = {}
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+      headers['x-dkp-token'] = token
+    }
+    if (currentUser.value?.username) {
+      headers['x-dkp-user'] = JSON.stringify({
+        id: currentUser.value.id,
+        username: currentUser.value.username
+      })
+    }
+    const res: any = await $fetch('/api/user/xp-sync', { headers }).catch(() => null)
+    if (res?.success && typeof res.xp === 'number' && currentUser.value) {
+      currentUser.value = {
+        ...currentUser.value,
+        xp: res.xp,
+        reputation: res.xp,
+        level: res.level,
+        rankTier: res.rankTier
+      }
+      localStorage.setItem('dkp_session_user', JSON.stringify(currentUser.value))
+      return res
+    }
+  } catch {}
+  return null
+}
+
 export function useAuthCore() {
+  if (import.meta.client && !__dkpXpListenerBound && typeof window !== 'undefined') {
+    __dkpXpListenerBound = true
+    window.addEventListener('dkp:xp_updated', () => { syncUserXp() })
+  }
   const isAuthenticated = computed(() => !!currentUser.value)
   const authTab = useState<'login' | 'register'>('dkp_auth_tab', () => 'login')
 
@@ -67,6 +108,7 @@ export function useAuthCore() {
             parsed.avatar = 'https://github.com/alexdpl.png'
           }
           currentUser.value = parsed
+          syncUserXp()
         } catch {
           localStorage.removeItem('dkp_session_user')
         }
@@ -159,4 +201,34 @@ export function useAuthCore() {
     register,
     logout
   }
+}
+
+if (import.meta.client && !(window as any).__dkpXpListenerBound_useAuthCore_ts) {
+  ;(window as any).__dkpXpListenerBound_useAuthCore_ts = true
+  window.addEventListener('dkp:xp-updated', async (ev: any) => {
+    const nextXp = Number(ev?.detail?.xp)
+    if (Number.isNaN(nextXp)) return
+    try {
+      const gXp = useState<number>('dkp_global_xp')
+      if (gXp) gXp.value = nextXp
+      for (const k of ['dkp_user', 'user']) {
+        const st = useState<any>(k)
+        if (st?.value && typeof st.value === 'object') {
+          st.value = { ...st.value, xp: nextXp }
+        }
+      }
+      if (typeof user !== 'undefined' && user && typeof user === 'object' && 'value' in user && user.value) {
+        user.value = { ...user.value, xp: nextXp }
+      }
+      if (typeof currentUser !== 'undefined' && currentUser && typeof currentUser === 'object' && 'value' in currentUser && currentUser.value) {
+        currentUser.value = { ...currentUser.value, xp: nextXp }
+      }
+      if (typeof profile !== 'undefined' && profile && typeof profile === 'object' && 'value' in profile && profile.value) {
+        profile.value = { ...profile.value, xp: nextXp }
+      }
+      if (typeof refreshUser === 'function') await refreshUser().catch(() => null)
+      if (typeof fetchUser === 'function') await fetchUser().catch(() => null)
+      if (typeof loadProfile === 'function') await loadProfile().catch(() => null)
+    } catch {}
+  })
 }

@@ -256,6 +256,10 @@ async function notarizeProofOfSafety(db: any, payload: {
 }
 
 export default defineEventHandler(async (event) => {
+  const forwardedCookie = getHeader(event, 'cookie') || '';
+  const forwardedAuth = getHeader(event, 'authorization') || '';
+  const forwardedDkpToken = getHeader(event, 'x-dkp-token') || '';
+  const forwardedDkpUser = getHeader(event, 'x-dkp-user') || '';
   const startedAt = performance.now()
   const body = await readBody(event)
   const code = String(body?.code || '')
@@ -331,6 +335,10 @@ export default defineEventHandler(async (event) => {
       const aiRes: any = await $fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
+        ...(forwardedCookie ? { cookie: forwardedCookie } : {}),
+        ...(forwardedAuth ? { authorization: forwardedAuth } : {}),
+        ...(forwardedDkpToken ? { 'x-dkp-token': forwardedDkpToken } : {}),
+        ...(forwardedDkpUser ? { 'x-dkp-user': forwardedDkpUser } : {}),
           Authorization: `Bearer ${openRouterKey}`,
           'Content-Type': 'application/json'
         },

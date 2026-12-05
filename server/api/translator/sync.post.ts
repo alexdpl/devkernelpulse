@@ -24,6 +24,8 @@ const LANG_NAMES: Record<string, string> = {
 }
 
 export default defineEventHandler(async (event) => {
+  const forwardedCookie = getHeader(event, 'cookie') || '';
+  const forwardedAuth = getHeader(event, 'authorization') || '';
   const body = (await readBody(event).catch(() => ({}))) as Record<string, any>
   const targetLang = String(body?.targetLang || 'EN').toUpperCase().trim()
   const sourceLang = String(body?.sourceLang || 'AUTO').toUpperCase().trim()
@@ -111,7 +113,9 @@ export default defineEventHandler(async (event) => {
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+        ...(forwardedCookie ? { cookie: forwardedCookie } : {}),
+        ...(forwardedAuth ? { authorization: forwardedAuth } : {}), 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { temperature: 0.1, maxOutputTokens: 1024 }

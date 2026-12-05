@@ -1,55 +1,31 @@
 // server/api/admin/crawler/run.post.ts
-import { fetchMultiSourceFeed } from '~~/server/utils/multiSourceFetcher'
+import { defineEventHandler, readBody, createError, setResponseHeader } from 'h3'
 import { getDb } from '~~/server/utils/db'
-import { pulseStories } from '~~/server/db/schema'
+import { verifyAdminOrCronAuth } from '~~/server/utils/cronAuth'
+import { runDkpSectionCrawler } from '~~/server/utils/dkpCrawlerService'
 
 export default defineEventHandler(async (event) => {
+  setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
+  const db = await getDb()
+  if (!db) {
+    throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile' })
+  }
+
+  await verifyAdminOrCronAuth(event, db)
+
   try {
     const body = await readBody(event).catch(() => ({}))
-    const section = body?.section || 'news'
-    const limit = parseInt(body?.limit, 10) || 20 // Supporta fino a 50+ elementi a seconda della scelta
+    const section = (body?.section || 'all') as any
+    const limit = Math.min(30, Math.max(5, parseInt(body?.limit, 10) || 12))
 
-    const db = await getDb()
-    if (!db) {
-      throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile' })
-    }
-
-    // 1. Recupero feed multi-fonte mirati per la sezione scelta (news, ask, show, jobs)
-    const rawItems = await fetchMultiSourceFeed(section)
-    
-    // Tagliamo in base al moltiplicatore e al limite richiesto dall'utente (es. limit 50 prende un blocco corposo)
-    const maxToProcess = limit * 10
-    const itemsToProcess = rawItems.slice(0, maxToProcess)
-
-    let savedCount = 0
-
-    // 2. Inserimento dinamico nel database Neon DB con la sezione corretta
-    for (const item of itemsToProcess) {
-      try {
-        await db.insert(pulseStories).values({
-          title: item.title,
-          url: item.link,
-          domain: item.sourceName || 'RSS Feed',
-          type: section, // Salva correttamente 'news', 'ask', 'show' o 'jobs'
-          author: item.author || 'Community',
-          points: 1,
-          commentsCount: 0,
-          xpAwarded: 10
-        }).onConflictDoNothing() // Salta duplicati senza bloccare
-
-        savedCount++
-      } catch (dbErr) {
-        // Ignora singoli errori di scrittura duplicati
-      }
-    }
+    const result = await runDkpSectionCrawler(section, limit)
 
     return {
-      success: true,
-      message: `Crawler eseguito con successo su "${section.toUpperCase()}". Caricati ${savedCount} elementi freschi nel DB!`,
-      addedCount: savedCount,
-      section: section
+      ...result,
+      message: `Crawler eseguito su "${String(section).toUpperCase()}": ${result.inserted} news/feed in ${result.tableUsed}, ${result.jobsSynced} offerte tech salvate in jobs!`
     }
   } catch (err: any) {
+    if (err.statusCode) throw err
     console.error('[CRAWLER API ERROR]:', err?.message)
     throw createError({
       statusCode: 500,
