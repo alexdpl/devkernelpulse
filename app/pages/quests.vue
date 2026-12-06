@@ -1,6 +1,7 @@
 <!-- app/pages/quests.vue -->
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'DKP Quests & Secret Challenges — Guadagna XP & Badge',
@@ -191,5 +192,12 @@ onMounted(loadQuests)
         </article>
       </section>
     </div>
+	<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+      placement="feedInline"
+      layout="horizontal"
+      :limit="3"
+      :show-advertise-link="true"
+    />
   </DkpLayout>
 </template>

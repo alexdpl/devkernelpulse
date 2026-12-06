@@ -1,6 +1,7 @@
 <!-- app/pages/docs/gamification.vue -->
 <script setup lang="ts">
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
+import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'Docs: DKP Gamification System XP, Badges & Quests — v2.6-PURE-SQL',
@@ -139,8 +140,18 @@ const faqs = [
           </div>
         </div>
       </section>
-
-      <DkpAdStrip />
     </div>
+	<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+	<DkpAdsWidget
+      placement="feedInline"
+      layout="horizontal"
+      :limit="3"
+      :show-advertise-link="true"
+    />
+   <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
+      <DkpAdStrip
+        layout="horizontal"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+      />
   </DkpLayout>
 </template>

@@ -934,11 +934,11 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
       </div>
     </div>
   </div>
-  <!-- SOLO WIDGET SPAZIO -->
-      <DkpAdsWidget
-        placement="feedInline"
-        layout="horizontal"
-        :limit="3"
-        :show-advertise-link="true"
-      />
+  <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>  
 </template>

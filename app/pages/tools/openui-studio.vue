@@ -599,10 +599,13 @@ async function notarizeToVault() {
       </div>
     </div>
   </div>
-
-  <div class="max-w-[1600px] mx-auto px-4 mt-2 mb-8">
-    <DkpAdsWidget placement="global" />
-  </div>
+<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>
 </template>
 
 <style scoped>

@@ -275,8 +275,18 @@ async function executeCheckout() {
           </button>
         </article>
       </section>
-
-      <DkpAdsWidget placement="global" layout="horizontal" :limit="3" :showAdvertiseLink="true" />
+      <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>
+<!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
+      <DkpAdStrip
+        layout="horizontal"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+      />
     </div>
 
     <Teleport to="body">

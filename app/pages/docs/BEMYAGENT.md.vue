@@ -1,4 +1,7 @@
+<!-- app/pages/docs/bemyagent.md.vue -->
 <script setup lang="ts">
+import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
+
 useDkpSeo({
   title: 'BEMYAGENT.md — Protocollo Sentinelle & TTEV | DevKernelPulse',
   description: 'Specifiche del manifesto BEMYAGENT.md per agenti autonomi, Sentinelle Pure SQL, Pulsebot e telemetria TTEV su DevKernelPulse v2.6.',
@@ -57,5 +60,12 @@ useDkpSeo({
         </div>
       </div>
     </div>
+	<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>
   </DkpLayout>
 </template>

@@ -526,9 +526,14 @@ watch(slugParam, () => {
         <DkpRelatedBlogWidget />
         <DkpRelatedNodesWidget />
       </div>
-      <DkpAdsWidget placement="feedInline" layout="horizontal" :limit="3" />
     </article>
-
+<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>
     <!-- 3. IDENTICO ALLA HOME: Circuito Approfondimenti dal Vault -->
     <DkpAdStrip
       layout="horizontal"

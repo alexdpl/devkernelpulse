@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
+import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 useDkpSeo({
   title: 'SDK Ufficiale @devkernelpulse/sdk v2.6-PURE-SQL  Integrazione TS/JS & CLI',
@@ -357,8 +358,18 @@ function copySnippet(key: string, text: string) {
           </NuxtLink>
         </div>
       </div>
-       <DkpAdsWidget placement="docs" />
-      
     </div>
   </div>
+  <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>
+    <!-- 3. IDENTICO ALLA HOME: Circuito Approfondimenti dal Vault -->
+    <DkpAdStrip
+      layout="horizontal"
+      category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+    />
 </template>

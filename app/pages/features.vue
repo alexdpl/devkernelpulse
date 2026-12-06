@@ -514,12 +514,13 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
           Docs Ecosistema &amp; BEMYAGENT.md &rarr;
         </NuxtLink>
       </nav>
+    </div>
+	<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
 <DkpAdsWidget
       placement="feedInline"
       layout="horizontal"
       :limit="3"
       :show-advertise-link="true"
     />
-    </div>
   </DkpLayout>
 </template>

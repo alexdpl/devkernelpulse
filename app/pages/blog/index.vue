@@ -671,9 +671,7 @@ async function submitNewArticle() {
       <!-- 4. IDENTICO ALLA HOME: Circuito Approfondimenti dal Vault -->
       <DkpAdStrip
         layout="horizontal"
-        category-tag="DKP ADS NETWORK &bull; APPROFONDIMENTI DAL VAULT"
-        topic="pure sql ai security architecture"
-        :tags="['sql', 'ai', 'security', 'architecture']"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
       />
     </DkpLayout>
   </div>

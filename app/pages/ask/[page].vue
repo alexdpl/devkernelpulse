@@ -276,9 +276,11 @@ useHead({
             </div>
         <DkpNodesHomeWidget />
       </div>
-
-      <!-- BANNER DKP ADS STRIP -->
-      <DkpAdStrip categoryTag="DKP DEV LIBRARY • LIBRI CONSIGLIATI" />
+     <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
+      <DkpAdStrip
+        layout="horizontal"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+      />
     </div>
   </div>
 </template>

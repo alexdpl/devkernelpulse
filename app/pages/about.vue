@@ -1,3 +1,4 @@
+<!-- app/pages/about.vue -->
 <script setup lang="ts">
 useDkpSeo({
   title: 'Chi Siamo ? DevKernelPulse Ecosistema SaaS & Kernel v2.6 Pure SQL',
@@ -86,10 +87,10 @@ onMounted(() => {
             DKP Talks Hub
           </NuxtLink>
           <NuxtLink to="/docs/api" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-cyan-400 text-cyan-300 font-extrabold text-xs rounded-xl transition-all no-underline">
-            Nexus API Explorer?
+            Nexus API Explorer
           </NuxtLink>
           <NuxtLink to="/nodes/n/blockchain-vault" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-amber-400 text-amber-300 font-extrabold text-xs rounded-xl transition-all no-underline">
-            Blockchain Vault Ledger?
+            Blockchain Vault Ledger
           </NuxtLink>
         </nav>
 

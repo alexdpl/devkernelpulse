@@ -230,7 +230,7 @@ watch(slug, () => {
           @update:current-page="onPageChange"
         />
       </template>
-
+<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
       <DkpAdsWidget
         placement="feedInline"
         layout="horizontal"
@@ -240,7 +240,11 @@ watch(slug, () => {
       <DkpRelatedNodesWidget :current-slug="slug" />
       <DkpRelatedBlogWidget />
       <DkpHomeWidget />
-      <DkpAdStrip />
+      <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
+      <DkpAdStrip
+        layout="horizontal"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+      />
     </div>
 	 <DKPnodesRichEditor
       :is-open="isEditorOpen"

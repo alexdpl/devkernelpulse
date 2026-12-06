@@ -778,11 +778,13 @@ onUnmounted(() => {
           </div>
         </div>
       </div>
-
-      <!-- ADS WIDGET INTEGRATO NEL CONTENITORE DARK -->
-      <div class="pt-2">
-        <DkpAdsWidget placement="global" />
-      </div>
+<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>
     </div>
   </div>
 </template>

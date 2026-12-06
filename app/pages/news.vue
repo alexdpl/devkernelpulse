@@ -5,6 +5,7 @@ import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
+import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 const route = useRoute()
 
@@ -519,14 +520,19 @@ async function copyShareLink(item: any) {
         <DkpRelatedBlogWidget />
         <DkpRelatedNodesWidget />
       </div>
-
-      <!-- 3. IDENTICO ALLA HOME: Circuito Approfondimenti dal Vault -->
+<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>
+<!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
       <DkpAdStrip
         layout="horizontal"
-        category-tag="DKP ADS NETWORK &bull; APPROFONDIMENTI DAL VAULT"
-        topic="pure sql ai security architecture"
-        :tags="['sql', 'ai', 'security', 'architecture']"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
       />
+
     </DkpLayout>
   </div>
 </template>

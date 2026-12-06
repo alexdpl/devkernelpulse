@@ -424,12 +424,17 @@ console.log('Protocollo:', bemy.protocol, 'Milestones:', bemy.workMilestones)</c
       </div>
     </div>
   </div>
+  <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
   <DkpAdsWidget
       placement="feedInline"
       layout="horizontal"
       :limit="3"
       :show-advertise-link="true"
     />
-    <DkpAdStrip />
+    <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
+      <DkpAdStrip
+        layout="horizontal"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+      />
   </DkpLayout>
 </template>

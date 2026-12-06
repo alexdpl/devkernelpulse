@@ -158,6 +158,7 @@ watch(slug, () => refresh())
           @toggle-lock="handleToggleLock"
         />
       </div>
+	  <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
        <DkpAdsWidget
              placement="feedInline"
               layout="horizontal"
@@ -167,7 +168,11 @@ watch(slug, () => refresh())
       <DkpRelatedNodesWidget :current-slug="slug" />
 	   <DkpRelatedBlogWidget />
 	   <DkpHomeWidget />
-      <DkpAdStrip />
+      <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
+      <DkpAdStrip
+        layout="horizontal"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+      />
     </div>
   </DkpLayout>
 </template>

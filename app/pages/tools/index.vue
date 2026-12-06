@@ -314,17 +314,15 @@ onMounted(() => {
           </NuxtLink>
         </div>
       </section>
-      <!-- SOLO WIDGET SPAZIO -->
-      <DkpAdsWidget
-        placement="feedInline"
-        layout="horizontal"
-        :limit="3"
-        :show-advertise-link="true"
-      />
-
+     <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>
       <!-- 1. Ultime News dal Crawler AI -->
       <DkpHomeWidget />
-
       <!-- 2. Ultimi Articoli Blog & Ultime Discussioni Nodi affiancati -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <DkpRelatedBlogWidget />

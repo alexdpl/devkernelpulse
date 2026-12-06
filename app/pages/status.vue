@@ -2,7 +2,6 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
-import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 useHead({
   title: 'API Status & Latency DevKernelPulse v2.6-PURE-SQL',
@@ -166,6 +165,7 @@ useDkpSeo({
       </section>
     </div>
   </div>
+  <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
   <DkpAdsWidget
       placement="feedInline"
       layout="horizontal"

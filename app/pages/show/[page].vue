@@ -273,12 +273,22 @@ function populateFallbackArticles() {
             </span>
           </NuxtLink>
         </div>
-
+       <DkpRelatedNodesWidget :current-slug="slug" />
+	   <DkpRelatedBlogWidget />
         <DkpNodesHomeWidget />
       </div>
-
-      <!-- BANNER DKP ADS STRIP -->
-      <DkpAdStrip categoryTag="DKP DEV LIBRARY • LIBRI CONSIGLIATI" />
     </div>
   </div>
+  <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+       <DkpAdsWidget
+             placement="feedInline"
+              layout="horizontal"
+              :limit="3"
+              :show-advertise-link="true"
+           />
+		   <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
+      <DkpAdStrip
+        layout="horizontal"
+        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+      />
 </template>

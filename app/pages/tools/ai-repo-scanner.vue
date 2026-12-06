@@ -290,10 +290,13 @@ function loadPreset(url: string) {
       </div>
     </Transition>
   </div>
-
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 mt-2 mb-8">
-    <DkpAdsWidget placement="global" />
-  </div>
+<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+<DkpAdsWidget
+  placement="feedInline"
+  layout="horizontal"
+  :limit="3"
+  :show-advertise-link="true"
+/>
 </template>
 
 <style scoped>

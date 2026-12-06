@@ -108,10 +108,10 @@ useDkpSeo({
               </button>
             </div>
             <pre class="p-4 m-0 overflow-x-auto"><code class="font-mono text-sky-400 text-xs sm:text-sm leading-relaxed"># Usa NPM (Consigliato)
-npm install -g @devkernelpulse/cli@latest
+             npm install -g @devkernelpulse/cli@latest
 
-# Oppure con PNPM
-pnpm add -g @devkernelpulse/cli@latest</code></pre>
+             # Oppure con PNPM
+             pnpm add -g @devkernelpulse/cli@latest</code></pre>
           </div>
 
           <p class="text-xs sm:text-sm text-slate-400 italic m-0">
@@ -296,6 +296,7 @@ pnpm add -g @devkernelpulse/cli@latest</code></pre>
 	  
     </div>
   </div>
+  <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
   <DkpAdsWidget
       placement="feedInline"
       layout="horizontal"
