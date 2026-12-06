@@ -143,17 +143,8 @@ async function hydrateUserDkpApiKey(forceRefresh = false) {
   if (!import.meta.client || hydratingExplorerKey.value) return
   hydratingExplorerKey.value = true
   try {
-    const storageKey = 'dkp_explorer_live_key'
-    if (!forceRefresh) {
-      const cached = sessionStorage.getItem(storageKey)
-      if (cached && cached.startsWith('dkp_live_')) {
-        injectDkpKeyIntoExplorerState(cached)
-        return
-      }
-    }
     const res: any = await $fetch('/api/user/explorer-key', { headers: getDkpClientAuthHeaders() }).catch(() => null)
     if (res?.authenticated && res?.apiKey) {
-      sessionStorage.setItem(storageKey, res.apiKey)
       injectDkpKeyIntoExplorerState(res.apiKey)
     }
   } finally {

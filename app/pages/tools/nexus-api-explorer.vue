@@ -380,18 +380,9 @@ async function hydrateUserDkpApiKey(forceRefresh = false) {
   if (!import.meta.client || hydratingExplorerKey.value) return
   hydratingExplorerKey.value = true
   try {
-    const storageKey = 'dkp_explorer_live_key'
-    if (!forceRefresh) {
-      const cached = sessionStorage.getItem(storageKey)
-      if (cached && cached.startsWith('dkp_live_')) {
-        injectDkpKeyIntoExplorerState(cached)
-        return
-      }
-    }
     const res: any = await $fetch('/api/user/explorer-key', {
       headers: { ...getDkpClientAuthHeaders(), ...(typeof builtHeaders !== 'undefined' ? builtHeaders : {}) }, headers: getDkpClientAuthHeaders() }).catch(() => null)
     if (res?.authenticated && res?.apiKey) {
-      sessionStorage.setItem(storageKey, res.apiKey)
       injectDkpKeyIntoExplorerState(res.apiKey)
     }
   } finally {
@@ -444,9 +435,14 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
         const k = localStorage.key(i)
         if (!k) continue
         const raw = localStorage.getItem(k)
-        if (raw && raw.includes('https://devkernelpulse.org')) {
-          localStorage.setItem(k, raw.replace(/https:\/\/devkernelpulse\.org/g, window.location.origin))
-        }
+       if (!raw) continue
+	   try {
+        	          const parsed = new URL(raw)
+          if (parsed.protocol === 'https:' && parsed.hostname === 'devkernelpulse.org') {
+            const rewritten = `${window.location.origin}${parsed.pathname}${parsed.search}${parsed.hash}`
+            localStorage.setItem(k, rewritten)
+          }
+        } catch {}
       }
     }
   } catch {}
