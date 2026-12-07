@@ -53,7 +53,7 @@ jobs:
 
       - name: Audit Pure-SQL (Zero Endpoint /api/v2.5/)
         run: |
-          if grep -rnE "['\"`]/api/v2\.5/" app/ server/ 2>/dev/null; then
+          if grep -rnE '(/api/v2\.5/)' app/ server/ 2>/dev/null; then
             echo "Trovate chiamate API legacy /api/v2.5/ nel codice!"
             exit 1
           fi

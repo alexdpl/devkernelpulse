@@ -1,31 +1,16 @@
-title = "DevKernelPulse Gitleaks Configuration (v2.6-PURE-SQL)"
+title = "DevKernelPulse Gitleaks Security Policy"
 
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Allowlist lockfiles, example env templates, SQL fixtures, build artifacts and SHA-256 hashes"
+[[allowlists]]
+description = "Allowlist regex patterns inside Sentinel SAST detector and documented dummy key prefixes"
 paths = [
-  '''pnpm-lock\.yaml''',
-  '''\.env\.example''',
-  '''dkp_backup\.sql''',
-  '''\.nuxt/.*''',
-  '''\.output/.*''',
-  '''dist/.*''',
-  '''sdk/dist/.*''',
-  '''tests/.*''',
-  '''playwright-report/.*''',
-  '''test-results/.*''',
-  '''\.bemyagent/.*''',
-  '''server/assets/bemyagent/.*''',
-  '''docs/.*\.md''',
-  '''sdk/README\.md''',
-  '''README\.md'''
+  '''server/utils/rufloSentinelOrchestrator\.ts$''',
+  '''app/pages/docs/.*\.vue$'''
 ]
 regexes = [
-  '''[a-f0-9]{64}''',
-  '''process\.env\.[A-Z0-9_]+''',
-  '''dkp_live_(?:example|your_api_key|test|placeholder)[a-zA-Z0-9_]*''',
-  '''sk_(?:test|live)_(?:example|placeholder|xxx)[a-zA-Z0-9_]*''',
-  '''whsec_(?:example|placeholder|xxx)[a-zA-Z0-9_]*'''
+  '''dkp_live_\.\.\.''',
+  '''dkp_live_test_[a-zA-Z0-9_]+''',
+  '''\(sk_live_\|ghp_'''
 ]
