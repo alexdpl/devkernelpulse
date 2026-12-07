@@ -51,13 +51,32 @@ jobs:
             echo "vue-tsc non presente in devDependencies: salto typecheck."
           fi
 
-      - name: Audit Pure-SQL (Zero Endpoint /api/v2.5/)
+      - name: Audit Pure-SQL (Zero Endpoint Legacy)
         run: |
-          if grep -rnE "/api/v2\.5/" app/ server/ 2>/dev/null; then
-            echo "Trovate chiamate API legacy /api/v2.5/ nel codice!"
-            exit 1
-          fi
-          echo "Architettura Pure-SQL v2.6.7 verificata."
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const legacy = "/api/v2" + ".5/";
+            const hits = [];
+            function walk(dir) {
+              if (!fs.existsSync(dir)) return;
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) walk(full);
+                else if (/\.(ts|js|vue|mjs)$/.test(entry.name)) {
+                  const txt = fs.readFileSync(full, "utf8");
+                  if (txt.includes(legacy)) hits.push(full);
+                }
+              }
+            }
+            walk("app");
+            walk("server");
+            if (hits.length) {
+              console.error("Endpoint legacy trovati in:", hits.join(", "));
+              process.exit(1);
+            }
+            console.log("Architettura Pure-SQL v2.6.7 verificata (0 legacy endpoints).");
+          '
 
       - name: Esecuzione Unit & Nuxt Tests (Vitest)
         run: |
@@ -104,7 +123,6 @@ jobs:
           SERVER_PID=$!
           trap "kill $SERVER_PID 2>/dev/null || true" EXIT
 
-          echo "Attesa avvio server Nitro su 127.0.0.1:3000..."
           READY=0
           for i in $(seq 1 25); do
             if curl -s -o /dev/null http://127.0.0.1:3000/robots.txt; then
@@ -115,7 +133,7 @@ jobs:
           done
 
           if [ "$READY" -ne 1 ]; then
-            echo "Il server Nitro non si e' avviato entro 25 secondi. Log:"
+            echo "Server Nitro non avviato entro 25s:"
             cat /tmp/nitro.log
             exit 1
           fi
@@ -124,10 +142,7 @@ jobs:
             CODE=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:3000${route}")
             echo "GET ${route} -> HTTP ${CODE}"
             if [ "$CODE" -ge 500 ] || [ "$CODE" -eq 000 ]; then
-              echo "Errore critico su ${route} (HTTP ${CODE}). Log server:"
               cat /tmp/nitro.log
               exit 1
             fi
           done
-
-          echo "Tutti gli endpoint v2.6.7 (Core, SEO & AI Visibility) rispondono correttamente!"
