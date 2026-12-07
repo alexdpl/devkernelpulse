@@ -12,6 +12,9 @@ concurrency:
   group: dkp-codeql-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   analyze:
     name: CodeQL Security Analysis (${{ matrix.language }})

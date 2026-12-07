@@ -5,8 +5,8 @@ import { roadmapMilestones, type RoadmapMilestone } from '~/data/roadmap'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Roadmap & Changelog v2.6-PURE-SQL - DevKernelPulse',
-  description: 'Roadmap ufficiale e Changelog v2.6-PURE-SQL: Albero Gerarchico Nodi, DKP Ai Nexus Safe-Diff Engine, DKP Mail Nexus (Resend + Brevo), SDK v1.2.0 e Blockchain Vault.',
+  title: 'Roadmap & Changelog v2.6.7-PURE-SQL - DevKernelPulse',
+  description: 'Roadmap ufficiale e Changelog v2.6.7-PURE-SQL: Albero Gerarchico Nodi, DKP Ai Nexus Safe-Diff Engine, DKP Mail Nexus (Resend + Brevo), SDK v1.2.0 & Ruflo 2.7 Next e Blockchain Vault.',
   type: 'website',
   canonicalPath: '/roadmap'
 })
@@ -48,7 +48,7 @@ const changelogV26 = [
     ]
   },
   {
-    area: 'Blockchain Vault Ledger Unificato & SDK v1.2.0',
+    area: 'Blockchain Vault Ledger Unificato & SDK v1.2.0 & Ruflo 2.7 Next',
     badge: 'MAINNET-v2.6',
     items: [
       'Endpoint /api/vault/ledger unificato su Editorial Blog, Forum Thread e Developer Tools con Block Number, Previous Hash, Merkle Root e verificatore live su n/blockchain-vault.',
@@ -84,7 +84,7 @@ const changelogV26 = [
 
 <template>
   <DkpLayout
-    title="Roadmap & Changelog v2.6-PURE-SQL"
+    title="Roadmap & Changelog v2.6.7-PURE-SQL"
     subtitle="Milestone completate, Changelog v2.6 e sviluppo futuro dell'ecosistema DKP"
     :show-sidebar-ads="true"
   >
@@ -94,7 +94,7 @@ const changelogV26 = [
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded">
-              LIVE IN PRODUZIONE &bull; v2.6-PURE-SQL
+              LIVE IN PRODUZIONE &bull; v2.6.7-PURE-SQL
             </span>
             <span class="text-xs font-mono text-purple-300 bg-purple-500/10 border border-purple-500/30 px-2.5 py-1 rounded">
               BEMYAGENT.md + PULSEBOT ACTIVE
@@ -109,7 +109,7 @@ const changelogV26 = [
           Unificazione Ecosistema, Albero Nodi Gerarchico &amp; DKP Ai Nexus© Safe-Diff
         </h2>
         <p class="text-dkp-muted text-sm leading-relaxed m-0">
-          Con <strong>DKP Kernel v2.6 Pure SQL</strong> l'intera piattaforma opera su un design system unificato (<strong>DKP Sentinel Style</strong>), query SQL parametrizzate su Neon PostgreSQL, albero gerarchico Nodi/Sub-Nodi sincronizzato, cinque Sentinelle autonome e infrastruttura mail asincrona dual-provider.
+          Con <strong>DKP Kernel v2.6.7 Pure SQL</strong> l'intera piattaforma opera su un design system unificato (<strong>DKP Sentinel Style</strong>), query SQL parametrizzate su Neon PostgreSQL, albero gerarchico Nodi/Sub-Nodi sincronizzato, cinque Sentinelle autonome e infrastruttura mail asincrona dual-provider.
         </p>
 
         <div class="w-full h-2.5 bg-dkp-bg border border-dkp-border rounded-full overflow-hidden">
@@ -124,7 +124,7 @@ const changelogV26 = [
       <div class="bg-dkp-card border border-emerald-500/30 rounded-xl p-6 card-glow space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-2 border-b border-dkp-border pb-3">
           <h3 class="text-lg font-extrabold text-dkp-text m-0 font-mono">
-            Changelog Ufficiale &bull; DKP Kernel v2.6-PURE-SQL
+            Changelog Ufficiale &bull; DKP Kernel v2.6.7-PURE-SQL
           </h3>
           <span class="text-[11px] font-mono text-emerald-400">VERIFIED &amp; DEPLOYED</span>
         </div>
@@ -144,6 +144,34 @@ const changelogV26 = [
             <ul class="text-xs text-dkp-muted space-y-1.5 pl-4 list-disc m-0 leading-relaxed">
               <li v-for="(item, idx) in block.items" :key="idx">{{ item }}</li>
             </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISIONE STRATEGICA: KERNEL 2.7 NEXT & VISION 3.0 -->
+      <div class="bg-[#090d16] border border-violet-500/35 rounded-xl p-6 card-glow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <h3 class="text-lg font-extrabold text-white m-0 font-mono">
+            Traiettoria Strategica &bull; Kernel 2.7 Next (Ruflo) &amp; Vision 3.0
+          </h3>
+          <span class="text-[11px] font-mono font-extrabold px-2.5 py-1 rounded bg-violet-500/15 text-violet-300 border border-violet-500/40">
+            Q1–Q2 2027 ROADMAP
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-[#020420] border border-cyan-500/30 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-mono font-extrabold text-cyan-300">Q1 2027 &bull; DKP KERNEL 2.7 NEXT (RUFLO INTEGRATION)</div>
+            <p class="text-xs text-slate-300 leading-relaxed m-0">
+              Versione focalizzata sull'<strong>Orchestrazione AI Nativa</strong>: integrazione del motore TypeScript <strong>Ruflo</strong> come cervello del <strong>Sentinel Network©</strong> per coordinare in parallelo <code>DocKeeper</code>, <code>ArchGuard</code> e <code>SecuritySentinel</code> tramite <code>@devkernelpulse/sdk</code> e chiavi <code>dkp_live_...</code>.
+            </p>
+          </div>
+
+          <div class="bg-[#020420] border border-emerald-500/30 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-mono font-extrabold text-emerald-400">Q2 2027 &bull; DKP VISION 3.0 (AUTONOMOUS ECOSYSTEM)</div>
+            <p class="text-xs text-slate-300 leading-relaxed m-0">
+              Piattaforma <strong>autonoma, auto-manutenente e auto-protetta</strong>: auto-aggiornamento continuo dei contenuti tecnici, difesa attiva zero-trust e verifica crittografica end-to-end sotto governance <code>BEMYAGENT.md</code>.
+            </p>
           </div>
         </div>
       </div>

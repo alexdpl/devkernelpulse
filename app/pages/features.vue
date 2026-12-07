@@ -4,9 +4,9 @@ import { ref, computed } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Servizi SaaS & Developer Tools — DevKernelPulse v2.6-PURE-SQL',
+  title: 'Servizi SaaS, Nexus API Explorer & Developer Tools — DevKernelPulse v2.6.7-PURE-SQL',
   description:
-    'Esplora tutti i servizi SaaS e gli strumenti gratuiti di DevKernelPulse v2.6: OpenUI Studio AI, Sentinel Scan SAST & Vault Audit, DKP Shop, Bounty Board XP, Proof of Code, AI Repo Scanner e SDK.',
+    'Esplora la suite completa di DevKernelPulse v2.6.7 Pure SQL: DKP Nexus API Explorer, Sentinel Network & BEMYAGENT.md, Blockchain Vault Ledger, OpenUI Studio AI, SDK v1.2.0 e Tools Gratuiti.',
   type: 'website',
   canonicalPath: '/features'
 })
@@ -29,11 +29,41 @@ interface ServiceItem {
 const activeFilter = ref<'all' | 'saas' | 'free'>('all')
 
 const servicesList: ServiceItem[] = [
-  // === 1. SERVIZI SAAS, SHOP, BOUNTIES & ECONOMIA DEVELOPER ===
+  // === 1. SERVIZI SAAS, NEXUS EXPLORER, SENTINEL & ECONOMIA DEVELOPER ===
+  {
+    id: 'nexus-api-explorer',
+    category: 'saas',
+    icon: '&#128268;',
+    badge: 'LIVE AUTH PASSTHROUGH',
+    tierLabel: 'SAAS',
+    title: 'DKP Nexus API Explorer©',
+    description:
+      'Sandbox REST interattivo nel browser con Session Passthrough autenticato, auto-idratazione delle chiavi dkp_live_..., ispezione latenza in millisecondi, variabili ambiente e generazione snippet cURL/TypeScript.',
+    primaryTo: '/tools/nexus-api-explorer',
+    primaryLabel: 'Apri Nexus API Explorer',
+    secondaryTo: '/docs/api',
+    secondaryLabel: 'Docs API v2.6.7',
+    tone: 'cyan'
+  },
+  {
+    id: 'sentinel-network',
+    category: 'saas',
+    icon: '&#128737;&#65039;',
+    badge: 'BEMYAGENT.md & SAST',
+    tierLabel: 'SAAS',
+    title: 'Sentinel Network© & SAST Vault Audit',
+    description:
+      'Rete multi-agente governata da contratto etico BEMYAGENT.md (DocKeeper, ArchGuard & SecuritySentinel) con audit statico CWE, rilevamento SQLi/XSS e certificati Proof of Safety SHA-256.',
+    primaryTo: '/tools/sentinel-scan',
+    primaryLabel: 'Avvia Sentinel Scan',
+    secondaryTo: '/docs/BEMYAGENT.md',
+    secondaryLabel: 'BEMYAGENT.md',
+    tone: 'violet'
+  },
   {
     id: 'openui-studio',
     category: 'saas',
-    icon: '🎨',
+    icon: '&#127912;',
     badge: 'OPENUI STUDIO AI',
     tierLabel: 'SAAS',
     title: 'OpenUI Studio AI',
@@ -46,44 +76,29 @@ const servicesList: ServiceItem[] = [
     tone: 'violet'
   },
   {
-    id: 'sentinel-scan',
-    category: 'saas',
-    icon: '🛡️',
-    badge: 'SAST & VAULT AUDIT',
-    tierLabel: 'SAAS',
-    title: 'Sentinel Scan (SAST & Vault Audit)',
-    description:
-      'Audit statico di sicurezza CWE, rilevamento vulnerabilità SQL/XSS e segreti esposti con rilascio di certificati Proof of Safety SHA-256 notarizzati su Neon PostgreSQL.',
-    primaryTo: '/tools/sentinel-scan',
-    primaryLabel: 'Avvia Sentinel Scan',
-    secondaryTo: '/nodes/n/blockchain-vault',
-    secondaryLabel: 'Vault Ledger',
-    tone: 'violet'
-  },
-  {
     id: 'dkp-shop',
     category: 'saas',
-    icon: '💳',
-    badge: 'API KEYS & PIANI',
+    icon: '&#128179;',
+    badge: 'API KEYS dkp_live_...',
     tierLabel: 'SHOP',
     title: 'DKP Shop & SaaS Plans',
     description:
       'Attiva piani Free, Pro ed Enterprise, genera chiavi API dkp_live_... con metering atomico Pure SQL (usage_count) e sblocca quote dedicate per tutti i servizi Gateway.',
     primaryTo: '/shop',
     primaryLabel: 'Vai allo Shop SaaS',
-    secondaryTo: '/user/dashboard?tab=api',
-    secondaryLabel: 'API Console',
+    secondaryTo: '/settings',
+    secondaryLabel: 'Gestisci API Keys',
     tone: 'amber'
   },
   {
     id: 'bounty-xp',
     category: 'saas',
-    icon: '🎯',
-    badge: 'BOUNTIES & $PULSE',
+    icon: '&#127919;',
+    badge: 'UNIFIED XP LEDGER',
     tierLabel: 'PRO',
-    title: 'Bounty Board & Sistema XP',
+    title: 'Bounty Board & Unified XP Ledger',
     description:
-      'Partecipa a sfide tecniche reali, risolvi issue e audit per guadagnare ricompense in $PULSE, accumula XP verificabili (+150 blog, +100 vault, +50 thread) e scala i tier VIP.',
+      'Partecipa a sfide tecniche reali per guadagnare $PULSE e XP riconciliati in tempo reale su NeonDB (+150 blog, +100 vault, +50 thread) scalando i tier da Community Member a S-Tier Architect.',
     primaryTo: '/bounties',
     primaryLabel: 'Apri Bounty Board',
     secondaryTo: '/user/dashboard',
@@ -91,61 +106,46 @@ const servicesList: ServiceItem[] = [
     tone: 'amber'
   },
   {
-    id: 'dkp-ads',
-    category: 'saas',
-    icon: '📢',
-    badge: 'ADS NETWORK',
-    tierLabel: 'PRO',
-    title: 'DKP Ads Network',
-    description:
-      'Promuovi librerie open-source, dev tools e micro-SaaS direttamente a sviluppatori e maker su Tech Feed, Node Talks Hub e Blog Editorial con telemetria trasparente.',
-    primaryTo: '/user/ads',
-    primaryLabel: 'Gestione Campagne Ads',
-    secondaryTo: '/shop',
-    secondaryLabel: 'Pacchetti Ads',
-    tone: 'amber'
-  },
-  {
     id: 'dkp-sdk',
     category: 'saas',
-    icon: '⚙️',
-    badge: 'SDK v1.1.0 & REST',
+    icon: '&#9881;&#65039;',
+    badge: 'SDK v1.2.0 & REST',
     tierLabel: 'SAAS',
-    title: '@devkernelpulse/sdk & API Gateway v2.6',
+    title: '@devkernelpulse/sdk & API Gateway v2.6.7',
     description:
-      'Integra dkp.sentinel, dkp.openui, dkp.vault, dkp.ai e dkp.blog nelle tue app TypeScript, Python o Go con autenticazione Bearer SHA-256 a latenza sub-10ms.',
+      'Integra dkp.sentinel, dkp.openui, dkp.vault, dkp.ai e dkp.blog nelle tue app TypeScript, Python o Go con autenticazione Bearer SHA-256 e latenza sub-10ms.',
     primaryTo: '/docs/sdk',
-    primaryLabel: 'Guida SDK v1.1.0',
+    primaryLabel: 'Guida SDK v1.2.0',
     secondaryTo: '/docs/api',
-    secondaryLabel: 'Docs API v2.6',
-    tone: 'cyan'
+    secondaryLabel: 'Docs API v2.6.7',
+    tone: 'emerald'
   },
 
   // === 2. DEVELOPER TOOLS GRATUITI & ECOSISTEMA COMMUNITY ===
   {
     id: 'proof-of-code',
     category: 'free',
-    icon: '🔐',
+    icon: '&#128272;',
     badge: 'VAULT MAINNET • +100 XP',
     tierLabel: 'FREE',
-    title: 'Proof of Code (Blockchain Vault)',
+    title: 'Blockchain Vault Ledger© (Proof of Code)',
     description:
-      'Calcola l’hash crittografico SHA-256 concatenato su Neon PostgreSQL per certificare la paternità temporale di codice, smart contract e specifiche tecniche.',
+      'Notarizza codice, articoli e artefatti con catena crittografica SHA-256 concatenata su Neon PostgreSQL, Block Number, Merkle Root e verificatore pubblico istantaneo.',
     primaryTo: '/tools/proof-of-code',
     primaryLabel: 'Notarizza Codice',
     secondaryTo: '/nodes/n/blockchain-vault',
-    secondaryLabel: 'Verifica Hash',
+    secondaryLabel: 'Esplora Vault Ledger',
     tone: 'emerald'
   },
   {
     id: 'ai-repo-scanner',
     category: 'free',
-    icon: '🤖',
+    icon: '&#129302;',
     badge: 'GITHUB AI AUDIT',
     tierLabel: 'FREE',
     title: 'AI Repo Scanner',
     description:
-      'Analizza repository GitHub pubblici per estrarre mappa architetturale, stack tecnologico, criticità delle dipendenze e suggerimenti di refactoring.',
+      'Analizza repository GitHub pubblici per estrarre mappa architetturale, stack tecnologico, criticita delle dipendenze e suggerimenti di refactoring.',
     primaryTo: '/tools/ai-repo-scanner',
     primaryLabel: 'Analizza Repository',
     secondaryTo: '/tools',
@@ -155,7 +155,7 @@ const servicesList: ServiceItem[] = [
   {
     id: 'ai-code-scanner',
     category: 'free',
-    icon: '🔍',
+    icon: '&#128269;',
     badge: 'QUICK CODE AUDIT',
     tierLabel: 'FREE',
     title: 'AI Code Scanner',
@@ -170,12 +170,12 @@ const servicesList: ServiceItem[] = [
   {
     id: 'terminal-shell',
     category: 'free',
-    icon: '💻',
+    icon: '&#128187;',
     badge: 'IN-BROWSER CLI',
     tierLabel: 'FREE',
     title: 'Terminal Web Shell',
     description:
-      'Interfaccia di comando interattiva integrata nel browser per ispezionare lo stato del kernel, lanciare diagnostiche rapide e navigare l’ecosistema.',
+      'Interfaccia di comando interattiva integrata nel browser per ispezionare lo stato del kernel v2.6.7, lanciare diagnostiche rapide e navigare l’ecosistema.',
     primaryTo: '/tools/terminal',
     primaryLabel: 'Apri Web Shell',
     secondaryTo: '/status',
@@ -185,12 +185,12 @@ const servicesList: ServiceItem[] = [
   {
     id: 'cli-toolkit',
     category: 'free',
-    icon: '⚡',
+    icon: '&#9889;',
     badge: 'CI/CD & AUTOMATION',
     tierLabel: 'FREE',
     title: 'DKP CLI Toolkit & Local Automation',
     description:
-      'Strumenti da riga di comando e workflow locali per automatizzare controlli di qualità, verifica hash e sincronizzazione nei tuoi repository.',
+      'Strumenti da riga di comando e workflow locali per automatizzare controlli di qualita, verifica hash SHA-256 e sincronizzazione nei tuoi repository.',
     primaryTo: '/tools/cli-toolkit',
     primaryLabel: 'Esplora CLI Toolkit',
     secondaryTo: '/docs/cli-automation',
@@ -200,16 +200,16 @@ const servicesList: ServiceItem[] = [
   {
     id: 'nodes-ecosystem',
     category: 'free',
-    icon: '🌳',
+    icon: '&#127795;',
     badge: '10 MACRO-NODI & 9 LINGUE',
     tierLabel: 'FREE',
-    title: 'Node Talks Hub, Sentinel & Translator',
+    title: 'DKP Talks Hub, Safe-Diff AI & Cross-Share',
     description:
-      'Forum gerarchico a 10 Macro-Nodi (inclusi 16 sub-nodi linguaggi), agenti autonomi Sentinel ArchGuard/DocKeeper, protocollo BEMYAGENT.md e traduzione in 9 lingue.',
+      'Albero gerarchico a 10 Macro-Nodi, revisione editoriale DKP AI Nexus Safe-Diff, agenti Sentinel DocKeeper/ArchGuard e condivisione cross-network su 7 canali.',
     primaryTo: '/nodes',
     primaryLabel: 'Esplora i 10 Macro-Nodi',
-    secondaryTo: '/docs/ecosystem',
-    secondaryLabel: 'Docs Ecosistema',
+    secondaryTo: '/roadmap',
+    secondaryLabel: 'Roadmap 2.7 Next',
     tone: 'violet'
   }
 ]
@@ -221,7 +221,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
 <template>
   <DkpLayout
     title="Servizi SaaS & Developer Tools"
-    subtitle="Suite completa v2.6-PURE-SQL: OpenUI Studio, Sentinel SAST, Shop, Bounties & Tools Gratuiti"
+    subtitle="Suite completa v2.6.7-PURE-SQL: Nexus API Explorer, Sentinel Network, Vault Ledger & Tools Gratuiti"
     :show-sidebar-ads="false"
   >
     <div class="max-w-7xl mx-auto py-8 pb-24 px-4 sm:px-6 flex flex-col gap-10">
@@ -229,21 +229,24 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
       <section class="bg-[#080e1e] border border-cyan-500/30 rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
         <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
           <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-xs font-extrabold uppercase tracking-wider">
-            <span>⚡</span> DKP Kernel v2.6-PURE-SQL
+            <span>&#9889;</span> DKP Kernel v2.6.7-PURE-SQL
+          </span>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 font-mono text-xs font-extrabold uppercase tracking-wider">
+            <span>&#128268;</span> Nexus API Explorer©
           </span>
           <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/35 text-violet-300 font-mono text-xs font-extrabold uppercase tracking-wider">
-            <span>🛡️</span> Sentinel Network&copy;
+            <span>&#128737;&#65039;</span> Sentinel Network©
           </span>
         </div>
 
         <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight m-0">
-          Servizi SaaS, Shop &amp; <span class="text-cyan-300">Developer Tools Gratuiti</span>
+          Servizi SaaS, AI Sentinels &amp; <span class="text-cyan-300">Developer Tools Gratuiti</span>
         </h1>
 
         <p class="text-slate-300 text-sm sm:text-base max-w-3xl mx-auto mt-3 mb-7 leading-relaxed">
-          Dalla prototipazione neurale con <strong class="text-violet-300">OpenUI Studio AI</strong> e gli audit di sicurezza
-          <strong class="text-emerald-400">Sentinel Scan SAST</strong> fino allo <strong class="text-amber-300">Shop API</strong>, alla
-          <strong class="text-amber-300">Bounty Board XP</strong> e alla suite gratuita per developer &amp; maker.
+          Dal testing REST autenticato nel <strong class="text-cyan-300">DKP Nexus API Explorer©</strong> e la protezione multi-agente
+          <strong class="text-violet-300">Sentinel Network© (BEMYAGENT.md)</strong> fino al <strong class="text-emerald-400">Blockchain Vault Ledger©</strong>,
+          allo <strong class="text-amber-300">Shop API</strong> e alla suite gratuita per developer.
         </p>
 
         <!-- BARRA FILTRI & LINK RECIPROCI RAPIDI -->
@@ -271,7 +274,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
                 : 'bg-[#020617] text-slate-300 border-slate-800 hover:border-violet-500/40'
             ]"
           >
-            SaaS, Shop &amp; Bounties ({{ saasServices.length }})
+            SaaS, Explorer &amp; AI ({{ saasServices.length }})
           </button>
 
           <button
@@ -284,38 +287,38 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
                 : 'bg-[#020617] text-slate-300 border-slate-800 hover:border-emerald-500/40'
             ]"
           >
-            Tools Gratuiti &amp; Hub ({{ freeTools.length }})
+            Tools Gratuiti &amp; Vault ({{ freeTools.length }})
           </button>
 
           <span class="hidden sm:inline text-slate-700 mx-1">|</span>
 
           <NuxtLink
-            to="/shop"
-            class="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-extrabold no-underline transition-all"
+            to="/tools/nexus-api-explorer"
+            class="px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-extrabold no-underline transition-all"
           >
-            💳 Apri Shop &amp; Piani
+            &#128268; Lancia Nexus Explorer
           </NuxtLink>
 
           <NuxtLink
-            to="/tools"
-            class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold no-underline transition-all"
+            to="/settings"
+            class="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-extrabold no-underline transition-all"
           >
-            🛠️ Suite DKP Tools
+            &#128273; API Keys &amp; Settings
           </NuxtLink>
         </div>
       </section>
 
-      <!-- SEZIONE 1: SERVIZI SAAS, SHOP & BOUNTIES -->
+      <!-- SEZIONE 1: SERVIZI SAAS, EXPLORER & AI -->
       <section v-if="activeFilter === 'all' || activeFilter === 'saas'" class="flex flex-col gap-5">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-2.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
             <h2 class="text-lg sm:text-xl font-black text-white m-0">
-              Servizi SaaS, Shop API &amp; Bounty Board
+              Servizi SaaS, Nexus API Explorer© &amp; Sentinel Network©
             </h2>
           </div>
           <span class="text-xs font-mono text-amber-300 font-bold">
-            OpenUI &bull; Sentinel SAST &bull; Shop &bull; Bounties XP
+            Nexus Explorer &bull; Sentinel SAST &bull; OpenUI &bull; SDK v1.2.0
           </span>
         </div>
 
@@ -333,7 +336,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
           >
             <div class="flex flex-col gap-3">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-2xl">{{ item.icon }}</span>
+                <span class="text-2xl" v-html="item.icon"></span>
                 <div class="flex items-center gap-1.5">
                   <span
                     class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-md border"
@@ -403,7 +406,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
           <div class="flex items-center gap-2.5">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             <h2 class="text-lg sm:text-xl font-black text-white m-0">
-              Developer Tools Gratuiti &amp; Ecosistema Community
+              Developer Tools Gratuiti &amp; Blockchain Vault Ledger©
             </h2>
           </div>
           <span class="text-xs font-mono text-emerald-400 font-bold">
@@ -425,7 +428,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
           >
             <div class="flex flex-col gap-3">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-2xl">{{ item.icon }}</span>
+                <span class="text-2xl" v-html="item.icon"></span>
                 <div class="flex items-center gap-1.5">
                   <span
                     class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-md border"
@@ -494,29 +497,28 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
         aria-label="Collegamenti rapidi ecosistema"
         class="bg-[#080e1e] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 font-mono text-xs"
       >
-	  
         <div class="flex flex-wrap items-center gap-2">
-          <NuxtLink to="/tools" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-emerald-500/35 text-emerald-300 font-bold no-underline hover:border-emerald-400">
-            Panoramica DKP Tools
+          <NuxtLink to="/tools/nexus-api-explorer" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-cyan-500/35 text-cyan-300 font-bold no-underline hover:border-cyan-400">
+            Nexus API Explorer©
+          </NuxtLink>
+          <NuxtLink to="/nodes/n/blockchain-vault" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-emerald-500/35 text-emerald-300 font-bold no-underline hover:border-emerald-400">
+            Blockchain Vault Ledger©
           </NuxtLink>
           <NuxtLink to="/shop" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-amber-500/35 text-amber-300 font-bold no-underline hover:border-amber-400">
-            Shop &amp; Piani SaaS
+            Shop &amp; Chiavi dkp_live_...
           </NuxtLink>
-          <NuxtLink to="/bounties" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-violet-500/35 text-violet-300 font-bold no-underline hover:border-violet-400">
-            Bounty Board &amp; $PULSE
-          </NuxtLink>
-          <NuxtLink to="/docs/api" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-cyan-500/35 text-cyan-300 font-bold no-underline hover:border-cyan-400">
-            Docs API v2.6
+          <NuxtLink to="/docs/sdk" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-violet-500/35 text-violet-300 font-bold no-underline hover:border-violet-400">
+            Docs SDK v1.2.0
           </NuxtLink>
         </div>
 
-        <NuxtLink to="/docs/ecosystem" class="text-cyan-300 hover:text-emerald-300 font-extrabold no-underline">
-          Docs Ecosistema &amp; BEMYAGENT.md &rarr;
+        <NuxtLink to="/roadmap" class="text-emerald-300 hover:text-cyan-300 font-extrabold no-underline">
+          Kernel 2.7 Next &amp; Vision 3.0 &rarr;
         </NuxtLink>
       </nav>
     </div>
-	<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
-<DkpAdsWidget
+
+    <DkpAdsWidget
       placement="feedInline"
       layout="horizontal"
       :limit="3"

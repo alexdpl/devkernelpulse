@@ -1,8 +1,8 @@
-name: Deploy to Google Cloud Run (v2.6-PURE-SQL)
+name: Deploy to Google Cloud Run (v2.6.7-PURE-SQL)
 
 on:
   workflow_run:
-    workflows: ["🚀 DKP CI Pipeline (v2.6-PURE-SQL)"]
+    workflows: ["DKP CI Pipeline (v2.6.7-PURE-SQL)"]
     types:
       - completed
     branches:
@@ -19,6 +19,7 @@ permissions:
   deployments: write
 
 env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   PROJECT_ID: project-42be4553-a7a8-477b-80d
   REGION: europe-west4
   IMAGE_PATH: gcr.io/project-42be4553-a7a8-477b-80d/devkernelpulse
@@ -40,6 +41,11 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Authenticate to GCP via WIF
         id: auth
         uses: google-github-actions/auth@v2
@@ -47,6 +53,7 @@ jobs:
           workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ env.SERVICE_ACCOUNT }}
           token_format: 'access_token'
+          access_token_lifetime: '1800s'
 
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
@@ -72,7 +79,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Deploy to Cloud Run (Native v2.6-PURE-SQL)
+      - name: Deploy to Cloud Run (Native v2.6.7-PURE-SQL)
         id: deploy
         run: |
           SHA_TAG="${{ github.event.workflow_run.head_sha || github.sha }}"
@@ -80,7 +87,8 @@ jobs:
             --image=${{ env.IMAGE_PATH }}:${SHA_TAG} \
             --region=${{ env.REGION }} \
             --platform=managed \
-            --labels=kernel=v2-6-pure-sql \
+            --allow-unauthenticated \
+            --labels=kernel=v2-6-7-pure-sql \
             --quiet
 
           SERVICE_URL=$(gcloud run services describe ${{ env.SERVICE_NAME }} --region=${{ env.REGION }} --format='value(status.url)')
@@ -105,4 +113,4 @@ jobs:
         run: |
           echo "Verifica servizio live su: ${{ steps.deploy.outputs.service_url }}"
           curl -fsSL --retry 3 --retry-delay 3 "https://devkernelpulse.org/" >/dev/null
-          echo "Cloud Run Revision v2.6-PURE-SQL attiva e funzionante!"
+          echo "Cloud Run Revision v2.6.7-PURE-SQL attiva e funzionante!"

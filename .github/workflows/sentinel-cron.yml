@@ -1,21 +1,54 @@
-name: 🛡️ DKP Sentinel Sweep & Mail Report
+name: "DKP Sentinel Sweep & Mail Report"
 
 on:
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: dkp-sentinel-sweep
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   sentinel-sweep:
     name: Trigger Live Sentinel Scan & Inbox Report
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Run Sentinel Sweep on Production
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DKP_LIVE_API_KEY: ${{ secrets.DKP_LIVE_API_KEY }}
         run: |
-          if [ -z "${{ secrets.CRON_SECRET }}" ]; then
-            echo "CRON_SECRET non configurato nei repository secrets"
+          TOKEN="${CRON_SECRET:-$DKP_LIVE_API_KEY}"
+          if [ -z "$TOKEN" ]; then
+            echo "::error::CRON_SECRET (o DKP_LIVE_API_KEY) non configurato nei Repository Secrets di GitHub."
+            echo "Configuralo su GitHub -> Settings -> Secrets and variables -> Actions -> New repository secret (CRON_SECRET)."
             exit 1
           fi
-          curl -fsSL \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            "https://devkernelpulse.org/api/sentinel/cron"
+
+          RESPONSE=$(curl -sS -w "\n%{http_code}" --max-time 60 \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "x-cron-secret: ${TOKEN}" \
+            -H "Accept: application/json" \
+            -H "User-Agent: DKP-Sentinel-Cron/2.6.7" \
+            "https://devkernelpulse.org/api/sentinel/cron")
+
+          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+
+          echo "HTTP Status: ${HTTP_CODE}"
+          echo "Response Body: ${BODY}"
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "::error::Sentinel Sweep fallito con HTTP ${HTTP_CODE}. Verifica che CRON_SECRET su GitHub coincida con CRON_SECRET su Cloud Run."
+            exit 1
+          fi
+
+          echo "Sentinel Sweep & Mail Report completato con successo!"

@@ -1,73 +1,17 @@
 <!-- app/pages/about.vue -->
 <script setup lang="ts">
 useDkpSeo({
-  title: 'Chi Siamo ? DevKernelPulse Ecosistema SaaS & Kernel v2.6 Pure SQL',
-  description: 'Scopri l\'evoluzione di DevKernelPulse: da blog tech a Ecosistema SaaS completo alimentato da DKP Kernel v2.6 Pure SQL, DKP AI Nexus?, Sentinel Network?, Nexus API Explorer? e Blockchain Vault Ledger?.',
+  title: 'Chi Siamo — DevKernelPulse Ecosistema SaaS & Kernel v2.6.7 Pure SQL',
+  description: 'Scopri l\'evoluzione di DevKernelPulse: Ecosistema SaaS alimentato da DKP Kernel v2.6.7 Pure SQL, DKP AI Nexus, Sentinel Network, Nexus API Explorer e Blockchain Vault Ledger, verso Kernel 2.7 Next & Vision 3.0.',
   type: 'website',
   canonicalPath: '/about'
 })
-
-const hydratedDkpApiKey = ref('')
-const hydratingExplorerKey = ref(false)
-
-function injectDkpKeyIntoExplorerState(key: string) {
-  if (!key) return
-  hydratedDkpApiKey.value = key
-
-  // 1. Popola eventuale ref dedicato al campo DKP Key
-  if (typeof apiKeyInput !== 'undefined') apiKeyInput.value = key
-  if (typeof dkpKey !== 'undefined') dkpKey.value = key
-  if (typeof apiKey !== 'undefined') apiKey.value = key
-
-  // 2. Aggiorna la variabile d'ambiente {{DKP_API_KEY}} nella collection Env
-  const envCandidates = [
-    typeof envVars !== 'undefined' ? envVars : null,
-    typeof environment !== 'undefined' ? environment : null,
-    typeof variables !== 'undefined' ? variables : null
-  ].filter(Boolean)
-
-  for (const envRef of envCandidates) {
-    const val = (envRef as any).value
-    if (Array.isArray(val)) {
-      const existing = val.find((item: any) => String(item?.key || item?.name || '').toUpperCase() === 'DKP_API_KEY')
-      if (existing) {
-        existing.value = key
-      } else {
-        val.push({ key: 'DKP_API_KEY', value: key, secret: true })
-      }
-    } else if (val && typeof val === 'object') {
-      val.DKP_API_KEY = key
-    }
-  }
-}
-
-async function hydrateUserDkpApiKey(forceRefresh = false) {
-  if (!import.meta.client || hydratingExplorerKey.value) return
-  hydratingExplorerKey.value = true
-  try {
-   if (!forceRefresh && hydratedDkpApiKey.value && hydratedDkpApiKey.value.startsWith('dkp_live_')) {
-   injectDkpKeyIntoExplorerState(hydratedDkpApiKey.value)
-       return
-   }
-    const res: any = await $fetch('/api/user/explorer-key', { headers: getDkpClientAuthHeaders() }).catch(() => null)
-    if (res?.authenticated && res?.apiKey) {
-      injectDkpKeyIntoExplorerState(res.apiKey)
-    }
-  } finally {
-    hydratingExplorerKey.value = false
-  }
-}
-
-onMounted(() => {
-  hydrateUserDkpApiKey(false)
-})
-
 </script>
 
 <template>
   <DkpLayout
     title="Chi Siamo DevKernelPulse"
-    subtitle="Dalla community editoriale all'Ecosistema SaaS ingegneristico v2.6-PURE-SQL"
+    subtitle="Dalla community editoriale all'Ecosistema SaaS ingegneristico v2.6.7-PURE-SQL"
     :show-sidebar-ads="true"
   >
     <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-8 pb-16 font-sans rounded-2xl">
@@ -81,11 +25,11 @@ onMounted(() => {
           <NuxtLink to="/nodes" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-purple-400 text-purple-400 font-extrabold text-xs rounded-xl transition-all no-underline">
             DKP Talks Hub
           </NuxtLink>
-          <NuxtLink to="/docs/api" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-cyan-400 text-cyan-300 font-extrabold text-xs rounded-xl transition-all no-underline">
-            Nexus API Explorer
+          <NuxtLink to="/tools/nexus-api-explorer" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-cyan-400 text-cyan-300 font-extrabold text-xs rounded-xl transition-all no-underline">
+            Nexus API Explorer©
           </NuxtLink>
           <NuxtLink to="/nodes/n/blockchain-vault" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-amber-400 text-amber-300 font-extrabold text-xs rounded-xl transition-all no-underline">
-            Blockchain Vault Ledger
+            Blockchain Vault Ledger©
           </NuxtLink>
         </nav>
 
@@ -94,7 +38,7 @@ onMounted(() => {
           <div class="inline-flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-xs font-mono font-extrabold tracking-wider px-3.5 py-1.5 rounded-full mb-5 uppercase">
             <span>SAAS DEVELOPER ECOSYSTEM</span>
             <span class="text-slate-500">&bull;</span>
-            <span>DKP KERNEL v2.6-PURE-SQL</span>
+            <span>DKP KERNEL v2.6.7-PURE-SQL</span>
           </div>
 
           <h1 class="text-3xl sm:text-5xl font-black text-white mb-4 tracking-tight leading-tight">
@@ -122,7 +66,7 @@ onMounted(() => {
               </div>
               <div class="bg-[#020420] border border-slate-800 rounded-2xl p-4">
                 <div class="text-cyan-400 font-extrabold text-lg">SDK v1.2.0</div>
-                <div class="text-slate-400 mt-1">Client tipizzato e Nexus API Explorer? per integrare DKP in qualsiasi pipeline CI/CD.</div>
+                <div class="text-slate-400 mt-1">Client tipizzato e Nexus API Explorer© per integrare DKP in qualsiasi pipeline CI/CD.</div>
               </div>
               <div class="bg-[#020420] border border-slate-800 rounded-2xl p-4">
                 <div class="text-violet-400 font-extrabold text-lg">SHA-256 Vault</div>
@@ -131,7 +75,7 @@ onMounted(() => {
             </div>
           </section>
 
-          <!-- 02. I 5+1 PILLARS DEL KERNEL v2.6 -->
+          <!-- 02. I 5+1 PILLARS DEL KERNEL v2.6.7 -->
           <section class="mb-10">
             <h2 class="text-lg sm:text-2xl font-extrabold text-sky-400 mb-4 flex items-center gap-2.5">
               <span class="font-mono text-emerald-400">02.</span>
@@ -142,11 +86,11 @@ onMounted(() => {
               <div class="bg-[#020420] border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-5 flex flex-col gap-2 transition-colors">
                 <div class="flex items-center justify-between">
                   <span class="font-mono text-[11px] font-bold text-emerald-400 uppercase">PILLAR 01 &bull; CORE ENGINE</span>
-                  <span class="font-mono text-[11px] text-slate-500">v2.6</span>
+                  <span class="font-mono text-[11px] text-slate-500">v2.6.7</span>
                 </div>
-                <strong class="text-base sm:text-lg text-white font-extrabold">DKP Kernel v2.6 Pure SQL</strong>
+                <strong class="text-base sm:text-lg text-white font-extrabold">DKP Kernel v2.6.7 Pure SQL</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
-                  La base solida e scalabile del sistema: architettura Nuxt 4 + Nitro su Google Cloud Run con SQL esplicito su NeonDB, sitemap dinamica in tempo reale, caching granulare e latenze sub-50ms.
+                  La base solida e scalabile del sistema: architettura Nuxt + Nitro su Google Cloud Run con SQL esplicito su NeonDB, sitemap dinamica in tempo reale, caching granulare e latenze sub-50ms.
                 </p>
               </div>
 
@@ -155,7 +99,7 @@ onMounted(() => {
                   <span class="font-mono text-[11px] font-bold text-purple-400 uppercase">PILLAR 02 &bull; AI CO-PILOT</span>
                   <span class="font-mono text-[11px] text-slate-500">SAFE-DIFF</span>
                 </div>
-                <strong class="text-base sm:text-lg text-white font-extrabold">DKP AI Nexus&copy;</strong>
+                <strong class="text-base sm:text-lg text-white font-extrabold">DKP AI Nexus©</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
                   L'assistente AI integrato direttamente negli editor Blog e Nodes: revisiona stile e codice con Safe-Diff reversibile, rileva linguaggi automaticamente e alimenta il rendering Prism.js dinamico.
                 </p>
@@ -166,9 +110,9 @@ onMounted(() => {
                   <span class="font-mono text-[11px] font-bold text-sky-400 uppercase">PILLAR 03 &bull; AUTONOMOUS GUARD</span>
                   <span class="font-mono text-[11px] text-slate-500">BEMYAGENT.md</span>
                 </div>
-                <strong class="text-base sm:text-lg text-white font-extrabold">Sentinel Network&copy; &amp; BEMYAGENT.md</strong>
+                <strong class="text-base sm:text-lg text-white font-extrabold">Sentinel Network© &amp; BEMYAGENT.md</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
-                  Moderazione autonoma e sicura governata da contratto etico multi-agente: le sentinelle <strong>DocKeeper</strong> e <strong>ArchGuard</strong> verificano dipendenze EOL, SQL injection e XSS pubblicando suggerimenti tecnici mirati.
+                  Moderazione autonoma e sicura governata da contratto etico multi-agente: le sentinelle <strong>DocKeeper</strong>, <strong>ArchGuard</strong> e <strong>SecuritySentinel</strong> verificano dipendenze EOL, SQL injection e XSS pubblicando suggerimenti tecnici mirati.
                 </p>
               </div>
 
@@ -177,9 +121,9 @@ onMounted(() => {
                   <span class="font-mono text-[11px] font-bold text-cyan-400 uppercase">PILLAR 04 &bull; API &amp; TELEMETRY</span>
                   <span class="font-mono text-[11px] text-slate-500">LIVE CONSOLE</span>
                 </div>
-                <strong class="text-base sm:text-lg text-white font-extrabold">DKP Nexus API Explorer&copy;</strong>
+                <strong class="text-base sm:text-lg text-white font-extrabold">DKP Nexus API Explorer©</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
-                  Il tool definitivo per testare, ispezionare e monitorare gli endpoint REST di DevKernelPulse direttamente dal browser con autenticazione Bearer/API Key, metriche di latenza e generazione snippet istantanea.
+                  Il tool definitivo per testare, ispezionare e monitorare gli endpoint REST di DevKernelPulse direttamente dal browser con Session Passthrough autenticato, metriche di latenza e generazione snippet istantanea.
                 </p>
               </div>
 
@@ -188,7 +132,7 @@ onMounted(() => {
                   <span class="font-mono text-[11px] font-bold text-amber-400 uppercase">PILLAR 05 &bull; PROOF OF CODE</span>
                   <span class="font-mono text-[11px] text-slate-500">SHA-256</span>
                 </div>
-                <strong class="text-base sm:text-lg text-white font-extrabold">Blockchain Vault Ledger&copy;</strong>
+                <strong class="text-base sm:text-lg text-white font-extrabold">Blockchain Vault Ledger©</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
                   Notarizzazione on-chain e registro pubblico immutabile su <code>n/blockchain-vault</code>: ogni articolo, thread tecnico e snippet certificato riceve hash SHA-256, numero blocco e verifica crittografica pubblica.
                 </p>
@@ -201,13 +145,31 @@ onMounted(() => {
                 </div>
                 <strong class="text-base sm:text-lg text-white font-extrabold">Economia XP &amp; $PULSE Pure SQL</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
-                  Ogni contributo tecnico di valore accredita XP atomici nel Wallet Pure SQL, sblocca badge verificati e permette di riscattare bounty e strumenti avanzati nell'ecosistema.
+                  Ogni contributo tecnico di valore accredita XP riconciliati in tempo reale nel Ledger Pure SQL, sblocca badge verificati e permette di riscattare bounty e strumenti avanzati nell'ecosistema.
                 </p>
               </div>
             </div>
           </section>
 
-          <!-- 03. RISORSE PER SVILUPPATORI -->
+          <!-- 03. VERSO KERNEL 2.7 NEXT & VISION 3.0 -->
+          <section class="mb-10 bg-[#020420] border border-violet-500/35 rounded-2xl p-6 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-extrabold text-violet-300 uppercase tracking-wider">
+                NEXT EVOLUTION &bull; Q1–Q2 2027
+              </span>
+              <NuxtLink to="/roadmap" class="font-mono text-xs font-extrabold text-cyan-300 hover:text-emerald-300 no-underline">
+                Esplora Roadmap Completa &rarr;
+              </NuxtLink>
+            </div>
+            <h2 class="text-lg sm:text-2xl font-extrabold text-white m-0">
+              Verso DKP Kernel 2.7 Next (Ruflo Swarm) &amp; Vision 3.0
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
+              Il prossimo salto architetturale trasforma DevKernelPulse da piattaforma collaborativa a <strong class="text-violet-300">Orchestratore di Intelligenza Nativa</strong>: con il <strong class="text-white">DKP Kernel 2.7 Next</strong> integreremo il motore multi-agente TypeScript <strong class="text-cyan-300">Ruflo</strong> nel cuore del Sentinel Network©, aprendo la strada alla <strong class="text-emerald-400">Vision 3.0</strong>: una piattaforma autonoma, auto-manutenente e auto-protetta.
+            </p>
+          </section>
+
+          <!-- 04. RISORSE PER SVILUPPATORI -->
           <section class="mb-10">
             <h2 class="text-lg sm:text-2xl font-extrabold text-sky-400 mb-4 flex items-center gap-2.5">
               <span class="font-mono text-emerald-400">03.</span>
@@ -225,14 +187,14 @@ onMounted(() => {
                 <span class="text-sky-400 font-extrabold text-sm">Documentazione Hub &rarr;</span>
                 <span class="text-slate-400">Guide architetturali, contratto BEMYAGENT.md, FAQ tecniche e mappa dell'ecosistema.</span>
               </NuxtLink>
-              <NuxtLink to="/docs/api" class="bg-[#020420] border border-cyan-500/40 hover:bg-cyan-500/10 rounded-2xl p-4 flex flex-col gap-1.5 no-underline transition-all">
-                <span class="text-cyan-300 font-extrabold text-sm">Docs / API &amp; Explorer &rarr;</span>
-                <span class="text-slate-400">Specifica completa degli endpoint REST v2.6 con console interattiva Nexus API Explorer&copy;.</span>
+              <NuxtLink to="/tools/nexus-api-explorer" class="bg-[#020420] border border-cyan-500/40 hover:bg-cyan-500/10 rounded-2xl p-4 flex flex-col gap-1.5 no-underline transition-all">
+                <span class="text-cyan-300 font-extrabold text-sm">Nexus API Explorer© &rarr;</span>
+                <span class="text-slate-400">Console interattiva autenticata per testare gli endpoint REST v2.6.7 in tempo reale.</span>
               </NuxtLink>
             </div>
           </section>
 
-          <!-- 04. ARCHITETTURA & MENTORSHIP -->
+          <!-- 05. ARCHITETTURA & MENTORSHIP -->
           <section class="bg-gradient-to-r from-[#020420] via-[#071126] to-[#020420] border border-cyan-500/30 rounded-2xl p-6">
             <div class="font-mono text-[11px] font-bold text-cyan-400 uppercase tracking-wider mb-1.5">
               PROPRIETARY ARCHITECTURE &amp; ENGINEERING MENTORSHIP
@@ -241,7 +203,7 @@ onMounted(() => {
               Ideato e architettato da Alessandro De Paola &amp; Gemini AI
             </h3>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
-              L'architettura proprietaria <strong class="text-white">DKP Kernel v2.6 Pure SQL</strong> nasce dalla sinergia ingegneristica tra <strong class="text-emerald-400">Alessandro De Paola &amp; Gemini AI</strong>: un modello di co-progettazione uomo-macchina orientato a prestazioni estreme, sicurezza verificabile e trasparenza del codice.
+              L'architettura proprietaria <strong class="text-white">DKP Kernel v2.6.7 Pure SQL</strong> nasce dalla sinergia ingegneristica tra <strong class="text-emerald-400">Alessandro De Paola &amp; Gemini AI</strong>: un modello di co-progettazione uomo-macchina orientato a prestazioni estreme, sicurezza verificabile e trasparenza del codice.
             </p>
           </section>
         </article>

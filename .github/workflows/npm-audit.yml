@@ -15,6 +15,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   audit:
     name: Production Dependency Security Audit
@@ -26,12 +29,12 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 12
+          version: 10
 
-      - name: Setup Node.js + Cache
+      - name: Setup Node.js 22 LTS + Cache
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
           cache: 'pnpm'
 
       - name: Install dependencies

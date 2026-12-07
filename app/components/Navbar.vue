@@ -212,7 +212,7 @@ watch(isUserLoggedIn, (newVal) => {
 
 // Voci Dropdown con tag colore DKP (cyan | emerald | violet | amber)
 const newsCategories = [
-  { name: 'Node Talks Hub (10 Macro-Nodi)', description: 'Forum gerarchico e sub-nodi verticali', icon: '💬', route: '/nodes', tone: 'violet' },
+  { name: 'Node Talks Forum Hub', description: 'Forum gerarchico e sub-nodi verticali', icon: '💬', route: '/nodes', tone: 'violet' },
   { name: 'Hacker News AI', description: 'Notizie HN analizzate da Trinity AI', icon: '🤖', route: '/news', tone: 'cyan' },
   { name: 'Global Tech Feed', description: 'Ultime notizie dal Web (Crawler v2.6)', icon: '🌐', route: '/feed', tone: 'cyan' },
   { name: 'DKP Blog Editorial Hub', description: 'Approfondimenti tecnici & release', icon: '✍️', route: '/blog', tone: 'emerald' },

@@ -13,7 +13,8 @@ const sections = [
   { id: 'moduli', title: '05. Albero Gerarchico Nodi' },
   { id: 'cli-toolkit', title: '06. Admin Control Center & Audit' },
   { id: 'gamification', title: '07. Gamification & XP System' },
-  { id: 'sdk-shop', title: '08. SDK v1.2.0, OpenUI & Shop' }
+  { id: 'sdk-shop', title: '08. SDK v1.2.0, OpenUI & Shop' },
+  { id: 'vision-3', title: '09. Kernel 2.7 Next (Ruflo) & Vision 3.0' }
 ]
 
 function scrollToSection(id: string) {
@@ -259,6 +260,22 @@ useDkpSeo({
             </section>
 
           </div>
+
+          <!-- SEZIONE 9: KERNEL 2.7 NEXT (RUFLO) & VISION 3.0 -->
+          <section id="vision-3" class="bg-[#090d16] border border-violet-500/40 rounded-2xl p-6 sm:p-8 flex flex-col gap-5 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+              <h2 class="text-xl font-bold text-white font-sans m-0">
+                09. Kernel 2.7 Next (Ruflo Integration) &amp; Vision 3.0
+              </h2>
+              <span class="bg-violet-500/15 text-violet-300 border border-violet-500/40 font-mono text-[10px] font-black px-2.5 py-1 rounded-full">
+                Q1 2027 &bull; VISION 3.0
+              </span>
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">
+              Con <strong class="text-cyan-300">DKP Kernel 2.7 Next</strong> (Q1 2027), DevKernelPulse adotta un layer di <strong>Orchestrazione AI Nativa</strong> ispirato a <strong class="text-white">Ruflo</strong> (TypeScript Multi-Agent Swarm) per coordinare in parallelo gli agenti specializzati <code class="text-amber-300 font-mono">DocKeeper</code>, <code class="text-violet-300 font-mono">ArchGuard</code> e <code class="text-cyan-300 font-mono">SecuritySentinel</code> tramite <code class="text-emerald-400 font-mono">@devkernelpulse/sdk</code> e chiavi <code class="text-emerald-400 font-mono">dkp_live_...</code>. Questo pone le basi per la <strong class="text-emerald-400">Vision 3.0</strong>: una piattaforma <strong>autonoma, auto-manutenente e auto-protetta</strong> governata dal contratto <code class="text-amber-300 font-mono">BEMYAGENT.md</code>.
+            </p>
+          </section>
 
         </main>
       </div>

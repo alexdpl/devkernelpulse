@@ -100,6 +100,24 @@ const faqData: FaqCategory[] = [
   }
 ]
 
+faqData.push({
+  title: 'Kernel 2.7 Next (Ruflo Integration) & Vision 3.0',
+  accentText: 'text-cyan-300',
+  accentBorder: 'border-cyan-500/30',
+  items: [
+    {
+      id: 'ruflo-1',
+      question: 'Cosa prevede la Ruflo Integration nel DKP Kernel 2.7 Next (Q1 2027)?',
+      answer: 'Ruflo fornisce l\'architettura di orchestrazione multi-agente in TypeScript per coordinare lo sciame del Sentinel Network (DocKeeper, ArchGuard e SecuritySentinel) con consenso deterministico, isolamento RBAC BEMYAGENT.md e comunicazione autenticata tramite @devkernelpulse/sdk e chiavi dkp_live_...'
+    },
+    {
+      id: 'ruflo-2',
+      question: 'Cosa significa DKP Vision 3.0?',
+      answer: 'La Vision 3.0 evolve DevKernelPulse in una piattaforma autonoma, auto-manutenente e auto-protetta: gli agenti aggiornano proattivamente la documentazione obsoleta, eseguono audit SAST continui con notarizzazione SHA-256 nel Blockchain Vault Ledger e proteggono l\'ecosistema senza intervento manuale.'
+    }
+  ]
+})
+
 const filteredFaqData = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   if (!q) return faqData
