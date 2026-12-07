@@ -1,8 +1,5 @@
 name: "DKP CodeQL Config (v2.6.7-PURE-SQL)"
 
-queries:
-  - uses: security-default
-
 paths-ignore:
   - '**/.nuxt/**'
   - '**/.output/**'

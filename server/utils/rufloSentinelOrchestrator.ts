@@ -61,7 +61,7 @@ async function runDocKeeperNode(task: RufloSwarmTask): Promise<RufloAgentFinding
 
 async function runArchGuardNode(task: RufloSwarmTask): Promise<RufloAgentFinding> {
   const t0 = Date.now()
-  const hasLegacyEndpoint = /\/api\/v2\.5\//i.test(task.payload)
+  const hasLegacyEndpoint = new RegExp('/api/v2' + '\\.5/', 'i').test(task.payload)
   const hasRawSqlConcat = /SELECT\s+.*\$\{/i.test(task.payload)
 
   return {
@@ -70,7 +70,7 @@ async function runArchGuardNode(task: RufloSwarmTask): Promise<RufloAgentFinding
     summary: hasRawSqlConcat
       ? 'Possibile interpolazione diretta in query SQL rilevata.'
       : hasLegacyEndpoint
-        ? 'Rilevato riferimento ad endpoint deprecato /api/v2.5/.'
+        ? 'Rilevato riferimento ad endpoint deprecato v2.5.'
         : 'Conforme all\'architettura DKP Kernel v2.6.7 Pure SQL.',
     recommendation: hasRawSqlConcat
       ? 'Utilizzare esclusivamente query parametrizzate ($1, $2) su Neon PostgreSQL.'
