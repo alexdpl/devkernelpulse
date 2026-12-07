@@ -27,7 +27,7 @@ const route = useRoute()
 
 const adminNavItems = [
   { to: '/admin', label: 'Overview Main' },
-  { to: '/admin/sentinels', label: 'Sentinel Bot' },
+  { to: '/admin/sentinels', label: 'Ruflo & Sentinels' },
   { to: '/admin/nodes', label: 'Nodi & Forum' },
   { to: '/admin/blog', label: 'Editorial Blog' },
   { to: '/admin/crawler', label: 'Crawler AI' },
@@ -72,7 +72,7 @@ function isNavActive(target: string) {
           <span class="text-slate-600 hidden sm:inline">|</span>
           <span class="text-slate-300 hidden sm:inline">ENGINE: <strong class="text-cyan-300">PURE-SQL v2.6</strong></span>
           <span class="text-slate-600 hidden md:inline">|</span>
-          <span class="text-slate-300 hidden md:inline">SENTINEL: <strong class="text-violet-300">DOCKEEPER + ARCHGUARD</strong></span>
+          <span class="text-slate-300 hidden md:inline">SENTINEL: <strong class="text-violet-300">RUFLO v2.7 + SENTINELS</strong></span>
         </div>
 
         <div class="flex items-center gap-2">
