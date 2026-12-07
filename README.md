@@ -28,3 +28,18 @@ Il **DKP Nexus API Explorer** (/tools/nexus-api-explorer) è il quarto pilastro 
 - **AI Auto-Healing Engine:** Analizza errori 400, 401, 404 e 422 confrontandoli con lo storico 200 OK (
 exus_request_history) e propone patch JSON/URL applicabili con un click.
 - **Encrypted Team Workspaces:** Sincronizza collection e variabili d'ambiente (dkp_live_...) cifrate lato client con **WebCrypto AES-GCM-256** su **Neon PostgreSQL** (europe-west4).
+
+## Quickstart for Developers & Autonomous Agents
+
+Inspect the autonomous agent governance contract, semantic knowledge graph, and public SHA-256 Vault ledger directly from your terminal (no API key required for public discovery endpoints):
+
+```bash
+# 1. Read the machine-readable governance contract for autonomous agents
+curl -s https://devkernelpulse.org/BEMYAGENT.md
+
+# 2. Fetch the structured semantic knowledge graph for LLMs and AI crawlers
+curl -s https://devkernelpulse.org/ai-knowledge.json
+
+# 3. Verify recent SHA-256 notarizations in the public Blockchain Vault Ledger
+curl -s "https://devkernelpulse.org/api/vault/ledger?limit=5"
+```
