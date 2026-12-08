@@ -13,7 +13,7 @@ export default defineEventHandler(async () => {
   try {
     const catRes = await db.execute(sql`
       SELECT id, name, slug, COALESCE(description, '') AS description
-      FROM blog_categories
+      FROM dkp_blog_categories
       ORDER BY id ASC;
     `)
     const subRes = await db.execute(sql`
@@ -46,7 +46,7 @@ export default defineEventHandler(async () => {
       return { success: true, data }
     }
   } catch {
-    // Fallback su dkp_blog_categories se blog_categories non esiste
+    // Fallback su dkp_blog_categories se dkp_blog_categories non esiste
   }
 
   const fallbackRes = await db.execute(sql`SELECT * FROM dkp_blog_categories ORDER BY sort_order ASC, id ASC;`).catch(() => [])

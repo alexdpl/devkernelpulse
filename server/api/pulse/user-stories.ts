@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // 1. Recupero storie HN dell'utente da pulse_stories (Pure SQL)
+    // 1. Recupero storie HN dell'utente da hn_stories (Pure SQL)
     let userPosts: any[] = []
     if (userId > 0 && username) {
       const res = await db.execute(sql`
@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
           COALESCE(xp_awarded, 15)::int AS "xpAwarded",
           vault_hash AS "vaultHash",
           created_at AS "createdAt"
-        FROM pulse_stories
+        FROM hn_stories
         WHERE author_id = ${userId} OR LOWER(COALESCE(author, '')) = LOWER(${username})
         ORDER BY created_at DESC
         LIMIT 100;
@@ -72,7 +72,7 @@ export default defineEventHandler(async (event) => {
           COALESCE(xp_awarded, 15)::int AS "xpAwarded",
           vault_hash AS "vaultHash",
           created_at AS "createdAt"
-        FROM pulse_stories
+        FROM hn_stories
         WHERE author_id = ${userId}
         ORDER BY created_at DESC
         LIMIT 100;
@@ -88,7 +88,7 @@ export default defineEventHandler(async (event) => {
         COUNT(*) FILTER (WHERE LOWER(type) = 'ask')::int AS ask_count,
         COUNT(*) FILTER (WHERE LOWER(type) = 'show')::int AS show_count,
         COUNT(*) FILTER (WHERE LOWER(type) IN ('job', 'jobs'))::int AS jobs_count
-      FROM pulse_stories;
+      FROM hn_stories;
     `).catch(() => null)
 
     const gRow = extractRows(globalCountsRes)[0] || {}

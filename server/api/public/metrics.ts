@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     success: true,
-    version: 'v2.5-GOLD',
+    version: 'v2.7.0-PURE-SQL-NEXT',
     status: 'HEALTHY',
     badge: 'ONLINE',
     region: 'europe-west4',

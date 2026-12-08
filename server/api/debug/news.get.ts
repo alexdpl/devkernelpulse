@@ -10,10 +10,10 @@ export default defineEventHandler(async () => {
       return { success: false, error: 'Database non disponibile o connessione fallita' }
     }
 
-    // Selezioniamo solo le colonne che sappiamo esistere nella tabella pulse_stories
+    // Selezioniamo solo le colonne che sappiamo esistere nella tabella hn_stories
     const result: any = await db.execute(sql`
       SELECT id, title, url, type, created_at 
-      FROM pulse_stories 
+      FROM hn_stories 
       ORDER BY id DESC 
       LIMIT 20
     `)

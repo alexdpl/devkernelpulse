@@ -72,7 +72,7 @@ export default defineEventHandler(async (event) => {
         'X-RateLimit-Reset': '0',
         'X-RateLimit-Bypass': 'true-admin-session',
         'X-Cloud-Region': 'europe-west4',
-        'X-DKP-Version': 'v2.6-PURE-SQL'
+        'X-DKP-Version': 'v2.7.0-PURE-SQL-NEXT'
       })
       return
     }
@@ -98,7 +98,7 @@ export default defineEventHandler(async (event) => {
         'X-RateLimit-Remaining': 'Unlimited',
         'X-RateLimit-Bypass': 'true-system-secret',
         'X-Cloud-Region': 'europe-west4',
-        'X-DKP-Version': 'v2.6-PURE-SQL'
+        'X-DKP-Version': 'v2.7.0-PURE-SQL-NEXT'
       })
       return
     }
@@ -135,7 +135,7 @@ export default defineEventHandler(async (event) => {
         'X-RateLimit-Remaining': 'Unlimited',
         'X-DKP-Client-IP': clientIp,
         'X-Cloud-Region': 'europe-west4',
-        'X-DKP-Version': 'v2.6-PURE-SQL'
+        'X-DKP-Version': 'v2.7.0-PURE-SQL-NEXT'
       })
       return
     }
@@ -172,7 +172,7 @@ export default defineEventHandler(async (event) => {
         'X-RateLimit-Remaining': '0',
         'Retry-After': '3600',
         'X-Cloud-Region': 'europe-west4',
-        'X-DKP-Version': 'v2.6-PURE-SQL'
+        'X-DKP-Version': 'v2.7.0-PURE-SQL-NEXT'
       })
       throw createError({
         statusCode: 429,
@@ -192,7 +192,7 @@ export default defineEventHandler(async (event) => {
       'X-RateLimit-Remaining': String(remaining),
       'X-DKP-Client-IP': clientIp,
       'X-Cloud-Region': 'europe-west4',
-      'X-DKP-Version': 'v2.6-PURE-SQL'
+      'X-DKP-Version': 'v2.7.0-PURE-SQL-NEXT'
     })
   } catch (error: any) {
     if (error?.statusCode) {

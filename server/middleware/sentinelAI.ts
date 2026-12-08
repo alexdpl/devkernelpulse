@@ -79,7 +79,7 @@ export default defineEventHandler(async (event) => {
 
   try {
     // -------------------------------------------------------------
-    // 🤖 2. ROUTING & API SENTINEL AI v2.5-GOLD
+    // 🤖 2. ROUTING & API SENTINEL AI v2.7.0-PURE-SQL-NEXT
     // -------------------------------------------------------------
     if (isApiSubdomain) {
       setSafeHeader(event, 'X-Sentinel-AI', 'API-Guard-Active')

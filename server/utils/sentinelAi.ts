@@ -59,7 +59,7 @@ async function evaluateShadowZoneWithLLM(
   heuristicThreats: string[], 
   initialScore: number
 ) {
-  const systemPrompt = `Sei Pulse Sentinel AI v2.5-GOLD, il sistema di moderazione e sicurezza di DevKernelPulse.
+  const systemPrompt = `Sei Pulse Sentinel AI v2.7.0-PURE-SQL-NEXT, il sistema di moderazione e sicurezza di DevKernelPulse.
 Il tuo compito è analizzare post in 'zona d'ombra' che hanno attivato alcune euristiche ma potrebbero essere discussioni tecniche legittime su sicurezza o codice.
 
 Distingui rigorosamente tra:

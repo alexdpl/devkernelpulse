@@ -53,10 +53,10 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })
     }
 
-    // Assicura colonne aggiornate su pulse_stories in Pure SQL
-    await db.execute(sql`ALTER TABLE pulse_stories ADD COLUMN IF NOT EXISTS content TEXT;`).catch(() => null)
-    await db.execute(sql`ALTER TABLE pulse_stories ADD COLUMN IF NOT EXISTS vault_hash VARCHAR(128);`).catch(() => null)
-    await db.execute(sql`ALTER TABLE pulse_stories ADD COLUMN IF NOT EXISTS author_id INTEGER;`).catch(() => null)
+    // Assicura colonne aggiornate su hn_stories in Pure SQL
+    await db.execute(sql`ALTER TABLE hn_stories ADD COLUMN IF NOT EXISTS content TEXT;`).catch(() => null)
+    await db.execute(sql`ALTER TABLE hn_stories ADD COLUMN IF NOT EXISTS vault_hash VARCHAR(128);`).catch(() => null)
+    await db.execute(sql`ALTER TABLE hn_stories ADD COLUMN IF NOT EXISTS author_id INTEGER;`).catch(() => null)
 
     const author = String(sessionUser?.username || body?.author || 'community_user').trim().replace(/^@+/, '')
     const authorId = sessionUser?.id ? Number(sessionUser.id) : (body?.authorId ? Number(body.authorId) : null)
@@ -87,7 +87,7 @@ export default defineEventHandler(async (event) => {
       : null
 
     const insertRes = await db.execute(sql`
-      INSERT INTO pulse_stories (
+      INSERT INTO hn_stories (
         title, url, domain, type, content, author, author_id, points, comments_count, xp_awarded, vault_hash, created_at
       )
       VALUES (

@@ -390,7 +390,7 @@ export default defineEventHandler(async (event) => {
   try {
     const storiesRes = await db.execute(sql`
       SELECT COUNT(*)::int AS total, COALESCE(SUM(points), 0)::int AS karma
-      FROM pulse_stories
+      FROM hn_stories
       WHERE LOWER(author) = LOWER(${String(u.username)});
     `)
     const sRow = extractRows(storiesRes)[0]

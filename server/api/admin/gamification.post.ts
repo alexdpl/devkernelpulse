@@ -200,7 +200,7 @@ export default defineEventHandler(async (event) => {
 
     const slug = `bounty-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}-${Date.now().toString().slice(-4)}`
     await db.execute(sql`
-      INSERT INTO bounties (slug, title, description, cost_amount, currency, badge_slug, icon_svg, color_tone, is_active)
+      INSERT INTO dkp_bounties (slug, title, description, cost_amount, currency, badge_slug, icon_svg, color_tone, is_active)
       VALUES (${slug}, ${title}, ${description}, ${costAmount}, ${currency}, ${badgeSlug}, ${iconSvg}, ${colorTone}, TRUE);
     `)
     return { success: true, message: `Premio Bounty "${title}" pubblicato nello Store!` }

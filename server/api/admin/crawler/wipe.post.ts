@@ -1,24 +1,16 @@
-// server/api/admin/crawler/wipe.post.ts
-import { getDb } from '~~/server/utils/db'
+import { defineEventHandler, readBody, createError, setResponseHeader } from 'h3'
 import { sql } from 'drizzle-orm'
+import { queryRows } from '~~/server/utils/pureSql'
 
 export default defineEventHandler(async (event) => {
-  try {
-    const db = await getDb()
-    if (!db) throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile' })
+  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
 
-    // Usiamo il nome corretto della tabella presente nello schema: "pulse_stories"
-    await db.execute(sql`TRUNCATE TABLE pulse_stories RESTART IDENTITY CASCADE;`)
-
-    return {
-      success: true,
-      message: 'Wipe completato: Tutti i dati ingestiti dal Crawler sono stati eliminati definitivamente.'
-    }
-  } catch (err: any) {
-    console.error('[CRAWLER WIPE ERROR]:', err?.message)
-    throw createError({
-      statusCode: 500,
-      statusMessage: err?.message || 'Impossibile svuotare la tabella del database'
-    })
+  const body = await readBody<{ confirm?: string }>(event)
+  if (body?.confirm !== 'WIPE_HN_STORIES') {
+    throw createError({ statusCode: 400, statusMessage: 'Missing confirmation token WIPE_HN_STORIES' })
   }
+
+  await queryRows(sql`TRUNCATE TABLE hn_stories RESTART IDENTITY CASCADE`)
+
+  return { ok: true, version: 'v2.7.0-PURE-SQL-NEXT', wiped: 'hn_stories' }
 })

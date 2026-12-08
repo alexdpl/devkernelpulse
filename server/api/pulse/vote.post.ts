@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 400, statusMessage: 'Parametri mancanti' })
     }
 
-    // Correzione v2.5-GOLD: getDb() è asincrono
+    // Correzione v2.7.0-PURE-SQL-NEXT: getDb() è asincrono
     const db = await getDb()
     if (!db) throw createError({ statusCode: 500, statusMessage: 'Database non disponibile' })
 
@@ -35,10 +35,10 @@ export default defineEventHandler(async (event) => {
 
     // 3. Incrementiamo i punti del post
     await db.execute(sql`
-      UPDATE pulse_stories SET points = points + 1 WHERE id = ${storyId};
+      UPDATE hn_stories SET points = points + 1 WHERE id = ${storyId};
     `)
 
-    // 4. GAMIFICATION v2.5-GOLD: Assegniamo +5 XP all'utente e registriamo la transazione
+    // 4. GAMIFICATION v2.7.0-PURE-SQL-NEXT: Assegniamo +5 XP all'utente e registriamo la transazione
     const rewardXp = 5
     await db.update(users)
       .set({ xp: sql`COALESCE(xp, 0) + ${rewardXp}` })

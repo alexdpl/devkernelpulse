@@ -1,56 +1,123 @@
-// server/routes/sitemap.xml.ts
 import { defineEventHandler, setResponseHeader } from 'h3'
-import {
-  DKP_CANONICAL_ORIGIN,
-  DKP_STATIC_ROUTES,
-  escapeXml,
-  fetchIndexableDkpContent
-} from '~~/server/utils/dkpSeoEngine'
+import { sql } from 'drizzle-orm'
+import { getDb } from '~~/server/utils/db'
+
+interface SitemapEntry {
+  loc: string
+  lastmod?: string
+  changefreq: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly'
+  priority: string
+}
+
+function escapeXml(unsafe: string): string {
+  return unsafe
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+function formatIsoDate(val: unknown): string | undefined {
+  if (!val) return undefined
+  const d = new Date(String(val))
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString()
+}
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
-  setResponseHeader(event, 'Cache-Control', 'public, max-age=900, s-maxage=900')
-
+  const config = useRuntimeConfig(event)
+  const baseUrl = (config.public?.siteUrl || 'https://devkernelpulse.org').replace(/\/+$/, '')
   const nowIso = new Date().toISOString()
-  const urls: string[] = []
 
-  // 1. Route statiche verificate (core, docs, tools, community, legal)
-  for (const r of DKP_STATIC_ROUTES) {
-    const loc = `${DKP_CANONICAL_ORIGIN}${r.path || '/'}`
-    urls.push(
-      `  <url><loc>${escapeXml(loc)}</loc><lastmod>${nowIso}</lastmod><changefreq>${r.changefreq}</changefreq><priority>${r.priority}</priority></url>`
-    )
-  }
+  const entries: SitemapEntry[] = [
+    { loc: `${baseUrl}/`, lastmod: nowIso, changefreq: 'hourly', priority: '1.0' },
+    { loc: `${baseUrl}/news`, lastmod: nowIso, changefreq: 'hourly', priority: '0.9' },
+    { loc: `${baseUrl}/newest`, lastmod: nowIso, changefreq: 'hourly', priority: '0.8' },
+    { loc: `${baseUrl}/ask`, lastmod: nowIso, changefreq: 'hourly', priority: '0.8' },
+    { loc: `${baseUrl}/show`, lastmod: nowIso, changefreq: 'hourly', priority: '0.8' },
+    { loc: `${baseUrl}/jobs`, lastmod: nowIso, changefreq: 'daily', priority: '0.8' },
+    { loc: `${baseUrl}/blog`, lastmod: nowIso, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/nodes`, lastmod: nowIso, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/docs`, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${baseUrl}/docs/faq`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${baseUrl}/docs/ecosystem`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${baseUrl}/tools`, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${baseUrl}/shop`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${baseUrl}/features`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${baseUrl}/roadmap`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: '0.6' },
+    { loc: `${baseUrl}/status`, changefreq: 'daily', priority: '0.5' },
+    { loc: `${baseUrl}/contact`, changefreq: 'monthly', priority: '0.5' }
+  ]
 
-  // 2. Contenuti dinamici da NeonDB
-  const { posts, nodes, threads, stories } = await fetchIndexableDkpContent()
+  try {
+    const db = await getDb()
+    if (db) {
+      try {
+        const nodesRes = await db.execute(sql`SELECT * FROM nodes ORDER BY id ASC LIMIT 500`)
+        const nodeRows = Array.isArray(nodesRes) ? nodesRes : (nodesRes as any)?.rows ?? []
+        for (const row of nodeRows) {
+          if (!row?.slug) continue
+          entries.push({
+            loc: `${baseUrl}/nodes/${encodeURIComponent(String(row.slug))}`,
+            lastmod: formatIsoDate(row.updated_at || row.created_at),
+            changefreq: 'daily',
+            priority: '0.8'
+          })
+        }
+      } catch {}
 
-  for (const post of posts) {
-    urls.push(
-      `  <url><loc>${escapeXml(post.url)}</loc><lastmod>${escapeXml(post.updatedAt)}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`
-    )
-  }
+      try {
+        const blogRes = await db.execute(sql`SELECT * FROM dkp_blog_posts ORDER BY id DESC LIMIT 1000`)
+        const blogRows = Array.isArray(blogRes) ? blogRes : (blogRes as any)?.rows ?? []
+        for (const row of blogRows) {
+          if (!row?.slug) continue
+          if (row.status && String(row.status).toLowerCase() !== 'published') continue
+          if (row.published !== undefined && !row.published) continue
 
-  for (const node of nodes) {
-    urls.push(
-      `  <url><loc>${escapeXml(node.url)}</loc><lastmod>${escapeXml(node.updatedAt)}</lastmod><changefreq>daily</changefreq><priority>0.85</priority></url>`
-    )
-  }
+          entries.push({
+            loc: `${baseUrl}/blog/${encodeURIComponent(String(row.slug))}`,
+            lastmod: formatIsoDate(row.updated_at || row.published_at || row.created_at),
+            changefreq: 'weekly',
+            priority: '0.85'
+          })
+        }
+      } catch {}
 
-  for (const thread of threads) {
-    urls.push(
-      `  <url><loc>${escapeXml(thread.url)}</loc><lastmod>${escapeXml(thread.updatedAt)}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`
-    )
-  }
+      try {
+        const storiesRes = await db.execute(sql`
+          SELECT id, created_at
+          FROM hn_stories
+          ORDER BY id DESC
+          LIMIT 2000
+        `)
+        const storyRows = Array.isArray(storiesRes) ? storiesRes : (storiesRes as any)?.rows ?? []
+        for (const row of storyRows) {
+          if (!row?.id) continue
+          entries.push({
+            loc: `${baseUrl}/item/${encodeURIComponent(String(row.id))}`,
+            lastmod: formatIsoDate(row.created_at),
+            changefreq: 'daily',
+            priority: '0.65'
+          })
+        }
+      } catch {}
+    }
+  } catch {}
 
-  for (const story of stories) {
-    urls.push(
-      `  <url><loc>${escapeXml(story.url)}</loc><lastmod>${escapeXml(story.updatedAt)}</lastmod><changefreq>weekly</changefreq><priority>0.75</priority></url>`
-    )
-  }
+  const urlNodes = entries
+    .map((entry) => {
+      const lastmodTag = entry.lastmod ? `\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>` : ''
+      return `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>${lastmodTag}\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
+    })
+    .join('\n')
 
-  return `<?xml version="1.0" encoding="UTF-8"?>
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.join('\n')}
+${urlNodes}
 </urlset>`
+
+  setResponseHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  return xml
 })

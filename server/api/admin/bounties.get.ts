@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
         INSERT INTO dkp_bounties (title, category, difficulty, reward_eur, reward_xp, status, repo_url, description)
         VALUES
           ('Hardening SAST Parser per Snippet Rust & C++', 'Security & SAST', 'HARD', 350, 1200, 'OPEN', 'https://github.com/devkernelpulse', 'Estendere le regole euristiche AST di Pulse Sentinel per rilevare unsafe block e buffer overflow.'),
-          ('Ottimizzazione Query Pure SQL Feed Cursor', 'Core Kernel', 'MEDIUM', 200, 750, 'IN_REVIEW', 'https://github.com/devkernelpulse', 'Ridurre la latenza p95 sotto 18ms sulle query paginate di pulse_stories.'),
+          ('Ottimizzazione Query Pure SQL Feed Cursor', 'Core Kernel', 'MEDIUM', 200, 750, 'IN_REVIEW', 'https://github.com/devkernelpulse', 'Ridurre la latenza p95 sotto 18ms sulle query paginate di hn_stories.'),
           ('Connettore Webhook Telemetry BEMYAGENT TTEV', 'AI Sentinel', 'CRITICAL', 500, 2000, 'OPEN', 'https://github.com/devkernelpulse', 'Implementare firma HMAC-SHA256 e retry esponenziale per gli eventi sentinella.');
       `)
     }
@@ -60,7 +60,7 @@ export default defineEventHandler(async (event) => {
 
     return { success: true, data: extractRows(res) }
   } catch (err: any) {
-    console.error('[API /api/admin/bounties GET] Errore:', err)
-    return { success: false, data: [], error: err?.message || 'Errore lettura bounties' }
+    console.error('[API /api/admin/dkp_bounties GET] Errore:', err)
+    return { success: false, data: [], error: err?.message || 'Errore lettura dkp_bounties' }
   }
 })

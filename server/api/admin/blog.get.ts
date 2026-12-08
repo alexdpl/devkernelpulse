@@ -27,14 +27,14 @@ export default defineEventHandler(async (event) => {
     SELECT table_name
     FROM information_schema.tables
     WHERE table_schema = 'public'
-      AND table_name IN ('blog_posts', 'blog_categories', 'dkp_blog_posts', 'dkp_blog_categories');
+      AND table_name IN ('blog_posts', 'dkp_blog_categories', 'dkp_blog_posts', 'dkp_blog_categories');
   `)
   const existingTables = new Set(extractRows(tablesRes).map((r: any) => String(r.table_name)))
 
-  // Mappa ID -> Nome Categoria se blog_categories esiste
+  // Mappa ID -> Nome Categoria se dkp_blog_categories esiste
   const catIdMap = new Map<number, string>()
-  if (existingTables.has('blog_categories')) {
-    const bcRes = await db.execute(sql`SELECT * FROM blog_categories;`).catch(() => null)
+  if (existingTables.has('dkp_blog_categories')) {
+    const bcRes = await db.execute(sql`SELECT * FROM dkp_blog_categories;`).catch(() => null)
     extractRows(bcRes).forEach((c: any) => {
       if (c.id) catIdMap.set(Number(c.id), String(c.name || c.title || 'Architecture'))
     })

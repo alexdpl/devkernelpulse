@@ -75,7 +75,7 @@ export class DKPCrawlerEngine {
         for (const article of devToRes) {
           const sanitized = sanitizeUrl(article.url, article.title)
           await db.execute(sql`
-            INSERT INTO pulse_stories (title, url, domain, type, author, points, xp_awarded)
+            INSERT INTO hn_stories (title, url, domain, type, author, points, xp_awarded)
             VALUES (${article.title || 'Senza titolo'}, ${sanitized.url}, ${sanitized.domain}, 'news', ${article.user?.username || 'devto_bot'}, ${article.public_reactions_count || 10}, 15)
             ON CONFLICT DO NOTHING;
           `)
@@ -92,7 +92,7 @@ export class DKPCrawlerEngine {
           if (item && item.title) {
             const sanitized = sanitizeUrl(item.url || `https://news.ycombinator.com/item?id=${id}`, item.title)
             await db.execute(sql`
-              INSERT INTO pulse_stories (title, url, domain, type, author, points, xp_awarded)
+              INSERT INTO hn_stories (title, url, domain, type, author, points, xp_awarded)
               VALUES (${String(item.title)}, ${sanitized.url}, ${sanitized.domain}, 'news', ${String(item.by || 'hn_crawler')}, ${item.score || 1}, 15)
               ON CONFLICT DO NOTHING;
             `)
@@ -114,7 +114,7 @@ export class DKPCrawlerEngine {
         if (item && item.title) {
           const sanitized = sanitizeUrl(item.url || `https://news.ycombinator.com/item?id=${id}`, item.title)
           await db.execute(sql`
-            INSERT INTO pulse_stories (title, url, domain, type, author, points, xp_awarded)
+            INSERT INTO hn_stories (title, url, domain, type, author, points, xp_awarded)
             VALUES (${String(item.title)}, ${sanitized.url}, ${sanitized.domain}, 'ask', ${String(item.by || 'community_ask')}, ${item.score || 1}, 20)
             ON CONFLICT DO NOTHING;
           `)
@@ -136,7 +136,7 @@ export class DKPCrawlerEngine {
           const title = `${repo.full_name} - ${repo.description || 'Open Source Project'}`
           const sanitized = sanitizeUrl(repo.html_url, repo.name)
           await db.execute(sql`
-            INSERT INTO pulse_stories (title, url, domain, type, author, points, xp_awarded)
+            INSERT INTO hn_stories (title, url, domain, type, author, points, xp_awarded)
             VALUES (${title}, ${sanitized.url}, 'github.com', 'show', ${repo.owner?.login || 'github_user'}, ${repo.stargazers_count || 50}, 30)
             ON CONFLICT DO NOTHING;
           `)
@@ -158,7 +158,7 @@ export class DKPCrawlerEngine {
           const sanitized = sanitizeUrl(job.url || job.apply_url, title)
 
           await db.execute(sql`
-            INSERT INTO pulse_stories (title, url, domain, type, author, points, xp_awarded)
+            INSERT INTO hn_stories (title, url, domain, type, author, points, xp_awarded)
             VALUES (${title}, ${sanitized.url}, 'remoteok.com', 'jobs', ${job.company || 'RemoteOK'}, 10, 25)
             ON CONFLICT DO NOTHING;
           `)
@@ -178,7 +178,7 @@ export class DKPCrawlerEngine {
           for (const proj of gitlabRes) {
             const sanitized = sanitizeUrl(proj.web_url, proj.name)
             await db.execute(sql`
-              INSERT INTO pulse_stories (title, url, domain, type, author, points, xp_awarded)
+              INSERT INTO hn_stories (title, url, domain, type, author, points, xp_awarded)
               VALUES (${`GitLab OpenSource: ${proj.name} -${proj.description || 'DevOps & CI/CD'}`}, ${sanitized.url}, 'gitlab.com', 'news', ${proj.namespace?.name || 'gitlab_user'}, 25, 20)
               ON CONFLICT DO NOTHING;
             `)
@@ -289,7 +289,7 @@ export class DKPCrawlerEngine {
     if (!db) throw new Error('DB non disponibile')
 
     await db.execute(sql`
-      DELETE FROM pulse_stories a USING pulse_stories b
+      DELETE FROM hn_stories a USING hn_stories b
       WHERE a.id < b.id AND a.url = b.url;
     `)
 

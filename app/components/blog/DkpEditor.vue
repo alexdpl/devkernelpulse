@@ -438,7 +438,7 @@ async function runAiAssist(mode: 'generate_draft' | 'expand' | 'security_audit' 
   pushUndoSnapshot(content.value)
 
   try {
-    const res: any = await $fetch('/api/admin/ai-assist', {
+    const res: any = await $dkpAdmin('/api/admin/ai-assist', {
       method: 'POST',
       body: {
         mode,

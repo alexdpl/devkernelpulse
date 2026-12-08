@@ -1,1 +1,0 @@
-function o(o){return Array.isArray(o)?o[0]??"":o??""}globalThis.process??={env:{NODE_ENV:"production",EXPO_OS:"web"},platform:"web",version:"",nextTick:o=>setTimeout(o,0)},globalThis.__zod_globalConfig??={},globalThis.__zod_globalConfig.jitless=!0;export{o as a};

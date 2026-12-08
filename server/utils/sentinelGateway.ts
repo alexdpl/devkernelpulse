@@ -20,7 +20,7 @@ export async function analyzeContentWithSentinel(
   const geminiApiKey = config.geminiApiKey || process.env.GEMINI_API_KEY
   const openAiApiKey = config.openaiApiKey || process.env.OPENAI_API_KEY
 
-  const systemPrompt = `Sei Sentinel v2.5-GOLD, l'agente di moderazione e sicurezza dell'ecosistema DevKernelPulse.
+  const systemPrompt = `Sei Sentinel v2.7.0-PURE-SQL-NEXT, l'agente di moderazione e sicurezza dell'ecosistema DevKernelPulse.
   Analizza il seguente contenuto (${contextType}) e restituisci ESCLUSIVAMENTE un oggetto JSON valido con la seguente struttura:
   {
     "allowed": true/false,

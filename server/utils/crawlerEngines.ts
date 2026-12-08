@@ -31,7 +31,7 @@ export async function runEngineNews(limit = 5) {
         const generatedSlug = slugify(article.title) || `devto-${article.id || Date.now()}`
         
         await db.execute(sql`
-          INSERT INTO pulse_stories (title, slug, url, domain, type, author, points, xp_awarded)
+          INSERT INTO hn_stories (title, slug, url, domain, type, author, points, xp_awarded)
           VALUES (${article.title}, ${generatedSlug}, ${sanitized.url}, ${sanitized.domain}, 'news', ${article.user?.username || 'devto_bot'}, ${article.public_reactions_count || 10}, 15)
           ON CONFLICT (url) DO NOTHING;
         `)
@@ -51,7 +51,7 @@ export async function runEngineNews(limit = 5) {
           const generatedSlug = slugify(item.title) || `hn-${item.id}`
           
           await db.execute(sql`
-            INSERT INTO pulse_stories (title, slug, url, domain, type, author, points, xp_awarded)
+            INSERT INTO hn_stories (title, slug, url, domain, type, author, points, xp_awarded)
             VALUES (${item.title}, ${generatedSlug}, ${sanitized.url}, ${sanitized.domain}, 'news', ${item.by || 'hn_crawler'}, ${item.score || 1}, 15)
             ON CONFLICT (url) DO NOTHING;
           `)
@@ -88,7 +88,7 @@ export async function runEngineAsk(limit = 5) {
           const generatedSlug = slugify(item.title) || `hn-ask-${item.id}`
           
           await db.execute(sql`
-            INSERT INTO pulse_stories (title, slug, url, domain, type, author, points, xp_awarded)
+            INSERT INTO hn_stories (title, slug, url, domain, type, author, points, xp_awarded)
             VALUES (${item.title}, ${generatedSlug}, ${sanitized.url}, 'devkernelpulse.org', 'ask', ${item.by || 'community_ask'}, ${item.score || 1}, 20)
             ON CONFLICT (url) DO NOTHING;
           `)
@@ -125,7 +125,7 @@ export async function runEngineShow(limit = 5) {
         const generatedSlug = slugify(repo.full_name) || `gh-${repo.id}`
         
         await db.execute(sql`
-          INSERT INTO pulse_stories (title, slug, url, domain, type, author, points, xp_awarded)
+          INSERT INTO hn_stories (title, slug, url, domain, type, author, points, xp_awarded)
           VALUES (${fullTitle}, ${generatedSlug}, ${sanitized.url}, 'github.com', 'show', ${repo.owner?.login || 'github_user'}, ${repo.stargazers_count || 50}, 30)
           ON CONFLICT (url) DO NOTHING;
         `)
@@ -157,7 +157,7 @@ export async function runEngineJobs(limit = 5) {
         const generatedSlug = slugify(`${job.position}-${job.company}`) || `job-${job.id || Date.now()}`
 
         await db.execute(sql`
-          INSERT INTO pulse_stories (title, slug, url, domain, type, author, points, xp_awarded)
+          INSERT INTO hn_stories (title, slug, url, domain, type, author, points, xp_awarded)
           VALUES (${title}, ${generatedSlug}, ${sanitized.url}, 'remoteok.com', 'jobs', ${job.company || 'RemoteOK'}, 10, 25)
           ON CONFLICT (url) DO NOTHING;
         `)

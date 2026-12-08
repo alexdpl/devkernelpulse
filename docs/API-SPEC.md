@@ -11,9 +11,9 @@ Documentazione degli endpoint pubblici e autenticati dell'infrastruttura **DevKe
 Gli endpoint protetti e i tool AI/Sentinel accettano una chiave API `dkp_live_...` tramite header:
 
 ```http
-Authorization: Bearer dkp_live_xxxxxxxxxxxxxxxxxxxxxxxx
+Authorization: Bearer dkp_live_test_example_placeholder
 # oppure
-x-api-key: dkp_live_xxxxxxxxxxxxxxxxxxxxxxxx
+x-api-key: dkp_live_test_example_placeholder
 ```
 
 #🤖 POST /api/tools/ai-scan & /api/tools/sentinel-scan

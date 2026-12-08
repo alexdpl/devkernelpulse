@@ -43,7 +43,7 @@ export default defineEventHandler(async () => {
 
   return {
     success: true,
-    version: 'v2.6-PURE-SQL',
+    version: 'v2.7.0-PURE-SQL-NEXT',
     completion: computeCompletion(milestones),
     milestones
   }

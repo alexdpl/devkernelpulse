@@ -182,7 +182,7 @@ async function handleUpvote() {
   const res: any = await $fetch('/api/news/vote', {
     method: 'POST',
     credentials: 'include',
-    headers: getDkpClientAuthHeaders(),
+    headers: getClientAuthHeaders(),
     body: { itemId: story.value.id }
   }).catch(() => null)
   const gained = Number(res?.xpAwarded || 5)
@@ -208,7 +208,7 @@ async function handleJobApply() {
   const res: any = await $fetch('/api/news/apply', {
     method: 'POST',
     credentials: 'include',
-    headers: getDkpClientAuthHeaders(),
+    headers: getClientAuthHeaders(),
     body: { itemId: story.value.id, slug: effectiveSlug.value }
   }).catch(() => null)
   const gained = Number(res?.xpAwarded || 25)

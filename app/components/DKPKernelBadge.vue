@@ -132,7 +132,7 @@ async function syncTelemetryData() {
   // 2. Sync latenza Pure SQL (diagnostica completa per admin, health check pubblico per visitatori)
   try {
     if (isAdmin.value) {
-      const diag: any = await $fetch('/api/admin/diagnostic')
+      const diag: any = await $dkpAdmin('/api/admin/diagnostic')
       if (diag?.success) {
         dbStatus.value = diag.dbStatus || 'CONNECTED'
         dbLatency.value = Number(diag.latencyMs || 14)

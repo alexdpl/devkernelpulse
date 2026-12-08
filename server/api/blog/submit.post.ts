@@ -228,14 +228,14 @@ Risultato scansione statica locale: ${staticSastStatus} (Problemi trovati: ${tot
           ? sql`${JSON.stringify(cleanTags)}::jsonb`
           : sql`${JSON.stringify(cleanTags)}`
 
-      // Risolvi category_id da blog_categories
+      // Risolvi category_id da dkp_blog_categories
       const catName = String(category || 'DKP Ecosystem & Releases').trim()
       const catSlug = slugify(catName) || 'dkp-ecosystem-releases'
       let categoryId: number | null = null
 
       const existingCat = extractRows(
         await db.execute(sql`
-          SELECT id FROM blog_categories WHERE slug = ${catSlug} OR name ILIKE ${catName} LIMIT 1;
+          SELECT id FROM dkp_blog_categories WHERE slug = ${catSlug} OR name ILIKE ${catName} LIMIT 1;
         `)
       )[0]
 
@@ -244,7 +244,7 @@ Risultato scansione statica locale: ${staticSastStatus} (Problemi trovati: ${tot
       } else {
         const createdCat = extractRows(
           await db.execute(sql`
-            INSERT INTO blog_categories (name, slug)
+            INSERT INTO dkp_blog_categories (name, slug)
             VALUES (${catName}, ${catSlug})
             ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
             RETURNING id;

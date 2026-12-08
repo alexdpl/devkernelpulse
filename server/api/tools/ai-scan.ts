@@ -126,7 +126,7 @@ export default defineEventHandler(async (event) => {
 
     // 7. SINTESI AI DINAMICA
     let aiSummary = `L'agente ha analizzato ${repoPath.split('/')[1]}. Stack primario basato su ${detectedStack.slice(0, 2).join(' e ')}. `
-    if (score >= 90) aiSummary += `Architettura eccezionale, il codice rispetta in pieno gli standard DKP v2.5-GOLD.`
+    if (score >= 90) aiSummary += `Architettura eccezionale, il codice rispetta in pieno gli standard DKP v2.7.0-PURE-SQL-NEXT.`
     else if (score >= 70) aiSummary += `Repository solida, ma mancano alcune pratiche core (vedi roadmap) per raggiungere il tier S.`
     else aiSummary += `La struttura è basilare. È necessario implementare test e documentazione per garantire scalabilità.`
 

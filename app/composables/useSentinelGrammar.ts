@@ -286,7 +286,7 @@ export function useSentinelGrammar(
     const baselineForDiff = String(contentRef.value || '')
 
     try {
-      const res: any = await $fetch('/api/admin/ai-assist', {
+      const res: any = await $dkpAdmin('/api/admin/ai-assist', {
         method: 'POST',
         body: {
           mode: 'grammar_fix',

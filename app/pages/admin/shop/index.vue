@@ -228,7 +228,7 @@ async function createLiveCampaign() {
 async function toggleCampaignStatus(campaign: LiveAdCampaign) {
   const nextStatus = campaign.status === 'active' ? 'paused' : 'active'
   try {
-    await $fetch(`/api/admin/ads/${campaign.id}`, {
+    await $dkpAdmin(`/api/admin/ads/${campaign.id}`, {
       method: 'PATCH',
       body: { status: nextStatus }
     })
@@ -245,7 +245,7 @@ async function toggleCampaignStatus(campaign: LiveAdCampaign) {
 async function deleteCampaign(campaign: LiveAdCampaign) {
   if (!confirm(`Eliminare definitivamente la campagna "${campaign.title}" da Neon DB?`)) return
   try {
-    await $fetch(`/api/admin/ads/${campaign.id}`, {
+    await $dkpAdmin(`/api/admin/ads/${campaign.id}`, {
       method: 'DELETE'
     })
     triggerToast('Campagna rimossa dal database.', 'success')

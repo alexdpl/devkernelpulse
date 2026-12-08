@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
 
   const existingRes = await db.execute(sql`
     SELECT id, author, author_id AS "authorId"
-    FROM pulse_stories
+    FROM hn_stories
     WHERE id = ${storyId}
     LIMIT 1;
   `)
@@ -52,7 +52,7 @@ export default defineEventHandler(async (event) => {
   `).catch(() => null)
 
   await db.execute(sql`
-    DELETE FROM pulse_stories
+    DELETE FROM hn_stories
     WHERE id = ${storyId};
   `)
 

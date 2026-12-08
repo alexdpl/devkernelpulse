@@ -1,6 +1,7 @@
 <!-- app/pages/tools/cli-toolkit.vue -->
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue'
+import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({

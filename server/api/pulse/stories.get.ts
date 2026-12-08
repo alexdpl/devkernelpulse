@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
 
     // 1. Conteggio totale
     const countResult: any = await db.execute(sql`
-      SELECT COUNT(*)::int as total FROM pulse_stories WHERE type = ${type};
+      SELECT COUNT(*)::int as total FROM hn_stories WHERE type = ${type};
     `)
     const rowsCount = countResult?.rows || countResult || []
     const totalItems = rowsCount[0]?.total ?? 0
@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
     // 2. Query Paginata
     const result: any = await db.execute(sql`
       SELECT id, title, url, domain, type, author, points, comments_count, xp_awarded, created_at
-      FROM pulse_stories
+      FROM hn_stories
       WHERE type = ${type}
       ORDER BY created_at DESC, points DESC
       LIMIT ${limit} OFFSET ${offset};

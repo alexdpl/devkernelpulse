@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
       newPoints = updated?.points || 0
     }
 
-    // GAMIFICATION v2.5-GOLD: Assegniamo +5 XP all'utente per aver votato nel feed
+    // GAMIFICATION v2.7.0-PURE-SQL-NEXT: Assegniamo +5 XP all'utente per aver votato nel feed
     const rewardXp = 5
     await db.update(users)
       .set({ xp: sql`COALESCE(xp, 0) + ${rewardXp}` })

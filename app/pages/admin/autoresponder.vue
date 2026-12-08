@@ -41,7 +41,7 @@ const triggerOptions = [
 async function fetchRules() {
   isLoading.value = true
   try {
-    const res: any = await $fetch(`/api/admin/autoresponder?_t=${Date.now()}`)
+    const res: any = await $dkpAdmin(`/api/admin/autoresponder?_t=${Date.now()}`)
     if (res?.success) rules.value = res.rules || []
   } finally {
     isLoading.value = false
@@ -52,7 +52,7 @@ async function createRule() {
   if (!form.value.subject.trim()) return
   isSaving.value = true
   try {
-    const res: any = await $fetch('/api/admin/autoresponder', {
+    const res: any = await $dkpAdmin('/api/admin/autoresponder', {
       method: 'POST',
       body: { action: 'create', ...form.value }
     })
@@ -68,13 +68,13 @@ async function createRule() {
 }
 
 async function toggleRule(id: number) {
-  await $fetch('/api/admin/autoresponder', { method: 'POST', body: { action: 'toggle', id } })
+  await $dkpAdmin('/api/admin/autoresponder', { method: 'POST', body: { action: 'toggle', id } })
   await fetchRules()
 }
 
 async function deleteRule(id: number) {
   if (!confirm('Eliminare questa regola di risposta automatica?')) return
-  await $fetch('/api/admin/autoresponder', { method: 'POST', body: { action: 'delete', id } })
+  await $dkpAdmin('/api/admin/autoresponder', { method: 'POST', body: { action: 'delete', id } })
   await fetchRules()
 }
 

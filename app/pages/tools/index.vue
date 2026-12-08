@@ -105,56 +105,7 @@ const developerToolsCatalog = [
   }
 ]
 
-const hydratedDkpApiKey = ref('')
-const hydratingExplorerKey = ref(false)
 
-function injectDkpKeyIntoExplorerState(key: string) {
-  if (!key) return
-  hydratedDkpApiKey.value = key
-
-  // 1. Popola eventuale ref dedicato al campo DKP Key
-  if (typeof apiKeyInput !== 'undefined') apiKeyInput.value = key
-  if (typeof dkpKey !== 'undefined') dkpKey.value = key
-  if (typeof apiKey !== 'undefined') apiKey.value = key
-
-  // 2. Aggiorna la variabile d'ambiente {{DKP_API_KEY}} nella collection Env
-  const envCandidates = [
-    typeof envVars !== 'undefined' ? envVars : null,
-    typeof environment !== 'undefined' ? environment : null,
-    typeof variables !== 'undefined' ? variables : null
-  ].filter(Boolean)
-
-  for (const envRef of envCandidates) {
-    const val = (envRef as any).value
-    if (Array.isArray(val)) {
-      const existing = val.find((item: any) => String(item?.key || item?.name || '').toUpperCase() === 'DKP_API_KEY')
-      if (existing) {
-        existing.value = key
-      } else {
-        val.push({ key: 'DKP_API_KEY', value: key, secret: true })
-      }
-    } else if (val && typeof val === 'object') {
-      val.DKP_API_KEY = key
-    }
-  }
-}
-
-async function hydrateUserDkpApiKey(forceRefresh = false) {
-  if (!import.meta.client || hydratingExplorerKey.value) return
-  hydratingExplorerKey.value = true
-  try {
-    const res: any = await $fetch('/api/user/explorer-key', { headers: getDkpClientAuthHeaders() }).catch(() => null)
-    if (res?.authenticated && res?.apiKey) {
-      injectDkpKeyIntoExplorerState(res.apiKey)
-    }
-  } finally {
-    hydratingExplorerKey.value = false
-  }
-}
-
-onMounted(() => {
-  hydrateUserDkpApiKey(false)
-})
 
 </script>
 

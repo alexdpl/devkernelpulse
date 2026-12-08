@@ -174,14 +174,14 @@ async function loadOverview() {
   isLoading.value = true
   try {
     const [diagRes, nodesRes, mailRes, subRes, bountiesRes, usersRes, vaultRes, depRes]: any[] = await Promise.all([
-      $fetch(`/api/admin/diagnostic?_t=${Date.now()}`).catch(() => null),
-      $fetch('/api/admin/nodes').catch(() => null),
+      $dkpAdmin(`/api/admin/diagnostic?_t=${Date.now()}`).catch(() => null),
+      $dkpAdmin('/api/admin/nodes').catch(() => null),
       $fetch('/api/mail').catch(() => null),
       $fetch('/api/newsletter/subscribers').catch(() => null),
-      $fetch('/api/admin/bounties').catch(() => null),
-      $fetch('/api/admin/users').catch(() => null),
+      $dkpAdmin('/api/admin/bounties').catch(() => null),
+      $dkpAdmin('/api/admin/users').catch(() => null),
       $fetch('/api/vault/ledger?limit=5').catch(() => null),
-      $fetch('/api/admin/dependabot').catch(() => null)
+      $dkpAdmin('/api/admin/dependabot').catch(() => null)
     ])
 
     if (diagRes) {

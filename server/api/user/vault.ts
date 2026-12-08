@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
         sastStatus: sastStatus || 'PASSED',
         snippet: cleanCode.substring(0, 120),
         codeLength: cleanCode.length,
-        engineVersion: 'DKP-Vault-v2.6-PURE-SQL'
+        engineVersion: 'DKP-Vault-v2.7.0-PURE-SQL-NEXT'
       })
 
       // 1. Inserimento Pure SQL nella tabella reale vault_certs

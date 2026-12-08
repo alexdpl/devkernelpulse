@@ -14,7 +14,7 @@ export default defineEventHandler(async () => {
     success: true,
     status: 'NEXUS_ONLINE',
     host: 'mail.devkernelpulse.org',
-    version: 'v2.6-PURE-SQL',
+    version: 'v2.7.0-PURE-SQL-NEXT',
     dbConnected,
     timestamp: new Date().toISOString()
   }

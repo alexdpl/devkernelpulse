@@ -26,17 +26,18 @@ const generatedSecret = ref('')
 const feedbackMsg = ref('')
 
 const endpoints = [
-  { method: 'GET', path: '/api/v2.6/stories', auth: 'Public / Bearer', status: 'ONLINE' },
-  { method: 'POST', path: '/api/ai/sentinel', auth: 'Bearer API Key', status: 'ONLINE' },
-  { method: 'POST', path: '/api/vault/notarize', auth: 'Bearer API Key', status: 'ONLINE' },
-  { method: 'GET', path: '/api/vault/verify', auth: 'Public / Bearer', status: 'ONLINE' },
-  { method: 'POST', path: '/api/mail/send', auth: 'Admin Session', status: 'ONLINE' }
+  { method: 'GET', path: '/api/news', auth: 'Public / Bearer', status: 'ONLINE' },
+  { method: 'POST', path: '/api/tools/sentinel-scan', auth: 'Public / Bearer Key', status: 'ONLINE' },
+  { method: 'POST', path: '/api/tools/ai-code-scan', auth: 'Session / Bearer', status: 'ONLINE' },
+  { method: 'POST', path: '/api/nexus/execute', auth: 'Session / Bearer', status: 'ONLINE' },
+  { method: 'POST', path: '/api/user/vault', auth: 'Session / Bearer', status: 'ONLINE' },
+  { method: 'GET', path: '/api/v1/data', auth: 'Bearer API Key', status: 'ONLINE' }
 ]
 
 async function fetchKeys() {
   isLoading.value = true
   try {
-    const res: any = await $fetch(`/api/admin/api-gateway?_t=${Date.now()}`)
+    const res: any = await $dkpAdmin(`/api/admin/api-gateway?_t=${Date.now()}`)
     if (res?.success) apiKeys.value = res.keys || []
   } finally {
     isLoading.value = false
@@ -45,7 +46,7 @@ async function fetchKeys() {
 
 async function createKey() {
   if (!newLabel.value.trim()) return
-  const res: any = await $fetch('/api/admin/api-gateway', {
+  const res: any = await $dkpAdmin('/api/admin/api-gateway', {
     method: 'POST',
     body: { action: 'create', label: newLabel.value, tier: newTier.value, rateLimitRpm: newRpm.value }
   })
@@ -58,13 +59,13 @@ async function createKey() {
 }
 
 async function toggleKey(id: number) {
-  await $fetch('/api/admin/api-gateway', { method: 'POST', body: { action: 'toggle', id } })
+  await $dkpAdmin('/api/admin/api-gateway', { method: 'POST', body: { action: 'toggle', id } })
   await fetchKeys()
 }
 
 async function deleteKey(id: number) {
   if (!confirm('Revocare ed eliminare definitivamente questa API Key?')) return
-  await $fetch('/api/admin/api-gateway', { method: 'POST', body: { action: 'delete', id } })
+  await $dkpAdmin('/api/admin/api-gateway', { method: 'POST', body: { action: 'delete', id } })
   await fetchKeys()
 }
 

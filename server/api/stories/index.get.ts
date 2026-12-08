@@ -49,7 +49,7 @@ export default defineEventHandler(async (event) => {
   try {
     // 1. Conteggio totale per tipo
     const countRes: any = await db.execute(sql`
-      SELECT COUNT(*) as count FROM pulse_stories WHERE type = ${type};
+      SELECT COUNT(*) as count FROM hn_stories WHERE type = ${type};
     `)
     const total = parseInt(countRes?.rows?.[0]?.count || countRes?.[0]?.count || '0')
     const totalPages = Math.ceil(total / limit) || 1
@@ -57,7 +57,7 @@ export default defineEventHandler(async (event) => {
     // 2. Fetch notizie per pagina
     const storiesRes: any = await db.execute(sql`
       SELECT id, title, url, domain, points, author, type, created_at
-      FROM pulse_stories
+      FROM hn_stories
       WHERE type = ${type}
       ORDER BY created_at DESC
       LIMIT ${limit} OFFSET ${offset};

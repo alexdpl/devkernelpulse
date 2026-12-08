@@ -7,6 +7,6 @@ export default defineEventHandler((event) => {
 
   return {
     success: true,
-    message: 'Logout completato e sessione distrutta (DKP v2.6-PURE-SQL).'
+    message: 'Logout completato e sessione distrutta (DKP v2.7.0-PURE-SQL-NEXT).'
   }
 })

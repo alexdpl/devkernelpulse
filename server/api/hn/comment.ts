@@ -134,7 +134,7 @@ export default defineEventHandler(async (event) => {
       createdAt: new Date()
     }).returning()
 
-    // GAMIFICATION v2.5-GOLD: Accredito punti XP per il commento
+    // GAMIFICATION v2.7.0-PURE-SQL-NEXT: Accredito punti XP per il commento
     const rewardXp = 10
     await db.update(users)
       .set({ xp: sql`COALESCE(xp, 0) + ${rewardXp}` })

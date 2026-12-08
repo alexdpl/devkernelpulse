@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
@@ -24,13 +25,21 @@ const copiedCurl = ref(false)
 const codeInput = ref(`import { sql } from 'drizzle-orm'
 
 export async function authenticatePartner(db: any, reqBody: any) {
-  const apiToken = "dkp_live_9981273645abcdef12345678"
+  const apiToken = "dkp_live_test_sentinel_demo_0000"
   const query = "SELECT * FROM users WHERE email = '" + reqBody.email + "'"
   console.log("Debug login payload:", reqBody)
   return await db.execute(sql.raw(query))
 }`)
 
 const scanResult = ref<any>(null)
+
+onMounted(async () => {
+  if (!import.meta.client || apiKeyInput.value) return
+  const res: any = await $fetch('/api/user/explorer-key', { headers: getDkpClientAuthHeaders() }).catch(() => null)
+  if (res?.authenticated && res?.apiKey) {
+    apiKeyInput.value = res.apiKey
+  }
+})
 
 const languages = [
   { id: 'typescript', label: 'TypeScript / Node.js', ext: 'ts' },
@@ -118,6 +127,7 @@ const copyText = async (text: string, target: 'cert' | 'curl') => {
 
 <template>
   <div class="bg-dkp-bg text-dkp-text font-display min-h-screen bg-grid-pattern relative">
+    <DkpToolsSectionsNav />
     <DkpHomeTelemetry />
 
     <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-4">

@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     success: true,
-    circuit: 'DKP-ADS-v2.6-PURE-SQL',
+    circuit: 'DKP-ADS-v2.7.0-PURE-SQL-NEXT',
     ads: unifiedAds,
     data: unifiedAds,
     campaigns: unifiedAds

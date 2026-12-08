@@ -48,7 +48,7 @@ function notify(msg: string) {
 async function fetchBounties() {
   isLoading.value = true
   try {
-    const res: any = await $fetch(`/api/admin/bounties?_t=${Date.now()}`)
+    const res: any = await $dkpAdmin(`/api/admin/bounties?_t=${Date.now()}`)
     if (res?.success) {
       bounties.value = res.data || []
     }
@@ -83,7 +83,7 @@ async function createBounty() {
   if (!newBounty.value.title.trim()) return
   isSaving.value = true
   try {
-    const res: any = await $fetch('/api/admin/bounties', {
+    const res: any = await $dkpAdmin('/api/admin/bounties', {
       method: 'POST',
       body: { action: 'create', ...newBounty.value }
     })
@@ -109,7 +109,7 @@ async function createBounty() {
 async function changeStatus(item: BountyItem, nextStatus: BountyItem['status']) {
   const prev = item.status
   item.status = nextStatus
-  const res: any = await $fetch('/api/admin/bounties', {
+  const res: any = await $dkpAdmin('/api/admin/bounties', {
     method: 'POST',
     body: { action: 'update_status', id: item.id, status: nextStatus }
   }).catch(() => null)
@@ -127,7 +127,7 @@ async function assignBuilder(item: BountyItem) {
   const clean = handle.trim().replace(/^@/, '')
   const nextStatus: BountyItem['status'] = clean ? 'CLAIMED' : 'OPEN'
 
-  const res: any = await $fetch('/api/admin/bounties', {
+  const res: any = await $dkpAdmin('/api/admin/bounties', {
     method: 'POST',
     body: { action: 'update_status', id: item.id, status: nextStatus, claimedBy: clean }
   }).catch(() => null)
@@ -144,7 +144,7 @@ async function deleteBounty(item: BountyItem) {
   const backup = [...bounties.value]
   bounties.value = bounties.value.filter(b => b.id !== item.id)
 
-  const res: any = await $fetch('/api/admin/bounties', {
+  const res: any = await $dkpAdmin('/api/admin/bounties', {
     method: 'POST',
     body: { action: 'delete', id: item.id }
   }).catch(() => null)

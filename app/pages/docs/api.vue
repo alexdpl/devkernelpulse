@@ -267,14 +267,14 @@ function getSnippet(endpoint: Endpoint, lang: string) {
 
   if (lang === 'curl') {
     return `curl -X ${endpoint.method} "${baseUrl}${endpoint.path}" \\
-  -H "Content-Type: application/json" ${endpoint.protected ? '\\\n  -H "Authorization: Bearer dkp_live_tua_api_key"' : ''} ${endpoint.bodyExample ? `\\\n  -d '${endpoint.bodyExample.replace(/\n/g, '')}'` : ''}`
+  -H "Content-Type: application/json" ${endpoint.protected ? '\\\n  -H "Authorization: Bearer dkp_live_test_tua_api_key"' : ''} ${endpoint.bodyExample ? `\\\n  -d '${endpoint.bodyExample.replace(/\n/g, '')}'` : ''}`
   }
 
   if (lang === 'javascript') {
     return `const response = await fetch('${baseUrl}${endpoint.path}', {
   method: '${endpoint.method}',
   headers: {
-    'Content-Type': 'application/json'${endpoint.protected ? ",\n    'Authorization': 'Bearer dkp_live_tua_api_key'" : ''}
+    'Content-Type': 'application/json'${endpoint.protected ? ",\n    'Authorization': 'Bearer dkp_live_test_tua_api_key'" : ''}
   }${endpoint.bodyExample ? `,\n  body: JSON.stringify(${endpoint.bodyExample})` : ''}
 });
 const data = await response.json();
@@ -286,7 +286,7 @@ console.log(data);`
 
 url = "${baseUrl}${endpoint.path}"
 headers = {
-    "Content-Type": "application/json"${endpoint.protected ? ',\n    "Authorization": "Bearer dkp_live_tua_api_key"' : ''}
+    "Content-Type": "application/json"${endpoint.protected ? ',\n    "Authorization": "Bearer dkp_live_test_tua_api_key"' : ''}
 }
 ${endpoint.bodyExample ? `payload = ${endpoint.bodyExample}\nresponse = requests.${endpoint.method.toLowerCase()}(url, json=payload, headers=headers)` : `response = requests.${endpoint.method.toLowerCase()}(url, headers=headers)`}
 
@@ -306,7 +306,7 @@ func main() {
     url := "${baseUrl}${endpoint.path}"
     req, _ := http.NewRequest("${endpoint.method}", url, nil)
     req.Header.Add("Content-Type", "application/json")
-    ${endpoint.protected ? 'req.Header.Add("Authorization", "Bearer dkp_live_tua_api_key")' : ''}
+    ${endpoint.protected ? 'req.Header.Add("Authorization", "Bearer dkp_live_test_tua_api_key")' : ''}
 
     res, _ := http.DefaultClient.Do(req)
     defer res.Body.Close()

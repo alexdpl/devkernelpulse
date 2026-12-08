@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    // 1. Inizializzazione corretta e asincrona di Neon DB (Standard v2.5-GOLD)
+    // 1. Inizializzazione corretta e asincrona di Neon DB (Standard v2.7.0-PURE-SQL-NEXT)
     const db = await getDb()
     if (!db) {
       throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })

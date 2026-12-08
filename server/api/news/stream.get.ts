@@ -15,10 +15,10 @@ export default defineEventHandler(async (event) => {
 
     let items: any[] = []
 
-    // 1. Prova prima pulse_stories (più stabile)
+    // 1. Prova prima hn_stories (più stabile)
     try {
       const resPulse = await db.execute(sql`
-        SELECT * FROM pulse_stories
+        SELECT * FROM hn_stories
         ORDER BY id DESC
         LIMIT ${limit}
       `)
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
       // Ignora
     }
 
-    // 2. Prova hn_stories se pulse_stories è vuota
+    // 2. Prova hn_stories se hn_stories è vuota
     if (!items || items.length === 0) {
       try {
         const resHn = await db.execute(sql`

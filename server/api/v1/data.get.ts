@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     success: true,
-    message: 'Accesso autorizzato alle API commerciali DevKernelPulse v2.5-GOLD',
+    message: 'Accesso autorizzato alle API commerciali DevKernelPulse v2.7.0-PURE-SQL-NEXT',
     clientContext: {
       keyId: apiKeyInfo.id,
       keyName: apiKeyInfo.name,

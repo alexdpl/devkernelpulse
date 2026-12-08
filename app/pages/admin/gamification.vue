@@ -71,7 +71,7 @@ function badgeToneClasses(tone: string) {
 async function loadAdminGamification() {
   isLoading.value = true
   try {
-    const res: any = await $fetch(`/api/admin/gamification?_t=${Date.now()}`)
+    const res: any = await $dkpAdmin(`/api/admin/gamification?_t=${Date.now()}`)
     if (res?.success) {
       users.value = res.users || []
       badges.value = res.badges || []
@@ -100,7 +100,7 @@ async function handleAdjustXp() {
   }
   isSubmitting.value = true
   try {
-    const res: any = await $fetch('/api/admin/gamification', {
+    const res: any = await $dkpAdmin('/api/admin/gamification', {
       method: 'POST',
       body: {
         action: 'adjust_xp',
@@ -125,7 +125,7 @@ async function handleCreateBadge() {
   }
   isSubmitting.value = true
   try {
-    const res: any = await $fetch('/api/admin/gamification', {
+    const res: any = await $dkpAdmin('/api/admin/gamification', {
       method: 'POST',
       body: {
         action: 'create_badge',
@@ -146,7 +146,7 @@ async function handleCreateBadge() {
 async function handleAssignBadge() {
   isSubmitting.value = true
   try {
-    const res: any = await $fetch('/api/admin/gamification', {
+    const res: any = await $dkpAdmin('/api/admin/gamification', {
       method: 'POST',
       body: {
         action: 'assign_badge',
@@ -165,7 +165,7 @@ async function handleAssignBadge() {
 async function handleSeedFounding() {
   isSubmitting.value = true
   try {
-    const res: any = await $fetch('/api/admin/gamification', {
+    const res: any = await $dkpAdmin('/api/admin/gamification', {
       method: 'POST',
       body: { action: 'seed_founding' }
     })
@@ -184,7 +184,7 @@ async function handleCreateQuest() {
   }
   isSubmitting.value = true
   try {
-    const res: any = await $fetch('/api/admin/gamification', {
+    const res: any = await $dkpAdmin('/api/admin/gamification', {
       method: 'POST',
       body: {
         action: 'create_quest',
@@ -206,7 +206,7 @@ async function handleCreateQuest() {
 
 async function handleToggleQuest(questId: number) {
   try {
-    await $fetch('/api/admin/gamification', {
+    await $dkpAdmin('/api/admin/gamification', {
       method: 'POST',
       body: { action: 'toggle_quest', questId }
     })
@@ -219,7 +219,7 @@ async function handleToggleQuest(questId: number) {
 async function handleRunStreakCron() {
   isSubmitting.value = true
   try {
-    const res: any = await $fetch('/api/admin/gamification', {
+    const res: any = await $dkpAdmin('/api/admin/gamification', {
       method: 'POST',
       body: { action: 'run_streak_cron' }
     })

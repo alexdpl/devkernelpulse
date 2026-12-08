@@ -28,6 +28,7 @@ export default defineNuxtConfig({
     // Redirect permanenti 301 dalle vecchie route duplicate alle canoniche /docs/*
     '/faq': { redirect: { to: '/docs/faq', statusCode: 301 } },
     '/ecosystem': { redirect: { to: '/docs/ecosystem', statusCode: 301 } },
+    '/nodes/n/**': { redirect: { to: '/nodes/**', statusCode: 301 } },
     // Pannello Admin & Webmail: Nessuna cache Edge, nessuna interferenza SSR
     '/admin/**': {
       ssr: false,
@@ -84,6 +85,20 @@ export default defineNuxtConfig({
       }
     },
     // Pagine HTML SSR: evita cache Edge obsoleta dopo i deploy
+    '/sitemap.xml': {
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+        'CDN-Cache-Control': 'max-age=3600, stale-while-revalidate=86400'
+      }
+    },
+    '/rss.xml': {
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600',
+        'CDN-Cache-Control': 'max-age=1800, stale-while-revalidate=3600'
+      }
+    },
     '/**': {
       headers: {
         'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
@@ -106,6 +121,8 @@ export default defineNuxtConfig({
     geminiApiKey: process.env.GEMINI_API_KEY || '',
     databaseUrl: process.env.DATABASE_URL || '',
     cronSecret: process.env.CRON_SECRET || process.env.NUXT_CRON_SECRET || '',
+    indexNowKey: process.env.INDEXNOW_KEY || process.env.NUXT_INDEXNOW_KEY || '',
+    adminSecret: process.env.ADMIN_SECRET || process.env.NUXT_ADMIN_SECRET || '',
 
     smtpHost: process.env.SMTP_HOST || process.env.NUXT_SMTP_HOST || 'smtp-relay.brevo.com',
     smtpPort: Number(process.env.SMTP_PORT || process.env.NUXT_SMTP_PORT || 587),
@@ -129,17 +146,17 @@ export default defineNuxtConfig({
       meta: [
         { name: 'author', content: 'Alexdpl - DevKernelPulse Architecture' },
         { name: 'robots', content: 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1' },
-        { name: 'keywords', content: 'DevKernelPulse, Nuxt 4, OpenUI Studio, OpenRouter, Neon DB, Drizzle ORM, AI Gateway, API Key Management' },
+        { name: 'keywords', content: 'DevKernelPulse, Nuxt 4, OpenUI Studio, OpenRouter, Neon DB, AI Gateway, API Key Management' },
         { name: 'description', content: 'Piattaforma SaaS avanzata per Nuxt 4 con Neural Playground, OpenUI Studio, Proof-of-Code Vault e API Gateway protetto.' },
 
         { property: 'og:type', content: 'website' },
-        { property: 'og:site_name', content: 'DevKernelPulse v2.6-PURE-SQL' },
+        { property: 'og:site_name', content: 'DevKernelPulse v2.7.0-PURE-SQL-NEXT' },
         { property: 'og:title', content: 'DevKernelPulse — The Next-Gen Developer & AI Ecosystem' },
         { property: 'og:description', content: 'Piattaforma SaaS avanzata per Nuxt 4 con Neural Playground, OpenUI Studio, Proof-of-Code Vault e API Gateway protetto.' },
         { property: 'og:image', content: 'https://devkernelpulse.org/og-cover.png' },
 
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:title', content: 'DevKernelPulse v2.6-PURE-SQL' },
+        { name: 'twitter:title', content: 'DevKernelPulse v2.7.0-PURE-SQL-NEXT' },
         { name: 'twitter:description', content: 'Costruisci, proteggi e monetizza le tue app con Nuxt 4 e IA decentralizzata.' },
         { name: 'twitter:image', content: 'https://devkernelpulse.org/og-cover.png' }
       ],

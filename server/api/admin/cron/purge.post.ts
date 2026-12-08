@@ -25,10 +25,10 @@ export default defineEventHandler(async (event) => {
       RETURNING a.id;
     `).catch(() => [])
 
-    // 2. Deduplicazione Pure SQL su pulse_stories (inclusi annunci di lavoro fuori tema)
+    // 2. Deduplicazione Pure SQL su hn_stories (inclusi annunci di lavoro fuori tema)
     const delPulse: any = await db.execute(sql`
-      DELETE FROM pulse_stories a
-      USING pulse_stories b
+      DELETE FROM hn_stories a
+      USING hn_stories b
       WHERE a.id < b.id
         AND LOWER(TRIM(a.title)) = LOWER(TRIM(b.title))
       RETURNING a.id;

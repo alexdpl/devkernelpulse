@@ -1,4 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ middleware: ['admin-only'] })
+
 import { ref } from 'vue'
 import DkpAdminShell from '~/components/admin/DkpAdminShell.vue'
 
@@ -28,7 +30,7 @@ async function runSelectedEngine() {
   latestResult.value = null
 
   try {
-    const res: any = await $fetch('/api/admin/crawler/run', {
+    const res: any = await $dkpAdmin('/api/admin/crawler/run', {
       method: 'POST',
       body: {
         section: selectedSection.value,
@@ -56,7 +58,7 @@ async function purgeDatabase() {
   isRunning.value = true
   statusMessage.value = `[${new Date().toLocaleTimeString()}] Rimozione elementi duplicati ed ottimizzazione indici UNIQUE su NeonDB...`
   try {
-    const res: any = await $fetch('/api/admin/crawler/purge', { method: 'POST' })
+    const res: any = await $dkpAdmin('/api/admin/crawler/purge', { method: 'POST' })
     statusMessage.value = res.message || 'Pulizia duplicati Pure SQL completata.'
     triggerToast('DB Purge: Duplicati rimossi e indici ottimizzati!', 'success')
   } catch (err: any) {
@@ -71,7 +73,7 @@ async function purgeIngestionErrors() {
   isLoading.value = true
   statusMessage.value = `[${new Date().toLocaleTimeString()}] Invio segnale Purge Log a /api/admin/cron-trigger...`
   try {
-    const res: any = await $fetch('/api/admin/cron-trigger', {
+    const res: any = await $dkpAdmin('/api/admin/cron-trigger', {
       method: 'POST',
       body: { action: 'purge' }
     })
@@ -95,7 +97,7 @@ async function wipeDatabase() {
   isRunning.value = true
   statusMessage.value = `[${new Date().toLocaleTimeString()}] INIZIALIZZAZIONE TRUNCATE / WIPE TOTALE TABELLA CRAWLER...`
   try {
-    const res: any = await $fetch('/api/admin/crawler/wipe', { method: 'POST' })
+    const res: any = await $dkpAdmin('/api/admin/crawler/wipe', { method: 'POST' })
     statusMessage.value = res.message || 'Tutti i dati del Crawler sono stati eliminati definitivamente.'
     triggerToast('DB Wipe: Dati Crawler azzerati con successo.', 'warning')
   } catch (err: any) {

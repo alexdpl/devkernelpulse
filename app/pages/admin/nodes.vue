@@ -223,7 +223,7 @@ const filteredThreads = computed(() => {
 async function fetchNodes() {
   isLoadingNodes.value = true
   try {
-    const res: any = await $fetch(`/api/admin/nodes?_t=${Date.now()}`)
+    const res: any = await $dkpAdmin(`/api/admin/nodes?_t=${Date.now()}`)
     nodesList.value = Array.isArray(res?.data) ? res.data : (Array.isArray(res?.nodes) ? res.nodes : [])
     // Espande automaticamente i primi 3 nodi Root con sottonodi per visibilità immediata
     if (Object.keys(expandedRootIds.value).length === 0) {
@@ -242,7 +242,7 @@ async function fetchNodes() {
 async function rebuildDatabaseTree() {
   isRebuildingTree.value = true
   try {
-    const res: any = await $fetch('/api/admin/nodes/rebuild-tree', { method: 'POST' })
+    const res: any = await $dkpAdmin('/api/admin/nodes/rebuild-tree', { method: 'POST' })
     notify(res?.message || 'Albero nodi ricostruito su PostgreSQL!', 'success')
     await fetchNodes()
   } catch (err: any) {
@@ -255,7 +255,7 @@ async function rebuildDatabaseTree() {
 async function fetchThreads() {
   isLoadingThreads.value = true
   try {
-    const res: any = await $fetch(`/api/admin/nodes/posts?_t=${Date.now()}`).catch(() => null)
+    const res: any = await $dkpAdmin(`/api/admin/nodes/posts?_t=${Date.now()}`).catch(() => null)
     if (Array.isArray(res?.data)) {
       threadsList.value = res.data
     } else {
@@ -278,7 +278,7 @@ async function createNode() {
 
   isSavingNode.value = true
   try {
-    const res: any = await $fetch('/api/admin/nodes', {
+    const res: any = await $dkpAdmin('/api/admin/nodes', {
       method: 'POST',
       body: {
         name: cleanName,
@@ -329,7 +329,7 @@ async function saveEditedNode() {
 
   isUpdatingNode.value = true
   try {
-    await $fetch(`/api/admin/nodes/${id}`, {
+    await $dkpAdmin(`/api/admin/nodes/${id}`, {
       method: 'PUT',
       body: {
         name: cleanName,
@@ -354,7 +354,7 @@ async function saveEditedNode() {
 
 async function promoteSubNodeToRoot(node: any) {
   try {
-    await $fetch('/api/admin/nodes/merge', {
+    await $dkpAdmin('/api/admin/nodes/merge', {
       method: 'POST',
       body: {
         mode: 'move',
@@ -373,7 +373,7 @@ async function executeMergeNode() {
   if (!mergeSourceNode.value || !mergeTargetNodeId.value) return
   isMergingNode.value = true
   try {
-    const res: any = await $fetch('/api/admin/nodes/merge', {
+    const res: any = await $dkpAdmin('/api/admin/nodes/merge', {
       method: 'POST',
       body: {
         mode: 'merge',
@@ -400,7 +400,7 @@ async function deleteNode(node: any) {
   if (!confirm(`Eliminare definitivamente ${kind} n/${label}? (Eventuali sub-nodi figli verranno riassegnati al livello superiore)`)) return
 
   try {
-    await $fetch(`/api/admin/nodes/${Number(node.id)}`, {
+    await $dkpAdmin(`/api/admin/nodes/${Number(node.id)}`, {
       method: 'DELETE'
     })
     if (selectedNodeFilter.value === Number(node.id)) {
@@ -440,7 +440,7 @@ function openEditThreadEditor(thread: any) {
 
 async function togglePinThread(thread: any) {
   try {
-    await $fetch(`/api/admin/nodes/posts/${thread.id}`, {
+    await $dkpAdmin(`/api/admin/nodes/posts/${thread.id}`, {
       method: 'PATCH',
       body: { action: 'toggle_pin' }
     })
@@ -453,7 +453,7 @@ async function togglePinThread(thread: any) {
 
 async function notarizeThread(thread: any) {
   try {
-    const res: any = await $fetch(`/api/admin/nodes/posts/${thread.id}`, {
+    const res: any = await $dkpAdmin(`/api/admin/nodes/posts/${thread.id}`, {
       method: 'PATCH',
       body: { action: 'notarize' }
     })
@@ -467,7 +467,7 @@ async function notarizeThread(thread: any) {
 async function deleteThread(thread: any) {
   if (!confirm(`Eliminare definitivamente il thread "${thread.title}"?`)) return
   try {
-    await $fetch(`/api/admin/nodes/posts/${thread.id}`, { method: 'DELETE' })
+    await $dkpAdmin(`/api/admin/nodes/posts/${thread.id}`, { method: 'DELETE' })
     notify('Thread eliminato.', 'success')
     await fetchThreads()
   } catch (err: any) {

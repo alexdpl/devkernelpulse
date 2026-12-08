@@ -30,7 +30,7 @@ export async function callOpenRouterStructured<T>(
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.NUXT_PUBLIC_SITE_URL || 'https://devkernelpulse.org',
-        'X-Title': 'DevKernelPulse v2.6-PURE-SQL'
+        'X-Title': 'DevKernelPulse v2.7.0-PURE-SQL-NEXT'
       },
       body: {
         model,

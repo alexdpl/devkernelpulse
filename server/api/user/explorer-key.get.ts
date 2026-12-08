@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless'
 import crypto from 'node:crypto'
+import { hashDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 
 export default defineEventHandler(async (event) => {
   setHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
@@ -26,15 +27,14 @@ export default defineEventHandler(async (event) => {
 
   const sql = neon(String(dbUrl))
 
-  // Ispeziona le colonne reali della tabella api_keys per adattarsi allo schema NeonDB
   const colRows = await sql.query(
     `SELECT column_name FROM information_schema.columns WHERE table_name = 'api_keys'`
   ).catch(() => [])
   const cols = new Set(colRows.map((r: any) => String(r.column_name)))
 
-  const plainKey = `dkp_live_${crypto.randomBytes(24).toString('hex')}`
-  const keyHash = crypto.createHash('sha256').update(plainKey).digest('hex')
-  const keyPrefix = plainKey.slice(0, 12)
+  const plainKey = `dkp_live_${crypto.randomBytes(20).toString('hex')}`
+  const keyHash = hashDkpApiKey(plainKey)
+  const keyPrefix = plainKey.slice(0, 14)
   const labelValue = 'Nexus API Explorer (Auto)'
 
   if (cols.size > 0 && cols.has('user_id')) {
@@ -64,9 +64,13 @@ export default defineEventHandler(async (event) => {
       insertCols.push(prefixCol)
       insertVals.push(keyPrefix)
     }
+    if (cols.has('role')) {
+      insertCols.push('role')
+      insertVals.push('PRO')
+    }
     if (cols.has('status')) {
       insertCols.push('status')
-      insertVals.push('active')
+      insertVals.push('ACTIVE')
     }
     if (cols.has('is_active')) {
       insertCols.push('is_active')

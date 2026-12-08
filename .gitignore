@@ -27,3 +27,10 @@ dkp-proprietary-plugins/
 *.pem
 *.key
 *.bak
+.local_diag/
+_dkp_*.txt
+_backup_*
+*.ps1
+_tmp_*/
+dkp_backup.sql
+*.dump.sql

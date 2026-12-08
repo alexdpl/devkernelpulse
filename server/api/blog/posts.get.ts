@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
         bp.created_at AS "createdAt",
         COALESCE(u.username, 'alexdpl') AS "authorName"
       FROM blog_posts bp
-      LEFT JOIN blog_categories bc ON bc.id = bp.category_id
+      LEFT JOIN dkp_blog_categories bc ON bc.id = bp.category_id
       LEFT JOIN blog_subcategories bs ON bs.id = bp.subcategory_id
       LEFT JOIN users u ON u.id = bp.author_id
       WHERE COALESCE(bp.status, 'published') = 'published'

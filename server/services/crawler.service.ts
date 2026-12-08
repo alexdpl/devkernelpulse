@@ -56,7 +56,7 @@ export class CrawlerService {
 
     // Controllo esistenza nel DB
     const existing: any = await db.execute(sql`
-      SELECT id, type FROM pulse_stories 
+      SELECT id, type FROM hn_stories 
       WHERE LOWER(url) = ${cleanUrl} 
          OR LOWER(title) = ${lowerTitle}
       LIMIT 1;
@@ -69,7 +69,7 @@ export class CrawlerService {
       // Se il post esiste già ma ha un tipo diverso, aggiorna la sezione
       if (existingRecord.type !== finalType) {
         await db.execute(sql`
-          UPDATE pulse_stories 
+          UPDATE hn_stories 
           SET type = ${finalType} 
           WHERE id = ${existingRecord.id};
         `)
@@ -80,7 +80,7 @@ export class CrawlerService {
 
     // Inserimento nuovo post
     await db.execute(sql`
-      INSERT INTO pulse_stories (title, url, domain, type, author, points, created_at)
+      INSERT INTO hn_stories (title, url, domain, type, author, points, created_at)
       VALUES (${rawTitle}, ${cleanUrl}, ${post.domain || 'devkernelpulse.org'}, ${finalType}, ${post.author || 'dkp_crawler'}, 1, CURRENT_TIMESTAMP);
     `)
 
@@ -92,8 +92,8 @@ export class CrawlerService {
     if (!db) return 0
 
     const result: any = await db.execute(sql`
-      DELETE FROM pulse_stories a
-      USING pulse_stories b
+      DELETE FROM hn_stories a
+      USING hn_stories b
       WHERE a.id < b.id 
         AND (LOWER(a.url) = LOWER(b.url) OR LOWER(a.title) = LOWER(b.title));
     `)

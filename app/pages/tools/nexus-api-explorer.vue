@@ -73,7 +73,7 @@ const blockOnHighRisk = ref(true)
 // Environments & Client-Side Crypto
 const envVars = ref<Record<string, string>>({
   BASE_URL: 'https://devkernelpulse.org',
-  DKP_API_KEY: 'dkp_live_demo_key_replace_me'
+  DKP_API_KEY: 'dkp_live_test_demo_key_replace_me'
 })
 const newEnvKey = ref('')
 const newEnvVal = ref('')
@@ -300,42 +300,38 @@ onMounted(() => {
 const autoHealNotice = ref('')
 async function applyAutoHealingPatch() {
   await hydrateUserDkpApiKey(true)
-    if (hydratedDkpApiKey.value && typeof requestHeaders !== 'undefined' && Array.isArray(requestHeaders.value)) {
-      requestHeaders.value.push({ key: 'Authorization', value: `Bearer ${hydratedDkpApiKey.value}`, enabled: true })
-    }
-    autoHealNotice.value = ''
+  autoHealNotice.value = ''
   try {
-    // 1. Pulisce eventuali header Authorization / x-api-key invalidi o con placeholder {{...}}
-    if (typeof requestHeaders !== 'undefined' && Array.isArray(requestHeaders.value)) {
-      requestHeaders.value = requestHeaders.value.filter((h: any) => {
-        const k = String(h?.key || '').toLowerCase()
-        const v = String(h?.value || '')
-        if ((k === 'authorization' || k === 'x-api-key') && (!v || v.includes('{{') || v.includes('revoked') || v.includes('test'))) {
-          return false
-        }
-        return true
-      })
+    let headersObj: Record<string, string> = {}
+    try {
+      headersObj = reqHeadersText.value.trim() ? JSON.parse(reqHeadersText.value) : {}
+    } catch {
+      headersObj = { Accept: 'application/json' }
     }
-    if (typeof apiKeyInput !== 'undefined' && String(apiKeyInput.value || '').includes('{{')) {
-      apiKeyInput.value = ''
+
+    const authVal = String(headersObj.Authorization || headersObj.authorization || '')
+    if (authVal.includes('{{') || authVal.includes('demo_key') || authVal.includes('revoked')) {
+      if (hydratedDkpApiKey.value) {
+        headersObj.Authorization = `Bearer ${hydratedDkpApiKey.value}`
+      } else {
+        delete headersObj.Authorization
+        delete headersObj.authorization
+      }
+    } else if (!headersObj.Authorization && hydratedDkpApiKey.value) {
+      headersObj.Authorization = `Bearer ${hydratedDkpApiKey.value}`
     }
-    // 2. Normalizza metodo POST e JSON body se l'endpoint e' /api/news/vote o /api/news/apply
-    if (typeof requestUrl !== 'undefined' && (String(requestUrl.value).includes('/api/news/vote') || String(requestUrl.value).includes('/api/news/apply'))) {
-      if (typeof requestMethod !== 'undefined') requestMethod.value = 'POST'
-      if (typeof requestBody !== 'undefined' && (!requestBody.value || !String(requestBody.value).trim())) {
-        requestBody.value = JSON.stringify({ itemId: 1 }, null, 2)
+
+    reqHeadersText.value = JSON.stringify(headersObj, null, 2)
+
+    if ((reqUrl.value.includes('/api/news/vote') || reqUrl.value.includes('/api/news/apply'))) {
+      reqMethod.value = 'POST'
+      if (!reqBodyText.value.trim()) {
+        reqBodyText.value = JSON.stringify({ itemId: 1 }, null, 2)
       }
     }
-    autoHealNotice.value = 'Patch Auto-Healing applicata: header ripuliti e sessione cookie attiva. Rilancio richiesta...'
-    // 3. Rilancia automaticamente la richiesta se la funzione di invio e' disponibile
-    const sendCandidates = [
-      typeof sendRequest === 'function' ? sendRequest : null,
-      typeof executeRequest === 'function' ? executeRequest : null,
-      typeof runRequest === 'function' ? runRequest : null
-    ].filter(Boolean)
-    if (sendCandidates[0]) {
-      await sendCandidates[0]()
-    }
+
+    autoHealNotice.value = 'Patch Auto-Healing applicata: header normalizzati e sessione attiva. Rilancio richiesta...'
+    await executeRequest()
   } catch (e) {
     console.error('[Auto-Healing Patch Error]:', e)
   }

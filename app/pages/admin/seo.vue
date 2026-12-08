@@ -18,7 +18,7 @@ const isSaving = ref(false)
 const feedbackMsg = ref('')
 
 async function loadSeo() {
-  const res: any = await $fetch(`/api/admin/seo?_t=${Date.now()}`).catch(() => null)
+  const res: any = await $dkpAdmin(`/api/admin/seo?_t=${Date.now()}`).catch(() => null)
   if (res?.config) {
     config.value = { ...config.value, ...res.config }
   }
@@ -27,7 +27,7 @@ async function loadSeo() {
 async function saveSeo() {
   isSaving.value = true
   try {
-    const res: any = await $fetch('/api/admin/seo', { method: 'POST', body: config.value })
+    const res: any = await $dkpAdmin('/api/admin/seo', { method: 'POST', body: config.value })
     if (res?.success) feedbackMsg.value = res.message
   } finally {
     isSaving.value = false

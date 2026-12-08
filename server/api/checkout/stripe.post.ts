@@ -57,7 +57,7 @@ export default defineEventHandler(async (event) => {
             currency: 'eur',
             product_data: {
               name: resolvedName,
-              description: 'DevKernelPulse v2.6-PURE-SQL (' + productId + ')'
+              description: 'DevKernelPulse v2.7.0-PURE-SQL-NEXT (' + productId + ')'
             },
             unit_amount: Math.round(amountEur * 100),
             ...(checkoutMode === 'subscription' ? { recurring: { interval: 'month' } } : {})

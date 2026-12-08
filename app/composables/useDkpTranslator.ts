@@ -62,7 +62,15 @@ const translations: Record<string, Record<string, string>> = {
     captchaVerifyBtn: 'Verifica',
     captchaVerifiedOk: 'Verificato via Pure SQL & Sentinel Network',
     captchaWrongAnswer: 'Risposta errata. Riprova.',
-    captchaLoadError: 'Errore connessione Sentinel Captcha.'
+    captchaLoadError: 'Errore connessione Sentinel Captcha.',
+    readMore: 'Leggi scheda',
+    share: 'Condividi',
+    copied: 'Copiato!',
+    prevPage: 'Precedente',
+    nextPage: 'Successiva',
+    backToFeed: 'Tech Feed',
+    aiSummaryTitle: 'SINTESI & ANALISI TRINITY AI',
+    commentsTitle: 'Discussione Tecnica & Peer Review'
   },
   EN: {
     news: 'Tech Feed',
@@ -105,7 +113,15 @@ const translations: Record<string, Record<string, string>> = {
     captchaVerifyBtn: 'Verify',
     captchaVerifiedOk: 'Verified via Pure SQL & Sentinel Network',
     captchaWrongAnswer: 'Incorrect answer. Try again.',
-    captchaLoadError: 'Sentinel Captcha connection error.'
+    captchaLoadError: 'Sentinel Captcha connection error.',
+    readMore: 'Read brief',
+    share: 'Share',
+    copied: 'Copied!',
+    prevPage: 'Previous',
+    nextPage: 'Next',
+    backToFeed: 'Tech Feed',
+    aiSummaryTitle: 'TRINITY AI SUMMARY & ANALYSIS',
+    commentsTitle: 'Technical Discussion & Peer Review'
   },
   ES: {
     news: 'Tech Feed',

@@ -373,7 +373,7 @@ export class MailService {
             <h2 style="color: #00dc82; margin-top: 0;">⚡ DevKernelPulse Nexus</h2>
             <div>${sanitizeEmailHtml(rawTemplate)}</div>
             <hr style="border-color: #1e293b; margin: 16px 0;" />
-            <p style="font-size: 12px; color: #94a3b8; margin: 0;">Messaggio automatico generato da DKP Mail Engine v2.6-PURE-SQL.</p>
+            <p style="font-size: 12px; color: #94a3b8; margin: 0;">Messaggio automatico generato da DKP Mail Engine v2.7.0-PURE-SQL-NEXT.</p>
           </div>
         `
         const autoSubject = `[Auto-Reply] Re: ${incomingSubject}`

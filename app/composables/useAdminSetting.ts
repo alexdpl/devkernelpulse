@@ -58,7 +58,7 @@ export function useAdminSettings() {
   const fetchSettings = async () => {
     loading.value = true
     try {
-      const res: any = await $fetch('/api/admin/settings')
+      const res: any = await $dkpAdmin('/api/admin/settings')
       const payload = res?.data ?? res
       if (payload && typeof payload === 'object') {
         settings.value = { ...settings.value, ...payload }
@@ -76,7 +76,7 @@ export function useAdminSettings() {
     saving.value = true
 
     try {
-      const res: any = await $fetch('/api/admin/settings', {
+      const res: any = await $dkpAdmin('/api/admin/settings', {
         method: 'POST',
         body: settings.value
       })

@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
       '@type': 'SoftwareApplication',
       '@id': `${DKP_CANONICAL_ORIGIN}/#platform`,
       name: 'DevKernelPulse Kernel',
-      softwareVersion: 'v2.6-PURE-SQL',
+      softwareVersion: 'v2.7.0-PURE-SQL-NEXT',
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Web, Cloud',
       url: DKP_CANONICAL_ORIGIN,

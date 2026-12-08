@@ -39,6 +39,7 @@ const NON_ROUTABLE_PREFIXES = new Set([
 
 export function useDkpSeo(options: DkpSeoOptions) {
   const route = useRoute()
+  const activeLang = useState<string>('dkp_active_lang', () => 'IT')
 
   const siteName = 'DevKernelPulse'
   const baseUrl = 'https://devkernelpulse.org'
@@ -272,7 +273,7 @@ export function useDkpSeo(options: DkpSeoOptions) {
 
     return {
       title,
-      htmlAttrs: { lang: 'it' },
+      htmlAttrs: { lang: String(activeLang.value || 'it').toLowerCase() },
       meta,
       link: [
         { key: 'canonical', rel: 'canonical', href: canonicalUrl },

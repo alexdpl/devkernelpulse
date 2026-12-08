@@ -22,7 +22,7 @@ const onlineCount = computed(() => sessions.value.filter(s => s.isOnline).length
 
 async function loadTelemetry() {
   try {
-    const res: any = await $fetch(`/api/admin/telemetry?_t=${Date.now()}`).catch(() => null)
+    const res: any = await $dkpAdmin(`/api/admin/telemetry?_t=${Date.now()}`).catch(() => null)
     const rawList = Array.isArray(res?.sessions)
       ? res.sessions
       : Array.isArray(res?.activeUsers)

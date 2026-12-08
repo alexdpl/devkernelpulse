@@ -1,26 +1,34 @@
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineEventHandler, readBody, createError, setResponseHeader } from 'h3'
 import { sql } from 'drizzle-orm'
-import { getDb } from '~~/server/utils/db'
+import { queryRows } from '~~/server/utils/pureSql'
+
+const ALLOWED_ROLES = new Set(['user', 'moderator', 'admin'])
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  const id = Number(body?.id)
-  if (!id) throw createError({ statusCode: 400, statusMessage: 'ID utente non valido' })
+  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
 
-  const db = await getDb()
-  if (!db) throw createError({ statusCode: 500, statusMessage: 'Database non disponibile' })
+  const { userId, role } = await readBody<{ userId?: string; role?: string }>(event)
+  const normalizedRole = role?.toLowerCase().trim()
 
-  const action = String(body?.action || '')
-  if (action === 'set_role') {
-    const role = ['ADMIN', 'MODERATOR', 'BUILDER', 'USER'].includes(String(body?.role)) ? String(body.role) : 'USER'
-    await db.execute(sql`UPDATE users SET role = ${role} WHERE id = ${id};`)
-    return { success: true, message: `Ruolo utente #${id} aggiornato a ${role}.` }
+  if (!userId || !normalizedRole || !ALLOWED_ROLES.has(normalizedRole)) {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid userId or role' })
   }
 
-  if (action === 'toggle_ban') {
-    await db.execute(sql`UPDATE users SET is_banned = NOT COALESCE(is_banned, FALSE) WHERE id = ${id};`)
-    return { success: true, message: `Stato ban utente #${id} aggiornato.` }
+  const currentAdmin = event.context.adminUser
+  if (currentAdmin?.id === userId && normalizedRole !== 'admin') {
+    throw createError({ statusCode: 400, statusMessage: 'Cannot demote your own active admin account' })
   }
 
-  throw createError({ statusCode: 400, statusMessage: 'Azione non supportata' })
+  const rows = await queryRows(sql`
+    UPDATE users
+    SET role = ${normalizedRole}, updated_at = NOW()
+    WHERE id = ${userId}
+    RETURNING id, email, username, role
+  `)
+
+  if (!rows[0]) {
+    throw createError({ statusCode: 404, statusMessage: 'User not found' })
+  }
+
+  return { ok: true, version: 'v2.7.0-PURE-SQL-NEXT', user: rows[0] }
 })

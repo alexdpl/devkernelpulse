@@ -12,7 +12,7 @@ const telemetry = ref({
 
 onMounted(async () => {
   try {
-    const res: any = await $fetch('/api/admin/diagnostic')
+    const res: any = await $dkpAdmin('/api/admin/diagnostic')
     if (res?.success) {
       telemetry.value.dbStatus = res.dbStatus || 'CONNECTED'
       telemetry.value.latencyMs = Number(res.latencyMs || 14)

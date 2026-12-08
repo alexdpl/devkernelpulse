@@ -68,7 +68,7 @@ export default defineEventHandler(async (event) => {
     SELECT
       bo.*,
       (SELECT COUNT(*)::int FROM user_bounties ub WHERE ub.bounty_id = bo.id) AS redeemed_count
-    FROM bounties bo
+    FROM dkp_bounties bo
     ORDER BY bo.id ASC;
   `)
 
@@ -92,7 +92,7 @@ export default defineEventHandler(async (event) => {
     users: extractRows(usersRes),
     badges: extractRows(badgesRes),
     quests: extractRows(questsRes),
-    bounties: extractRows(bountiesRes),
+    dkp_bounties: extractRows(bountiesRes),
     foundingAssignedCount: Number(extractRows(foundingCountRes)[0]?.count || 0),
     recentTransactions: extractRows(txRes)
   }

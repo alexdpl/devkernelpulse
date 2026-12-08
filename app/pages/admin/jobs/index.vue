@@ -87,7 +87,7 @@ function triggerToast(msg: string, type: 'success' | 'error' | 'warning' = 'succ
 async function fetchJobs() {
   isLoading.value = true
   try {
-    const res: any = await $fetch('/api/admin/jobs')
+    const res: any = await $dkpAdmin('/api/admin/jobs')
     if (res && res.jobs) {
       jobs.value = res.jobs
     }
@@ -134,7 +134,7 @@ async function saveJob() {
   isLoading.value = true
   try {
     if (isEditing.value && currentJob.value.id) {
-      await $fetch(`/api/admin/jobs/${currentJob.value.id}`, {
+      await $dkpAdmin(`/api/admin/jobs/${currentJob.value.id}`, {
         method: 'PUT',
         body: currentJob.value
       })
@@ -144,7 +144,7 @@ async function saveJob() {
     } else {
       const newId = Date.now()
       const newJobEntry = { ...currentJob.value, id: newId, createdAt: new Date().toISOString().split('T')[0] }
-      await $fetch('/api/admin/jobs', {
+      await $dkpAdmin('/api/admin/jobs', {
         method: 'POST',
         body: newJobEntry
       }).catch(() => null)
@@ -163,7 +163,7 @@ async function saveJob() {
 async function toggleStatus(job: Job, field: 'isActive' | 'isFeatured') {
   job[field] = !job[field]
   try {
-    await $fetch(`/api/admin/jobs/${job.id}`, {
+    await $dkpAdmin(`/api/admin/jobs/${job.id}`, {
       method: 'PATCH',
       body: { [field]: job[field] }
     })
@@ -177,7 +177,7 @@ async function deleteJob(id: string | number) {
   if (!confirm('Sei sicuro di voler eliminare definitivamente questo annuncio di lavoro?')) return
 
   try {
-    await $fetch(`/api/admin/jobs/${id}`, { method: 'DELETE' })
+    await $dkpAdmin(`/api/admin/jobs/${id}`, { method: 'DELETE' })
     jobs.value = jobs.value.filter(j => j.id !== id)
     triggerToast('Annuncio rimosso con successo.', 'success')
   } catch {
@@ -190,7 +190,7 @@ async function syncJobsFromCrawler() {
   isLoading.value = true
   triggerToast('Avvio ingestione offerte Tech Jobs da RemoteOK...', 'warning')
   try {
-    const res: any = await $fetch('/api/admin/crawler/run', {
+    const res: any = await $dkpAdmin('/api/admin/crawler/run', {
       method: 'POST',
       body: { section: 'jobs', limit: 10 }
     })

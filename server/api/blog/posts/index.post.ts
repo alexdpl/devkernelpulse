@@ -126,7 +126,7 @@ export default defineEventHandler(async (event) => {
       const catSlug = slugify(catName) || 'general'
       const foundCat = extractRows(
         await db.execute(sql`
-          SELECT id FROM blog_categories
+          SELECT id FROM dkp_blog_categories
           WHERE name ILIKE ${catName} OR slug ILIKE ${catSlug}
           LIMIT 1;
         `)
@@ -136,7 +136,7 @@ export default defineEventHandler(async (event) => {
       } else {
         const createdCat = extractRows(
           await db.execute(sql`
-            INSERT INTO blog_categories (name, slug)
+            INSERT INTO dkp_blog_categories (name, slug)
             VALUES (${catName}, ${catSlug})
             RETURNING id;
           `).catch(() => [])
@@ -146,13 +146,13 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!finalCategoryId) {
-      const defaultCat = extractRows(await db.execute(sql`SELECT id FROM blog_categories ORDER BY id ASC LIMIT 1;`))
+      const defaultCat = extractRows(await db.execute(sql`SELECT id FROM dkp_blog_categories ORDER BY id ASC LIMIT 1;`))
       if (defaultCat.length > 0) {
         finalCategoryId = Number(defaultCat[0].id)
       } else {
         const fallbackCat = extractRows(
           await db.execute(sql`
-            INSERT INTO blog_categories (name, slug)
+            INSERT INTO dkp_blog_categories (name, slug)
             VALUES ('DKP Ecosystem & Releases', 'dkp-ecosystem-releases')
             RETURNING id;
           `)

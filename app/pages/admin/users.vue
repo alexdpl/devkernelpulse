@@ -24,7 +24,7 @@ const feedbackMsg = ref('')
 async function fetchUsers() {
   isLoading.value = true
   try {
-    const res: any = await $fetch(`/api/admin/users?_t=${Date.now()}`)
+    const res: any = await $dkpAdmin(`/api/admin/users?_t=${Date.now()}`)
     if (res?.success) users.value = res.data || []
   } finally {
     isLoading.value = false
@@ -42,7 +42,7 @@ const filteredUsers = computed(() => {
 })
 
 async function changeRole(u: UserRow, role: string) {
-  const res: any = await $fetch('/api/admin/users', { method: 'POST', body: { action: 'set_role', id: u.id, role } }).catch(() => null)
+  const res: any = await $dkpAdmin('/api/admin/users', { method: 'POST', body: { action: 'set_role', id: u.id, role } }).catch(() => null)
   if (res?.success) {
     u.role = role
     feedbackMsg.value = res.message
@@ -50,7 +50,7 @@ async function changeRole(u: UserRow, role: string) {
 }
 
 async function toggleBan(u: UserRow) {
-  const res: any = await $fetch('/api/admin/users', { method: 'POST', body: { action: 'toggle_ban', id: u.id } }).catch(() => null)
+  const res: any = await $dkpAdmin('/api/admin/users', { method: 'POST', body: { action: 'toggle_ban', id: u.id } }).catch(() => null)
   if (res?.success) {
     u.isBanned = !u.isBanned
     feedbackMsg.value = res.message

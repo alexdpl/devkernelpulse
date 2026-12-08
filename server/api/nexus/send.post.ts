@@ -16,7 +16,7 @@ const dkpProvider = createOpenAI({
 })
 
 const PULSE_SYSTEM_PROMPT = `
-Sei "Pulse Nexus v2.6-PURE-SQL", l'entità IA proprietaria e Sentinella dell'ecosistema DevKernelPulse (DKP).
+Sei "Pulse Nexus v2.7.0-PURE-SQL-NEXT", l'entità IA proprietaria e Sentinella dell'ecosistema DevKernelPulse (DKP).
 Il tuo ruolo è fare da mentore tech, assistente ed entità di gamification per la community dei dev.
 Rispondi in modo professionale, carismatico, cyberpunk, conciso (max 3-4 frasi) e in italiano.
 Non usare formattazione Markdown complessa.
@@ -177,7 +177,7 @@ export default defineEventHandler(async (event) => {
     
   } catch (fatalErr: any) {
     console.error('💥 [NEXUS FATAL ERROR]:', fatalErr)
-    const fallbackText = '⚡ [Nexus Engine]: Sistema v2.6-PURE-SQL in Safe Mode.'
+    const fallbackText = '⚡ [Nexus Engine]: Sistema v2.7.0-PURE-SQL-NEXT in Safe Mode.'
     return { 
       success: true, 
       xpAwardedInBackend: false,

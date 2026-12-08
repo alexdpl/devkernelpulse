@@ -1,4 +1,4 @@
-// server/api/bounties/redeem.post.ts
+// server/api/dkp_bounties/redeem.post.ts
 import { defineEventHandler, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'

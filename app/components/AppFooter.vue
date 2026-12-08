@@ -245,7 +245,7 @@ const { getMainUrl } = useDomain()
         <div id="footer-secret-quest" class="flex flex-wrap items-center justify-center xl:justify-end gap-2 text-[11px] font-mono text-slate-400">
           <span class="inline-flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-            <span>Kernel v2.6.7-PURE-SQL &bull; Sentinel Network&copy;</span>
+            <span>Kernel v2.7.0 - PURE-SQL Next &bull; Sentinel Network&copy;</span>
           </span>
           <NuxtLink
             :to="getMainUrl('/quests')"

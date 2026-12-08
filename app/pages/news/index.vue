@@ -11,7 +11,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 const route = useRoute()
 
 useDkpSeo({
-  title: 'DKP News & Crawler AI \u2014 Stream Tecnologico Sentinel | DevKernelPulse',
+  title: 'DKP News & Crawler AI — Stream Tecnologico Sentinel | DevKernelPulse',
   description: 'Notizie tecnologiche in tempo reale filtrate e tradotte da Trinity AI, validate da Sentinel Score e archiviate su Neon Pure SQL.',
   type: 'collection',
   canonicalPath: '/news'
@@ -20,7 +20,7 @@ useDkpSeo({
 const heroCards = [
   {
     to: '/news',
-    icon: '\uD83E\uDD16',
+    icon: '🤖',
     badge: 'ACTIVE STREAM',
     badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35',
     title: 'DKP News & Crawler AI',
@@ -28,7 +28,7 @@ const heroCards = [
   },
   {
     to: '/nodes',
-    icon: '\uD83D\uDCAC',
+    icon: '💬',
     badge: 'COMMUNITY',
     badgeClass: 'bg-violet-500/15 text-violet-300 border-violet-500/35',
     title: 'DKP Talks Hub',
@@ -36,7 +36,7 @@ const heroCards = [
   },
   {
     to: '/tools',
-    icon: '\uD83D\uDEE0\uFE0F',
+    icon: '🛠️',
     badge: 'SECURITY & DEV',
     badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
     title: 'Developer Tools',
@@ -44,7 +44,7 @@ const heroCards = [
   },
   {
     to: '/blog',
-    icon: '\uD83D\uDCDD',
+    icon: '📝',
     badge: 'VAULT VERIFIED',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
     title: 'DKP Editorial Hub',
@@ -52,13 +52,36 @@ const heroCards = [
   }
 ]
 
+const PAGE_SIZE = 12
 const activeTab = ref<'top' | 'show' | 'ask' | 'jobs'>('top')
-const searchQuery = ref(String(route.query.q || ''))
+const currentPage = ref<number>(Math.max(1, Number(route.query.page || 1) || 1))
+const searchQuery = ref<string>(String(route.query.q || ''))
+const debouncedSearch = ref<string>(searchQuery.value.trim())
 const copiedId = ref<string | null>(null)
+const isRefreshingLive = ref<boolean>(false)
+const liveStatusBanner = ref<string>('')
+const cacheNonce = ref<number>(Date.now())
+const feedSectionRef = ref<HTMLElement | null>(null)
+
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
+watch(searchQuery, (val) => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => {
+    debouncedSearch.value = val.trim()
+    currentPage.value = 1
+  }, 280)
+})
 
 const { data: newsRes, pending, refresh } = await useFetch<any>('/api/news', {
-  key: () => `dkp-news-crawler-cards-${activeTab.value}`,
-  query: () => ({ type: activeTab.value, page: 1, limit: 18 })
+  key: () => `dkp-news-feed-${activeTab.value}-p${currentPage.value}-q${debouncedSearch.value}-${cacheNonce.value}`,
+  query: () => ({
+    type: activeTab.value,
+    page: currentPage.value,
+    limit: PAGE_SIZE,
+    q: debouncedSearch.value || undefined,
+    _t: cacheNonce.value
+  }),
+  watch: [activeTab, currentPage, debouncedSearch, cacheNonce]
 })
 
 const rawItems = computed<any[]>(() => {
@@ -66,29 +89,101 @@ const rawItems = computed<any[]>(() => {
   return raw?.data || raw?.items || (Array.isArray(raw) ? raw : [])
 })
 
-const filteredItems = computed<any[]>(() => {
-  const q = searchQuery.value.toLowerCase().trim()
-  if (!q) return rawItems.value
-  return rawItems.value.filter(
-    (item: any) =>
-      String(item.title || '').toLowerCase().includes(q) ||
-      String(item.summary_it || '').toLowerCase().includes(q) ||
-      String(item.author || '').toLowerCase().includes(q) ||
-      String(item.domain || '').toLowerCase().includes(q)
-  )
+const totalItemsCount = computed<number>(() => {
+  const t = newsRes.value?.total ?? newsRes.value?.pagination?.total
+  return typeof t === 'number' && !Number.isNaN(t) ? t : rawItems.value.length
 })
 
+const totalPages = computed<number>(() => {
+  const tp = Number(newsRes.value?.totalPages)
+  if (tp && !Number.isNaN(tp)) return Math.max(1, tp)
+  return Math.max(1, Math.ceil(totalItemsCount.value / PAGE_SIZE))
+})
+
+const visiblePageNumbers = computed<(number | '...')[]>(() => {
+  const total = totalPages.value
+  const current = currentPage.value
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const pages: (number | '...')[] = [1]
+  if (current > 3) pages.push('...')
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+  for (let p = start; p <= end; p++) pages.push(p)
+  if (current < total - 2) pages.push('...')
+  pages.push(total)
+  return pages
+})
+
+function selectTab(tab: 'top' | 'show' | 'ask' | 'jobs') {
+  activeTab.value = tab
+  currentPage.value = 1
+}
+
+function goToPage(page: number) {
+  const target = Math.min(Math.max(1, page), totalPages.value)
+  if (target === currentPage.value) return
+  currentPage.value = target
+  if (import.meta.client && feedSectionRef.value) {
+    feedSectionRef.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
+async function handleLiveStreamRefresh() {
+  if (isRefreshingLive.value) return
+  isRefreshingLive.value = true
+  liveStatusBanner.value = ''
+  try {
+    currentPage.value = 1
+    cacheNonce.value = Date.now()
+    await refresh()
+    const nowTime = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    liveStatusBanner.value = `Stream sincronizzato alle ${nowTime} • ${totalItemsCount.value} segnali indicizzati`
+    setTimeout(() => { liveStatusBanner.value = '' }, 4000)
+  } finally {
+    isRefreshingLive.value = false
+  }
+}
+
+function slugifyTitle(title: string): string {
+  return String(title || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72)
+}
+
 function canonicalStoryLink(item: any): string {
-  return item?.slug ? `/news/${item.slug}` : `/item/${item.id}`
+  if (item?.slug && String(item.slug).trim()) {
+    return `/news/${encodeURIComponent(String(item.slug).trim())}`
+  }
+  const base = slugifyTitle(item?.title || 'story')
+  const idPart = encodeURIComponent(String(item?.id ?? ''))
+  return base ? `/news/${base}-${idPart}` : `/news/${idPart}`
+}
+
+function isJobItem(item: any): boolean {
+  return String(item?.type || '').toLowerCase() === 'jobs' || activeTab.value === 'jobs'
+}
+
+function getCardFallbackSummary(item: any): string {
+  if (item?.summary_it && String(item.summary_it).trim().length > 10) return item.summary_it
+  if (item?.summary && String(item.summary).trim().length > 10) return item.summary
+  if (isJobItem(item)) {
+    return `Posizione Tech verificata dal crawler Sentinel Jobs Network: ${item.title}`
+  }
+  return `Segnale tecnologico indicizzato e validato da Trinity AI: ${item.title}`
 }
 
 function getCardTags(item: any): string[] {
   if (Array.isArray(item?.tags) && item.tags.length > 0) {
     return item.tags.slice(0, 2).map((t: any) => String(t).replace(/^#/, ''))
   }
+  if (isJobItem(item)) return ['JobsIT', 'TechCareer']
   const dom = String(item?.domain || '')
   if (dom && dom !== 'news.ycombinator.com') return ['Tech', dom.split('.')[0]]
-  return ['HackerNews', 'Tech']
+  return ['SentinelAI', 'Tech']
 }
 
 async function copyShareLink(item: any) {
@@ -100,18 +195,16 @@ async function copyShareLink(item: any) {
     if (copiedId.value === String(item.id)) copiedId.value = null
   }, 1800)
 }
-
-watch(activeTab, () => refresh())
 </script>
 
 <template>
   <div class="bg-dkp-bg text-dkp-text font-display min-h-screen bg-grid-pattern relative">
     <DkpHomeTelemetry />
 
-    <!-- HERO SECTION SPECULARE ALLA HOME -->
+    <!-- HERO SECTION -->
     <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-4 text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dkp-card border border-dkp-border font-mono text-xs text-dkp-accent font-bold mb-6 card-glow">
-        <span class="text-amber-400 text-xs leading-none"></span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
         <span>DKP TECH FEED &bull; REALTIME AI CRAWLER V2.6-PURE-SQL</span>
       </div>
 
@@ -126,7 +219,6 @@ watch(activeTab, () => refresh())
         Notizie tecnologiche, repository e opportunita&apos; ingegneristiche in tempo reale arricchite con sintesi in italiano di Trinity AI, validate da Sentinel Score e archiviate su Neon PostgreSQL.
       </p>
 
-      <!-- 4 CARD PRINCIPALI -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left mb-6">
         <NuxtLink
           v-for="card in heroCards"
@@ -153,10 +245,9 @@ watch(activeTab, () => refresh())
         </NuxtLink>
       </div>
 
-      <!-- 3 METRICHE KPI -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
         <div class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-5 flex items-center gap-4 card-glow">
-          <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-2xl shrink-0">&#129302;</div>
+          <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-2xl shrink-0">🤖</div>
           <div>
             <div class="text-2xl sm:text-3xl font-extrabold text-white font-mono">Trinity AI</div>
             <div class="text-[11px] font-mono text-slate-300 uppercase tracking-wider">SINTESI &amp; TRADUZIONE REALTIME</div>
@@ -164,7 +255,7 @@ watch(activeTab, () => refresh())
         </div>
 
         <div class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-5 flex items-center gap-4 card-glow">
-          <div class="w-12 h-12 rounded-xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-2xl shrink-0">&#128737;&#65039;</div>
+          <div class="w-12 h-12 rounded-xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-2xl shrink-0">🛡️</div>
           <div>
             <div class="text-2xl sm:text-3xl font-extrabold text-white font-mono">SAST 100%</div>
             <div class="text-[11px] font-mono text-slate-300 uppercase tracking-wider">FILTRO ANTI-PHISHING SENTINEL</div>
@@ -172,7 +263,7 @@ watch(activeTab, () => refresh())
         </div>
 
         <div class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-5 flex items-center gap-4 card-glow">
-          <div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-2xl shrink-0">&#9889;</div>
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-2xl shrink-0">⚡</div>
           <div>
             <div class="flex items-center gap-2">
               <span class="text-2xl sm:text-3xl font-extrabold text-white font-mono">Pure SQL</span>
@@ -186,128 +277,220 @@ watch(activeTab, () => refresh())
       </div>
     </section>
 
-    <!-- LAYOUT CON SIDEBAR + GRIGLIA CARD CRAWLER + BLOG & NODES -->
     <DkpLayout :hide-section-header="true" :show-sidebar-ads="true">
-      <!-- 1. Barra Filtri + Griglia 3 Colonne Card Crawler AI -->
-      <section class="space-y-4">
+      <section ref="feedSectionRef" class="space-y-4">
         <div class="bg-dkp-card/95 border border-emerald-500/30 rounded-2xl p-4 card-glow space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-              <button type="button" @click="activeTab = 'top'" :class="['px-3 py-1.5 rounded-xl font-extrabold border cursor-pointer', activeTab === 'top' ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-dkp-bg text-slate-300 border-dkp-border']">
-                 Tutti
+              <button
+                type="button"
+                @click="selectTab('top')"
+                :class="['px-3 py-1.5 rounded-xl font-extrabold border cursor-pointer transition-colors', activeTab === 'top' ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-dkp-bg text-slate-300 border-dkp-border hover:border-emerald-500/40']"
+              >
+                Tutti
               </button>
-              <button type="button" @click="activeTab = 'show'" :class="['px-3 py-1.5 rounded-xl font-extrabold border cursor-pointer', activeTab === 'show' ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-dkp-bg text-slate-300 border-dkp-border']">
-                 Show DKP
+              <button
+                type="button"
+                @click="selectTab('show')"
+                :class="['px-3 py-1.5 rounded-xl font-extrabold border cursor-pointer transition-colors', activeTab === 'show' ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-dkp-bg text-slate-300 border-dkp-border hover:border-cyan-500/40']"
+              >
+                Show DKP
               </button>
-              <button type="button" @click="activeTab = 'ask'" :class="['px-3 py-1.5 rounded-xl font-extrabold border cursor-pointer', activeTab === 'ask' ? 'bg-violet-500 text-white border-violet-400' : 'bg-dkp-bg text-slate-300 border-dkp-border']">
-                 Ask DKP
+              <button
+                type="button"
+                @click="selectTab('ask')"
+                :class="['px-3 py-1.5 rounded-xl font-extrabold border cursor-pointer transition-colors', activeTab === 'ask' ? 'bg-violet-500 text-white border-violet-400' : 'bg-dkp-bg text-slate-300 border-dkp-border hover:border-violet-500/40']"
+              >
+                Ask DKP
               </button>
-              <button type="button" @click="activeTab = 'jobs'" :class="['px-3 py-1.5 rounded-xl font-extrabold border cursor-pointer', activeTab === 'jobs' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-dkp-bg text-slate-300 border-dkp-border']">
-                 Jobs IT
+              <button
+                type="button"
+                @click="selectTab('jobs')"
+                :class="['px-3 py-1.5 rounded-xl font-extrabold border cursor-pointer transition-colors', activeTab === 'jobs' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-dkp-bg text-slate-300 border-dkp-border hover:border-amber-500/40']"
+              >
+                Jobs IT
               </button>
             </div>
 
-            <button type="button" @click="() => refresh()" class="px-3 py-1.5 rounded-xl bg-dkp-bg border border-emerald-500/40 text-emerald-400 font-mono text-xs font-extrabold cursor-pointer">
-               Aggiorna Stream Live
+            <button
+              type="button"
+              :disabled="isRefreshingLive || pending"
+              @click="handleLiveStreamRefresh"
+              class="px-3.5 py-1.5 rounded-xl bg-dkp-bg hover:bg-emerald-500/15 disabled:opacity-60 border border-emerald-500/45 text-emerald-400 font-mono text-xs font-extrabold cursor-pointer transition-all inline-flex items-center gap-2"
+            >
+              <span :class="['inline-block w-2 h-2 rounded-full bg-emerald-400', (isRefreshingLive || pending) ? 'animate-ping' : '']"></span>
+              <span>{{ (isRefreshingLive || pending) ? 'Aggiornamento Live...' : 'Aggiorna Stream Live' }}</span>
             </button>
           </div>
 
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Cerca per tecnologia o parola chiave (es. Rust, Docker, AI, SQL)..."
-            class="w-full bg-dkp-bg border border-dkp-border focus:border-cyan-400 text-white px-3.5 py-2 rounded-xl font-mono text-xs outline-none box-border"
-          />
-        </div>
-       
-        <div v-if="pending && filteredItems.length === 0" class="bg-dkp-card border border-dkp-border rounded-2xl p-10 text-center font-mono text-xs text-emerald-400 animate-pulse">
-           Caricamento card del Crawler AI dal database Pure SQL...
+          <div v-if="liveStatusBanner" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-[11px] font-bold">
+            ✓ {{ liveStatusBanner }}
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="Cerca per tecnologia o parola chiave (es. Rust, Docker, AI, SQL, Remote)..."
+              class="flex-1 bg-dkp-bg border border-dkp-border focus:border-cyan-400 text-white px-3.5 py-2 rounded-xl font-mono text-xs outline-none box-border"
+            />
+            <div class="font-mono text-[11px] text-slate-400 px-2 shrink-0">
+              Pagina <strong class="text-white">{{ currentPage }}</strong> di <strong class="text-white">{{ totalPages }}</strong>
+              <span class="text-slate-500"> ({{ totalItemsCount }} totali)</span>
+            </div>
+          </div>
         </div>
 
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          <article
-            v-for="item in filteredItems"
-            :key="item.id"
-            class="bg-[#050a18]/95 border border-slate-800 hover:border-cyan-400/60 rounded-2xl p-5 card-glow transition-all flex flex-col justify-between gap-4"
+        <div v-if="pending && rawItems.length === 0" class="bg-dkp-card border border-dkp-border rounded-2xl p-10 text-center font-mono text-xs text-emerald-400 animate-pulse">
+          Caricamento card del Crawler AI dal database Pure SQL...
+        </div>
+
+        <div v-else-if="rawItems.length === 0" class="bg-dkp-card border border-dkp-border rounded-2xl p-10 text-center space-y-3">
+          <div class="font-mono text-sm font-bold text-white">Nessun segnale trovato per questo filtro</div>
+          <p class="text-xs text-slate-400 m-0">Prova a reimpostare la ricerca oppure cambia canale dal menu in alto.</p>
+          <button
+            type="button"
+            @click="() => { searchQuery = ''; debouncedSearch = ''; currentPage = 1; refresh() }"
+            class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-mono text-xs font-extrabold border-none cursor-pointer"
           >
-            <div class="space-y-3">
-              <!-- Header Card: NEWS + AI 60% + pts -->
-              <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
-                <span class="px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-extrabold uppercase">
-                  {{ item.type || 'NEWS' }}
-                </span>
-                <div class="flex items-center gap-2">
-                  <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/35 font-bold">
-                    AI {{ item.tech_score || 60 }}%
-                  </span>
-                  <span class="text-amber-300 font-bold"> {{ item.points || item.score || 0 }} pts</span>
-                </div>
-              </div>
-
-              <!-- Titolo Card -->
-              <NuxtLink
-                :to="canonicalStoryLink(item)"
-                class="text-base font-extrabold text-sky-400 hover:text-cyan-300 no-underline block leading-snug line-clamp-3"
-              >
-                {{ item.title }}
-              </NuxtLink>
-
-              <!-- Sintesi AI -->
-              <p class="text-slate-300 text-xs leading-relaxed m-0 line-clamp-3">
-                {{ item.summary_it || `Notizia di tendenza su Hacker News: ${item.title}` }}
-              </p>
-            </div>
-
-            <div class="space-y-3 pt-1">
-              <!-- Tag -->
-              <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-                <span
-                  v-for="tag in getCardTags(item)"
-                  :key="tag"
-                  class="px-2 py-0.5 rounded bg-[#081226] border border-slate-700/80 text-sky-400 font-bold"
-                >
-                  #{{ tag }}
-                </span>
-              </div>
-
-              <!-- Footer Card -->
-              <div class="pt-2.5 border-t border-slate-800/90 flex items-center justify-between gap-2 font-mono text-[11px]">
-                <span class="text-slate-400 truncate max-w-[115px]">by @{{ item.author || 'hackernews' }}</span>
-
-                <div class="flex items-center gap-2.5 shrink-0">
-                  <button
-                    type="button"
-                    @click="copyShareLink(item)"
-                    class="text-slate-300 hover:text-white bg-transparent border-none cursor-pointer p-0 font-mono text-[11px]"
-                  >
-                     {{ copiedId === String(item.id) ? 'Copiato!' : 'Condividi' }}
-                  </button>
-                  <NuxtLink
-                    :to="canonicalStoryLink(item)"
-                    class="text-emerald-400 hover:text-emerald-300 font-extrabold no-underline"
-                  >
-                    Leggi scheda &nearr;
-                  </NuxtLink>
-                </div>
-              </div>
-            </div>
-          </article>
+            Reimposta Filtri
+          </button>
         </div>
+
+        <template v-else>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <article
+              v-for="item in rawItems"
+              :key="item.id"
+              class="bg-[#050a18]/95 border border-slate-800 hover:border-cyan-400/60 rounded-2xl p-5 card-glow transition-all flex flex-col justify-between gap-4"
+            >
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <span
+                    :class="[
+                      'px-2.5 py-0.5 rounded border font-extrabold uppercase',
+                      isJobItem(item)
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                    ]"
+                  >
+                    {{ isJobItem(item) ? 'JOBS IT' : (item.type || 'NEWS') }}
+                  </span>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/35 font-bold">
+                      AI {{ item.tech_score || 65 }}%
+                    </span>
+                    <span class="text-amber-300 font-bold">{{ item.points || item.score || 0 }} pts</span>
+                  </div>
+                </div>
+
+                <NuxtLink
+                  :to="canonicalStoryLink(item)"
+                  class="text-base font-extrabold text-sky-400 hover:text-cyan-300 no-underline block leading-snug line-clamp-3"
+                >
+                  {{ item.title }}
+                </NuxtLink>
+
+                <p class="text-slate-300 text-xs leading-relaxed m-0 line-clamp-3">
+                  {{ getCardFallbackSummary(item) }}
+                </p>
+              </div>
+
+              <div class="space-y-3 pt-1">
+                <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                  <span
+                    v-for="tag in getCardTags(item)"
+                    :key="tag"
+                    class="px-2 py-0.5 rounded bg-[#081226] border border-slate-700/80 text-sky-400 font-bold"
+                  >
+                    #{{ tag }}
+                  </span>
+                </div>
+
+                <div class="pt-2.5 border-t border-slate-800/90 flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <span class="text-slate-400 truncate max-w-[125px]">by @{{ item.author || 'sentinel_ai' }}</span>
+
+                  <div class="flex items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      @click="copyShareLink(item)"
+                      class="text-slate-300 hover:text-white bg-transparent border-none cursor-pointer p-0 font-mono text-[11px]"
+                    >
+                      {{ copiedId === String(item.id) ? 'Copiato!' : 'Condividi' }}
+                    </button>
+                    <NuxtLink
+                      :to="canonicalStoryLink(item)"
+                      class="text-emerald-400 hover:text-emerald-300 font-extrabold no-underline"
+                    >
+                      Leggi scheda &nearr;
+                    </NuxtLink>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <nav
+            v-if="totalPages > 1"
+            aria-label="Paginazione stream news"
+            class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-xs card-glow"
+          >
+            <div class="text-slate-400 text-[11px]">
+              Pagina <strong class="text-emerald-400">{{ currentPage }}</strong> di <strong class="text-white">{{ totalPages }}</strong>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+              <button
+                type="button"
+                :disabled="currentPage <= 1 || pending"
+                @click="goToPage(currentPage - 1)"
+                class="px-3 py-1.5 rounded-xl bg-dkp-bg border border-dkp-border hover:border-cyan-400/60 disabled:opacity-40 text-slate-200 font-bold cursor-pointer transition-colors"
+              >
+                &larr; Precedente
+              </button>
+
+              <template v-for="(p, idx) in visiblePageNumbers" :key="`pg-${idx}-${p}`">
+                <span v-if="p === '...'" class="px-2 py-1 text-slate-500 select-none">...</span>
+                <button
+                  v-else
+                  type="button"
+                  @click="goToPage(p)"
+                  :class="[
+                    'min-w-[34px] px-2.5 py-1.5 rounded-xl border font-extrabold cursor-pointer transition-colors',
+                    p === currentPage
+                      ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                      : 'bg-dkp-bg text-slate-300 border-dkp-border hover:border-cyan-400/60'
+                  ]"
+                >
+                  {{ p }}
+                </button>
+              </template>
+
+              <button
+                type="button"
+                :disabled="currentPage >= totalPages || pending"
+                @click="goToPage(currentPage + 1)"
+                class="px-3 py-1.5 rounded-xl bg-dkp-bg border border-dkp-border hover:border-cyan-400/60 disabled:opacity-40 text-slate-200 font-bold cursor-pointer transition-colors"
+              >
+                Successiva &rarr;
+              </button>
+            </div>
+          </nav>
+        </template>
       </section>
 
-      <!-- 2. IDENTICO ALLA HOME: Ultimi Articoli Blog & Ultime Discussioni Nodi affiancati -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <DkpRelatedBlogWidget />
         <DkpRelatedNodesWidget />
       </div>
-<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
-<DkpAdsWidget
-  placement="feedInline"
-  layout="horizontal"
-  :limit="3"
-  :show-advertise-link="true"
-/>
-      <!-- 3. IDENTICO ALLA HOME: Circuito Approfondimenti dal Vault -->
+
+      <DkpAdsWidget
+        placement="feedInline"
+        layout="horizontal"
+        :limit="3"
+        :show-advertise-link="true"
+      />
+
       <DkpAdStrip
         layout="horizontal"
         category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"

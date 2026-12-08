@@ -1,6 +1,7 @@
 <!-- app/pages/tools/openui-studio.vue -->
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted } from 'vue'
+import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
@@ -43,7 +44,7 @@ async function loadBemyAgentWorkspace() {
   bemyLoading.value = true
   bemyError.value = ''
   try {
-    const res: any = await $fetch('/api/admin/bemyagent', { credentials: 'include' })
+    const res: any = await $dkpAdmin('/api/admin/bemyagent', { credentials: 'include' })
     if (res?.success) {
       bemyProtocol.value = res.protocol || 'BEMYAGENT-TTEV-v1'
       bemyDocs.value = Array.isArray(res.docs) ? res.docs : []
@@ -298,7 +299,7 @@ async function notarizeToVault() {
 </script>
 
 <template>
-  <ToolsDkpToolsSectionsNav />
+  <DkpToolsSectionsNav />
   <div class="max-w-[1600px] mx-auto my-6 px-4 font-sans text-slate-100 min-h-[calc(100vh-100px)] lg:h-[calc(100vh-100px)] flex flex-col">
     <!-- TOAST -->
     <Transition name="fade">

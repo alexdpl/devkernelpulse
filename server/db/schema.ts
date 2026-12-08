@@ -37,7 +37,7 @@ export const users = pgTable('users', {
 /* ------------------------------------------------------------- */
 /* 2. CATEGORIE & BLOG v2.4-GOLD                                 */
 /* ------------------------------------------------------------- */
-export const blogCategories = pgTable('blog_categories', {
+export const blogCategories = pgTable('dkp_blog_categories', {
   id: serial('id').primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
   slug: varchar('slug', { length: 120 }).notNull().unique(),
@@ -160,7 +160,7 @@ export const vaultCerts = pgTable('vault_certs', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
-export const pulseStories = pgTable('pulse_stories', {
+export const pulseStories = pgTable('hn_stories', {
   id: serial('id').primaryKey(),
   title: text('title').notNull(),
   slug: text('slug'),
@@ -251,7 +251,7 @@ export const pulseTransactionsRelations = relations(pulseTransactions, ({ one })
 /* ------------------------------------------------------------- */
 /* 5. DKP BOUNTY BOARD (Novità v2.5)                             */
 /* ------------------------------------------------------------- */
-export const bounties = pgTable('bounties', {
+export const dkp_bounties = pgTable('dkp_bounties', {
   id: serial('id').primaryKey(),
   githubIssueId: varchar('github_issue_id', { length: 100 }).unique(),
   repoName: varchar('repo_name', { length: 255 }).notNull(),
@@ -264,15 +264,15 @@ export const bounties = pgTable('bounties', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
 
-export const bountiesRelations = relations(bounties, ({ one }) => ({
+export const bountiesRelations = relations(dkp_bounties, ({ one }) => ({
   claimer: one(users, {
-    fields: [bounties.claimedBy],
+    fields: [dkp_bounties.claimedBy],
     references: [users.id],
   }),
 }))
 
 /* ------------------------------------------------------------- */
-/* 6. DKP SENTINEL AI - BLACKLIST IP (v2.5-GOLD)                 */
+/* 6. DKP SENTINEL AI - BLACKLIST IP (v2.7.0-PURE-SQL-NEXT)                 */
 /* ------------------------------------------------------------- */
 export const ipBlacklist = pgTable('ip_blacklist', {
   id: serial('id').primaryKey(),
@@ -364,7 +364,7 @@ export const alertLogs = pgTable('alert_logs', {
 })
 
 // Tabella DKP Ads Network per Neon DB
-export const dkpAds = pgTable('dkp_ads', {
+export const dkpAds = pgTable('dkp_ads_campaigns', {
   id: uuid('id').primaryKey().defaultRandom(),
   advertiserEmail: varchar('advertiser_email', { length: 255 }).notNull(),
   title: varchar('title', { length: 120 }).notNull(),

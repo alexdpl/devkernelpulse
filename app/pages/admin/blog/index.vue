@@ -1,4 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ middleware: ['admin-only'] })
+
 import { ref, computed, onMounted } from 'vue'
 import DkpAdminShell from '~/components/admin/DkpAdminShell.vue'
 import DkpTagInput from '~/components/blog/DkpTagInput.vue'

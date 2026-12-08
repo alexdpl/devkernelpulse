@@ -304,7 +304,7 @@ function copySnippet(key: string, text: string) {
             <div v-if="activeCliCmd === 'auth'">
               <h4 class="text-white font-bold text-base mb-1.5">Autenticazione con API Hub Key</h4>
               <p class="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">Associa il tuo terminale locale al tuo account DKP generando una chiave dall'API Console:</p>
-              <pre class="bg-[#050811] border border-slate-800 p-4 rounded-xl text-emerald-400 font-mono text-xs sm:text-sm m-0 overflow-x-auto"><code>dkp auth login --key dkp_live_9f8a2b3c4d5e6f7a</code></pre>
+              <pre class="bg-[#050811] border border-slate-800 p-4 rounded-xl text-emerald-400 font-mono text-xs sm:text-sm m-0 overflow-x-auto"><code>dkp auth login --key dkp_live_test_demo_00000000</code></pre>
             </div>
 
             <div v-if="activeCliCmd === 'db'">

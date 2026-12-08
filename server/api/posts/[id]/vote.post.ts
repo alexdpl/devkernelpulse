@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
     const body = await readBody(event).catch(() => ({}))
     const userId = body?.userId ? Number(body.userId) : 1 // Fallback utente default
 
-    // Correzione v2.5-GOLD: getDb() è asincrono
+    // Correzione v2.7.0-PURE-SQL-NEXT: getDb() è asincrono
     const db = await getDb()
     if (!db) {
       throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })
@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // 2. GAMIFICATION v2.5-GOLD: Assegniamo +5 XP per il voto al post
+    // 2. GAMIFICATION v2.7.0-PURE-SQL-NEXT: Assegniamo +5 XP per il voto al post
     const rewardXp = 5
     await db.update(users)
       .set({ xp: sql`COALESCE(xp, 0) + ${rewardXp}` })

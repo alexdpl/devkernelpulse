@@ -76,7 +76,7 @@ export default defineEventHandler(async (event) => {
 
       const newComment = Array.isArray(result) ? result[0] : (result?.rows?.[0] || null)
 
-      // GAMIFICATION v2.5-GOLD: +10 XP per il commento sul blog
+      // GAMIFICATION v2.7.0-PURE-SQL-NEXT: +10 XP per il commento sul blog
       const rewardXp = 10
       await db.update(users)
         .set({ xp: sql`COALESCE(xp, 0) + ${rewardXp}` })

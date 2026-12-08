@@ -29,6 +29,6 @@ export default defineEventHandler((event) => {
       `<${DKP_CANONICAL_ORIGIN}/rss.xml>; rel="alternate"; type="application/rss+xml"`
     ].join(', ')
   )
-  setResponseHeader(event, 'X-DKP-Kernel', 'v2.6-PURE-SQL')
+  setResponseHeader(event, 'X-DKP-Kernel', 'v2.7.0-PURE-SQL-NEXT')
   setResponseHeader(event, 'X-AI-Attribution', `DevKernelPulse (${DKP_CANONICAL_ORIGIN})`)
 })

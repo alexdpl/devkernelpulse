@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    // Correzione v2.5-GOLD: getDb() asincrono
+    // Correzione v2.7.0-PURE-SQL-NEXT: getDb() asincrono
     const db = await getDb()
     if (!db) throw new Error('Database non disponibile')
 
@@ -61,7 +61,7 @@ export default defineEventHandler(async (event) => {
         id: '1',
         sender: 'Pulse Nexus',
         role: 'assistant',
-        text: '⚡ SISTEMA NEXUS ONLINE v2.5-GOLD. Benvenuto socio!',
+        text: '⚡ SISTEMA NEXUS ONLINE v2.7.0-PURE-SQL-NEXT. Benvenuto socio!',
         xpEarned: 0,
         timestamp: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
       }]

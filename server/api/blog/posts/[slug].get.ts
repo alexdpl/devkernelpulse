@@ -52,7 +52,7 @@ export default defineEventHandler(async (event) => {
         COALESCE(u.username, 'Alessandro De Paola') AS author_name,
         COALESCE(u.xp, 0)::int AS author_xp
       FROM blog_posts p
-      LEFT JOIN blog_categories c ON p.category_id = c.id
+      LEFT JOIN dkp_blog_categories c ON p.category_id = c.id
       LEFT JOIN blog_subcategories sc ON p.subcategory_id = sc.id
       LEFT JOIN users u ON p.author_id = u.id
       WHERE ${whereCondition}

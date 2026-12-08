@@ -1,3 +1,4 @@
+import { sanitizeDkpExcerpt } from '~~/app/utils/dkpExcerpt'
 // server/api/nodes/posts.get.ts
 import { defineEventHandler, getQuery } from 'h3'
 import { sql } from 'drizzle-orm'

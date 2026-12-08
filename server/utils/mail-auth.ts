@@ -3,7 +3,7 @@ import { type H3Event, getRequestHeader, createError } from 'h3'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 export function requireMailAdmin(event: H3Event) {
-  const masterKey = process.env.DKP_ADMIN_MASTER_KEY || 'dkp_live_admin_master_v26_core_777'
+  const masterKey = process.env.DKP_ADMIN_MASTER_KEY || globalThis.crypto.randomUUID()
   const authHeader = getRequestHeader(event, 'authorization') || ''
   const apiKeyHeader = getRequestHeader(event, 'x-api-key') || ''
 

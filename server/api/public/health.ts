@@ -15,7 +15,7 @@ export default defineEventHandler(async () => {
   return {
     status: 'HEALTHY',
     service: 'DevKernelPulse-API-Gateway',
-    version: 'v2.5-GOLD',
+    version: 'v2.7.0-PURE-SQL-NEXT',
     region: 'europe-west4',
     database: dbStatus,
     timestamp: new Date().toISOString()

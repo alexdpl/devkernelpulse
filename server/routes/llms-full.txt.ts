@@ -9,19 +9,19 @@ export default defineEventHandler(async (event) => {
   setResponseHeaders(event, {
     'Content-Type': 'text/plain; charset=utf-8',
     'Cache-Control': 'public, max-age=300, s-maxage=600',
-    'X-DKP-Kernel': 'v2.6-PURE-SQL'
+    'X-DKP-Kernel': 'v2.7.0-PURE-SQL-NEXT'
   })
 
   const { posts, nodes, threads } = await fetchIndexableDkpContent()
   const nowIso = new Date().toISOString()
 
   const sections: string[] = [
-    '# DevKernelPulse (DKP) — Complete Technical Corpus & Knowledge Base (v2.6-PURE-SQL)',
+    '# DevKernelPulse (DKP) — Complete Technical Corpus & Knowledge Base (v2.7.0-PURE-SQL-NEXT)',
     `Generated at: ${nowIso}`,
     `Canonical URL: ${DKP_CANONICAL_ORIGIN}`,
     '',
     '================================================================================',
-    '1. SYSTEM ARCHITECTURE & CORE CAPABILITIES (v2.6-PURE-SQL)',
+    '1. SYSTEM ARCHITECTURE & CORE CAPABILITIES (v2.7.0-PURE-SQL-NEXT)',
     '================================================================================',
     '- **Runtime & Framework**: Nuxt 4 + Nitro Server Engine deployato su Google Cloud Run (managed container, zero legacy ORM).',
     '- **Database Layer**: Neon Serverless PostgreSQL interrogato esclusivamente tramite query SQL parametriche pure (`Pure-SQL v2.6`), con schema auto-migrativo idempotente.',

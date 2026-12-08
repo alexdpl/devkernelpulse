@@ -190,9 +190,9 @@ export async function ensureDkpGamificationSchema(db: any): Promise<void> {
     );
   `)
 
-  // 6. Tabella bounties (Premi riscattabili con $PULSE o XP che assegnano Badge permanenti)
+  // 6. Tabella dkp_bounties (Premi riscattabili con $PULSE o XP che assegnano Badge permanenti)
   await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS bounties (
+    CREATE TABLE IF NOT EXISTS dkp_bounties (
       id SERIAL PRIMARY KEY,
       slug VARCHAR(120) UNIQUE NOT NULL,
       title VARCHAR(180) NOT NULL,
@@ -212,7 +212,7 @@ export async function ensureDkpGamificationSchema(db: any): Promise<void> {
     CREATE TABLE IF NOT EXISTS user_bounties (
       id SERIAL PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      bounty_id INTEGER NOT NULL REFERENCES bounties(id) ON DELETE CASCADE,
+      bounty_id INTEGER NOT NULL REFERENCES dkp_bounties(id) ON DELETE CASCADE,
       cost_paid INTEGER NOT NULL DEFAULT 0,
       currency VARCHAR(16) NOT NULL DEFAULT 'PULSE',
       redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -438,7 +438,7 @@ export async function seedCoreGamificationData(db: any): Promise<void> {
 
   for (const b of defaultBounties) {
     await db.execute(sql`
-      INSERT INTO bounties (slug, title, description, cost_amount, currency, badge_slug, icon_svg, color_tone, is_active)
+      INSERT INTO dkp_bounties (slug, title, description, cost_amount, currency, badge_slug, icon_svg, color_tone, is_active)
       VALUES (${b.slug}, ${b.title}, ${b.description}, ${b.costAmount}, ${b.currency}, ${b.badgeSlug}, ${b.iconSvg}, ${b.colorTone}, TRUE)
       ON CONFLICT (slug) DO NOTHING;
     `).catch(() => null)
@@ -576,7 +576,7 @@ export async function redeemBountyReward(
   const { userId, bountyId } = params
 
   const bRes = await db.execute(sql`
-    SELECT * FROM bounties WHERE id = ${bountyId} AND is_active = TRUE LIMIT 1;
+    SELECT * FROM dkp_bounties WHERE id = ${bountyId} AND is_active = TRUE LIMIT 1;
   `)
   const bounty = extractRows(bRes)[0]
   if (!bounty) {

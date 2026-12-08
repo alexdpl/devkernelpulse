@@ -65,7 +65,11 @@ export async function resolveNewsTable(forceRefresh = false): Promise<ResolvedNe
           ADD COLUMN IF NOT EXISTS feed_channel VARCHAR(40),
           ADD COLUMN IF NOT EXISTS source_provider VARCHAR(40) DEFAULT 'HN',
           ADD COLUMN IF NOT EXISTS sentinel_verified BOOLEAN DEFAULT TRUE,
-          ADD COLUMN IF NOT EXISTS sentinel_hash VARCHAR(128);
+          ADD COLUMN IF NOT EXISTS sentinel_hash VARCHAR(128),
+          ADD COLUMN IF NOT EXISTS summary_it TEXT,
+          ADD COLUMN IF NOT EXISTS summary TEXT,
+          ADD COLUMN IF NOT EXISTS slug VARCHAR(255),
+          ADD COLUMN IF NOT EXISTS tech_score INTEGER DEFAULT 65;
       `)
     ).catch(() => null)
 
@@ -121,7 +125,11 @@ export function normalizeNewsRow(r: any, fallbackType = 'feed') {
     id: r.id,
     title: r.title || '(Senza titolo)',
     url: r.url || null,
-    text: r.text || r.content || r.summary || '',
+    slug: r.slug || null,
+    summary_it: r.summary_it || r.summary || r.description || '',
+    summary: r.summary || r.summary_it || r.description || '',
+    text: r.text || r.content || r.summary_it || r.summary || '',
+    tech_score: Number(r.tech_score ?? 65),
     domain: domain || 'devkernelpulse.org',
     points: pts,
     score: pts,

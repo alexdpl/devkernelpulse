@@ -51,8 +51,8 @@ async function loadAllSentinelData() {
   isLoading.value = true
   try {
     const [depRes, netRes]: any[] = await Promise.all([
-      $fetch('/api/admin/dependabot', { query: { _t: Date.now() } }).catch(() => null),
-      $fetch('/api/admin/sentinels', { query: { _t: Date.now() } }).catch(() => null)
+      $dkpAdmin('/api/admin/dependabot', { query: { _t: Date.now() } }).catch(() => null),
+      $dkpAdmin('/api/admin/sentinels', { query: { _t: Date.now() } }).catch(() => null)
     ])
 
     if (depRes?.success) {
@@ -91,7 +91,7 @@ async function runRufloSwarm() {
             dkpLiveApiKey: rufloApiKey.value.trim() || undefined
           }
 
-    const res: any = await $fetch('/api/admin/sentinels', {
+    const res: any = await $dkpAdmin('/api/admin/sentinels', {
       method: 'POST',
       body
     })
@@ -124,7 +124,7 @@ function copyHash(hash: string) {
 
 async function revokeShadowban(userId: number) {
   try {
-    const res: any = await $fetch('/api/admin/sentinels', {
+    const res: any = await $dkpAdmin('/api/admin/sentinels', {
       method: 'POST',
       body: { action: 'unban', userId }
     })
@@ -139,7 +139,7 @@ async function saveRolePermissions(perm: any) {
   savingRole.value = perm.roleKey
   statusBanner.value = null
   try {
-    const res: any = await $fetch('/api/admin/dependabot', {
+    const res: any = await $dkpAdmin('/api/admin/dependabot', {
       method: 'POST',
       body: {
         action: 'update_permissions',
@@ -174,7 +174,7 @@ async function runLiveScan() {
             autoComment: publishAutoComment.value
           }
 
-    const res: any = await $fetch('/api/admin/dependabot', {
+    const res: any = await $dkpAdmin('/api/admin/dependabot', {
       method: 'POST',
       body: payload
     })
@@ -192,7 +192,7 @@ async function runBatchAudit() {
   isBatchRunning.value = true
   statusBanner.value = null
   try {
-    const res: any = await $fetch('/api/admin/dependabot', {
+    const res: any = await $dkpAdmin('/api/admin/dependabot', {
       method: 'POST',
       body: { action: 'run_batch_audit' }
     })
@@ -209,7 +209,7 @@ async function sendSentinelMailReport() {
   isSendingReport.value = true
   statusBanner.value = null
   try {
-    const res: any = await $fetch('/api/admin/sentinels', {
+    const res: any = await $dkpAdmin('/api/admin/sentinels', {
       method: 'POST',
       body: { action: 'run_sweep' }
     })

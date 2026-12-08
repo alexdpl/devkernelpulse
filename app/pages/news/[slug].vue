@@ -62,8 +62,26 @@ const jobSourcePlatform = computed(() => {
   return domainLabel.value
 })
 
+const resolvedSourceUrl = computed(() => {
+  const s = story.value
+  if (!s) return ''
+  const direct = String(s.url || s.original_url || s.source_url || s.link || '').trim()
+  if (direct && direct !== 'https://devkernelpulse.org' && !direct.startsWith('/')) {
+    return direct
+  }
+  const title = String(s.title || '')
+  const glMatch = title.match(/Show GitLab:\s*([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+)/i)
+  if (glMatch) return `https://gitlab.com/${glMatch[1]}`
+  const ghMatch = title.match(/Show GitHub:\s*([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+)/i)
+  if (ghMatch) return `https://github.com/${ghMatch[1]}`
+  if (s.hn_id && Number(s.hn_id) > 100000) {
+    return `https://news.ycombinator.com/item?id=${s.hn_id}`
+  }
+  return title ? `https://duckduckgo.com/?q=${encodeURIComponent(title)}` : ''
+})
+
 const domainLabel = computed(() => {
-  const rawUrl = String(story.value?.url || '')
+  const rawUrl = resolvedSourceUrl.value
   if (!rawUrl) return 'devkernelpulse.org'
   try {
     return new URL(rawUrl).hostname.replace(/^www\./, '')
@@ -105,12 +123,23 @@ const storyTags = computed<string[]>(() => {
 })
 
 const summaryText = computed(() => {
-  if (story.value?.summary_it) return story.value.summary_it
-  if (story.value?.summary) return story.value.summary
-  if (isJobStory.value) {
-    return `Opportunita' professionale verificata da Sentinel Jobs Network: ${story.value?.title}. Clicca su "Candidati (+25 XP)" per accedere direttamente all'offerta e ricevere il bonus XP.`
+  const s = story.value
+  if (!s) return ''
+  if (s.summary_it && String(s.summary_it).trim().length > 12) return String(s.summary_it).trim()
+  if (s.summary && String(s.summary).trim().length > 12) return String(s.summary).trim()
+  if (s.text && String(s.text).trim().length > 20) {
+    return String(s.text).replace(/<\/?[^>]+(>|$)/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600)
   }
-  return `Segnale tecnologico indicizzato su DevKernelPulse: ${story.value?.title}`
+  if (s.content && String(s.content).trim().length > 20) {
+    return String(s.content).replace(/<\/?[^>]+(>|$)/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600)
+  }
+  if (isJobStory.value) {
+    return `Posizione tecnica verificata da Sentinel Jobs Network: ${s.title}. Utilizza il pulsante "Candidati (+25 XP)" per aprire direttamente l'annuncio ufficiale e registrare il bonus XP nel tuo profilo.`
+  }
+  const sourceInfo = domainLabel.value && domainLabel.value !== 'devkernelpulse.org'
+    ? `pubblicato su ${domainLabel.value}`
+    : 'indicizzato nel stream DevKernelPulse'
+  return `Segnale tecnico ${sourceInfo} e validato da Trinity Sentinel (${s.tech_score || 65}% relevance, ${totalPoints.value} pts community): "${s.title}". Apri la fonte originale per l'analisi completa o avvia una peer review nei commenti qui sotto.`
 })
 
 // Condivisione
@@ -182,7 +211,7 @@ async function handleUpvote() {
   const res: any = await $fetch('/api/news/vote', {
     method: 'POST',
     credentials: 'include',
-    headers: getDkpClientAuthHeaders(),
+    headers: getClientAuthHeaders(),
     body: { itemId: story.value.id }
   }).catch(() => null)
   const gained = Number(res?.xpAwarded || 5)
@@ -208,7 +237,7 @@ async function handleJobApply() {
   const res: any = await $fetch('/api/news/apply', {
     method: 'POST',
     credentials: 'include',
-    headers: getDkpClientAuthHeaders(),
+    headers: getClientAuthHeaders(),
     body: { itemId: story.value.id, slug: effectiveSlug.value }
   }).catch(() => null)
   const gained = Number(res?.xpAwarded || 25)
@@ -390,7 +419,7 @@ watch(slugParam, () => {
             </button>
 
             <button
-              v-if="isJobStory && story.url"
+              v-if="isJobStory && resolvedSourceUrl"
               type="button"
               @click="handleJobApply"
               :class="[
@@ -404,8 +433,8 @@ watch(slugParam, () => {
             </button>
 
             <a
-              v-else-if="story.url"
-              :href="story.url"
+              v-else-if="resolvedSourceUrl"
+              :href="resolvedSourceUrl"
               target="_blank"
               rel="noopener noreferrer"
               class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono text-xs font-extrabold no-underline transition-colors"

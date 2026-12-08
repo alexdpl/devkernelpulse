@@ -10,7 +10,7 @@ let timer: any = null
 
 async function fetchTelemetry() {
   try {
-    const res: any = await $fetch('/api/admin/bemyagent', { credentials: 'include' })
+    const res: any = await $dkpAdmin('/api/admin/bemyagent', { credentials: 'include' })
     if (res?.success) {
       protocolName.value = res.protocol || 'BEMYAGENT-TTEV-v1'
       docsCount.value = Array.isArray(res.docs) ? res.docs.length : 0

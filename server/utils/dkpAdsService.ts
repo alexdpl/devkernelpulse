@@ -40,7 +40,7 @@ const LEGACY_ROUTE_REWRITES: Record<string, string> = {
   '/sentinel': '/docs/ecosystem',
   '/openui': '/playground',
   '/studio': '/playground',
-  '/bounty': '/bounties',
+  '/bounty': '/dkp_bounties',
   '/keys': '/user/dashboard?tab=api'
 }
 
@@ -122,13 +122,13 @@ export const DKP_HOUSE_CAMPAIGNS: DkpAdCampaign[] = [
     status: 'active'
   },
   {
-    id: 'house-bounties-pulse',
+    id: 'house-dkp_bounties-pulse',
     title: 'DKP Bounty Hub & $PULSE Rewards',
     tagline: 'Risolvi issue open-source, supera l audit SAST e riscatta ricompense verificabili direttamente dal tuo profilo developer.',
     badge: 'BOUNTY PROGRAM',
     categoryTag: 'BOUNTIES',
     ctaText: 'Vedi Bounty Attivi',
-    targetUrl: '/bounties',
+    targetUrl: '/dkp_bounties',
     isInternal: true,
     placement: 'global',
     tier: 'HOUSE',
@@ -269,8 +269,8 @@ export class DkpAdsService {
         WHERE max_clicks IS NULL OR billing_model IS NULL OR category_tag IS NULL OR buyer_name IS NULL;
       `).catch(() => null)
 
-      // Migrazione dinamica sicura da eventuali tabelle legacy (ads, dkp_ads, ad_campaigns, affiliate_links)
-      const legacyCandidates = ['ads', 'dkp_ads', 'ad_campaigns', 'affiliate_links']
+      // Migrazione dinamica sicura da eventuali tabelle legacy (ads, dkp_ads_campaigns, ad_campaigns, affiliate_links)
+      const legacyCandidates = ['ads', 'dkp_ads_campaigns', 'ad_campaigns', 'affiliate_links']
       for (const tbl of legacyCandidates) {
         try {
           const colsRows = extractRows(
@@ -349,7 +349,7 @@ export class DkpAdsService {
       this.schemaReady = true
     }
 
-    const countRows = extractRows(await db.execute(sql`SELECT COUNT(*)::int AS cnt FROM dkp_ads_campaigns;`))
+    const countRows = extractRows(await db.execute(sql`SELECT COUNT(*)::int AS cnt FROM dkp_ads;`))
     info.totalRows = Number(countRows[0]?.cnt || 0)
     return info
   }
@@ -375,7 +375,7 @@ export class DkpAdsService {
       ? extractRows(
           await db.execute(sql`
             SELECT *
-            FROM dkp_ads_campaigns
+            FROM dkp_ads
             ORDER BY created_at DESC, id DESC
             LIMIT 500;
           `)
@@ -383,7 +383,7 @@ export class DkpAdsService {
       : extractRows(
           await db.execute(sql`
             SELECT *
-            FROM dkp_ads_campaigns
+            FROM dkp_ads
             WHERE (${buyerName} <> '' AND LOWER(COALESCE(buyer_name, '')) = LOWER(${buyerName}))
                OR (${buyerEmail} <> '' AND LOWER(COALESCE(buyer_email, '')) = LOWER(${buyerEmail}))
                OR (${isAdmin} AND COALESCE(buyer_name, '') = '')
@@ -407,7 +407,7 @@ export class DkpAdsService {
         const rows = extractRows(
           await db.execute(sql`
             SELECT *
-            FROM dkp_ads_campaigns
+            FROM dkp_ads
             WHERE LOWER(status) = 'active'
               AND (placement = ${placement} OR placement = 'global')
               AND (
@@ -468,7 +468,7 @@ export class DkpAdsService {
         const rows = extractRows(
           await db.execute(sql`
             SELECT *
-            FROM dkp_ads_campaigns
+            FROM dkp_ads
             WHERE LOWER(status) = 'active'
               AND (placement = ${placement} OR placement = 'global')
               AND (
@@ -687,7 +687,7 @@ export class DkpAdsService {
 
   static async deleteCampaign(db: any, id: string): Promise<boolean> {
     await this.ensureSchema(db)
-    await db.execute(sql`DELETE FROM dkp_ads_campaigns WHERE id = ${id};`)
+    await db.execute(sql`DELETE FROM dkp_ads WHERE id = ${id};`)
     return true
   }
 }

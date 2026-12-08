@@ -87,7 +87,7 @@ export default defineEventHandler(async (event) => {
     badges = []
   }
 
-  // Costruisce il catalogo premi dal modulo gamification senza interrogare colonne inesistenti su `bounties`
+  // Costruisce il catalogo premi dal modulo gamification senza interrogare colonne inesistenti su `dkp_bounties`
   const ownedBadgeNames = new Set(
     badges.map((b: any) => String(b.name || b.slug || '').trim().toLowerCase())
   )
@@ -134,7 +134,7 @@ export default defineEventHandler(async (event) => {
     },
     streak,
     badges,
-    bounties: rewardsCatalog,
+    dkp_bounties: rewardsCatalog,
     transactions,
     packs: Array.isArray(dkpGam.XP_PACKS_CATALOG) ? dkpGam.XP_PACKS_CATALOG : []
   }

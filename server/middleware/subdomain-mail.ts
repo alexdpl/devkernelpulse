@@ -30,7 +30,7 @@ export default defineEventHandler((event) => {
   if (!host.startsWith('mail.')) return
 
   setResponseHeader(event, 'X-DKP-Mail-Node', 'NEXUS-ONLINE')
-  setResponseHeader(event, 'X-DKP-Kernel', 'v2.6-PURE-SQL')
+  setResponseHeader(event, 'X-DKP-Kernel', 'v2.7.0-PURE-SQL-NEXT')
 
   const rawUrl = event.node.req.url || '/'
   const [pathname, search = ''] = rawUrl.split('?')
@@ -43,7 +43,7 @@ export default defineEventHandler((event) => {
       success: true,
       status: 'NEXUS_ONLINE',
       node: 'mail.devkernelpulse.org',
-      version: 'v2.6-PURE-SQL',
+      version: 'v2.7.0-PURE-SQL-NEXT',
       timestamp: new Date().toISOString()
     }
   }

@@ -16,7 +16,7 @@ async function runFullDiagnostic() {
   checkStatusMsg.value = 'Esecuzione diagnostica completa su Neon PostgreSQL e API v2.6...'
 
   try {
-    const res: any = await $fetch(`/api/admin/diagnostic?_t=${Date.now()}`)
+    const res: any = await $dkpAdmin(`/api/admin/diagnostic?_t=${Date.now()}`)
     diag.value = res
 
     const targets = [

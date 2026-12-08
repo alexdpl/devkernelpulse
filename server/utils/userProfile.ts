@@ -78,7 +78,7 @@ export async function fetchUserProfileData(usernameParam: string) {
       SELECT
         COALESCE(SUM(points), 0)::int AS karma,
         COUNT(*)::int AS total
-      FROM pulse_stories
+      FROM hn_stories
       WHERE LOWER(author) = LOWER(${resolvedUsername});
     `)
     const sRow = extractRows(storiesRes)[0]

@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
 
   if (!itemsXml) {
     itemsXml = `    <item>
-      <title><![CDATA[DevKernelPulse v2.6-PURE-SQL: Architecture, AI Gateway & Proof of Code Vault]]></title>
+      <title><![CDATA[DevKernelPulse v2.7.0-PURE-SQL-NEXT: Architecture, AI Gateway & Proof of Code Vault]]></title>
       <link>${DKP_CANONICAL_ORIGIN}/roadmap</link>
       <guid isPermaLink="true">${DKP_CANONICAL_ORIGIN}/roadmap</guid>
       <description><![CDATA[Ecosistema SaaS e community tecnica su Nuxt 4, Neon PostgreSQL Pure SQL, AI Trinity e notarizzazione SHA-256 on-chain.]]></description>
@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>DevKernelPulse v2.6-PURE-SQL — Engineering Blog &amp; Forum Feed</title>
+    <title>DevKernelPulse v2.7.0-PURE-SQL-NEXT — Engineering Blog &amp; Forum Feed</title>
     <link>${DKP_CANONICAL_ORIGIN}</link>
     <description>Articoli tecnici, discussioni del forum, architetture Nuxt 4 + Neon Pure SQL, AI Security e Proof of Code Vault.</description>
     <language>it-IT</language>

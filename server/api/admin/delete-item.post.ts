@@ -1,34 +1,39 @@
-// server/api/admin/delete-item.post.ts
-import { defineEventHandler, readBody, getCookie } from 'h3'
+import { defineEventHandler, readBody, createError, setResponseHeader } from 'h3'
 import { sql } from 'drizzle-orm'
-import { getDb } from '~~/server/utils/db'
+import { queryRows } from '~~/server/utils/pureSql'
 
 export default defineEventHandler(async (event) => {
-  const user = getCookie(event, 'dkp_user')
-  if (user !== 'alexdpl') {
-    return { success: false, error: 'Non autorizzato. Solo alexdpl può moderare.' }
+  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+
+  const { type, id } = await readBody<{ type?: string; id?: string | number }>(event)
+  if (!type || !id) {
+    throw createError({ statusCode: 400, statusMessage: 'Missing type or id' })
   }
 
-  const body = await readBody(event)
-  const { id, type } = body // type: 'post' o 'comment'
+  let deleted: unknown[] = []
 
-  if (!id || !type) {
-    return { success: false, error: 'Parametri mancanti' }
+  switch (type) {
+    case 'story':
+      deleted = await queryRows(sql`DELETE FROM hn_stories WHERE id = ${id} RETURNING id`)
+      break
+    case 'post':
+      deleted = await queryRows(sql`DELETE FROM node_posts WHERE id = ${id} RETURNING id`)
+      break
+    case 'node':
+      deleted = await queryRows(sql`DELETE FROM nodes WHERE id = ${id} RETURNING id`)
+      break
+    case 'blog':
+      deleted = await queryRows(sql`DELETE FROM dkp_blog_posts WHERE id = ${id} RETURNING id`)
+      break
+    case 'ad':
+      deleted = await queryRows(sql`DELETE FROM dkp_ads_campaigns WHERE id = ${id} RETURNING id`)
+      break
+    case 'bounty':
+      deleted = await queryRows(sql`DELETE FROM dkp_bounties WHERE id = ${id} RETURNING id`)
+      break
+    default:
+      throw createError({ statusCode: 400, statusMessage: `Unsupported entity type: ${type}` })
   }
 
-  const db = getDb()
-
-  try {
-    if (type === 'post') {
-      await db.execute(sql`DELETE FROM posts WHERE id = ${Number(id)}`)
-      await db.execute(sql`DELETE FROM comments WHERE post_id = ${Number(id)}`)
-    } else if (type === 'comment') {
-      await db.execute(sql`DELETE FROM comments WHERE id = ${Number(id)}`)
-    }
-
-    return { success: true, message: 'Elemento eliminato con successo' }
-  } catch (err: any) {
-    console.error('Errore moderazione:', err)
-    return { success: false, error: err.message }
-  }
+  return { ok: true, version: 'v2.7.0-PURE-SQL-NEXT', deletedCount: deleted.length }
 })
