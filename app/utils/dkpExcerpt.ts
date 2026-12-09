@@ -27,6 +27,7 @@ export function sanitizeDkpExcerpt(raw: unknown, maxLen = 260): string {
 
   // Single-pass HTML entity decoding (prevents double-unescaping)
   text = decodeHtmlEntitiesOnce(text)
+  text = text.replace(/\r\n/g, '\n').replace(/\\n/g, '\n').replace(/\\r/g, ' ')
 
   let codeFallback = ''
   const firstCodeMatch = text.match(/```[a-zA-Z0-9_-]*\s*([\s\S]*?)(?:```|$)/)
@@ -49,13 +50,29 @@ export function sanitizeDkpExcerpt(raw: unknown, maxLen = 260): string {
   text = text.replace(/`+([^`\r\n]+?)`+/g, '$1').replace(/`+/g, '')
 
   text = text
+    .replace(/@[video]\([^)]*\)/gi, ' ')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*$/g, '$1')
 
+  // Rimuove righe separatore tabelle (| --- | --- |) e righe orizzontali (--- / ===)
+  text = text
+    .replace(/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*$/gm, ' ')
+    .replace(/^\s*(?:---+|\*\*\*+|===+)\s*$/gm, ' ')
+    .replace(/^\s*\|(.+?)\|\s*$/gm, (_m, row: string) =>
+      row
+        .split('|')
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .join(' — ')
+    )
+    .replace(/\|/g, ' ')
+
   text = text
     .replace(/<\/?[^>]+(>|$)/g, ' ')
     .replace(/(^|\s)#{1,6}\s+/g, '$1')
+    .replace(/==([^=\r\n]+?)==/g, '$1')
+    .replace(/\+\+([^+\r\n]+?)\+\+/g, '$1')
     .replace(/(\*\*|__|~~|\*|_)/g, '')
     .replace(/^\s*>+\s?/gm, '')
     .replace(/^\s*[-*+]\s+/gm, '')
@@ -63,5 +80,10 @@ export function sanitizeDkpExcerpt(raw: unknown, maxLen = 260): string {
     .trim()
 
   if (!text && codeFallback) {
-    text = `Snippet: ${codeFallback}` }  if (text.length <= maxLen) return text const sliced = text.slice(0, maxLen - 1) const lastSpace = sliced.lastIndexOf(' ') return `${(lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced).trimEnd()}…`
+    text = `Snippet: ${codeFallback}`
+  }
+  if (text.length <= maxLen) return text
+  const sliced = text.slice(0, maxLen - 1)
+  const lastSpace = sliced.lastIndexOf(' ')
+  return `${(lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced).trimEnd()}…`
 }

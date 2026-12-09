@@ -2,8 +2,25 @@
 import { computed, onMounted } from 'vue'
 
 const { data: newsRes, pending, refresh } = await useFetch<any>('/api/news', {
+  key: 'dkp-home-news-widget-v1',
   query: { type: 'top', page: 1, limit: 8 },
-  default: () => ({ data: [] })
+  default: () => ({ data: [] }),
+  transform: (raw: any) => {
+    const items = raw?.data || raw?.items || (Array.isArray(raw) ? raw : [])
+    return {
+      data: items.slice(0, 8).map((item: any) => ({
+        id: item.id,
+        slug: item.slug,
+        title: item.title,
+        url: item.url,
+        points: item.points,
+        score: item.score,
+        author: item.author,
+        commentsCount: item.commentsCount || item.comments_count,
+        createdAt: item.createdAt || item.created_at
+      }))
+    }
+  }
 })
 
 const newsItems = computed<any[]>(() => {

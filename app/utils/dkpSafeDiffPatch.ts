@@ -142,7 +142,6 @@ export function applySafeGrammarDiffPatch(originalRaw: string, suggestedRaw: str
   const origLines = original.split(/\r?\n/)
   const nextLines = suggested.split(/\r?\n/)
 
-  // Se il numero di righe diverge radicalmente, preserva la struttura originale riga per riga
   const n = origLines.length
   const m = nextLines.length
   const dp: Uint32Array[] = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1))
@@ -160,7 +159,6 @@ export function applySafeGrammarDiffPatch(originalRaw: string, suggestedRaw: str
   const resultLines: string[] = []
   let i = 0
   let j = 0
-  let inFencedCode = false
   let appliedHunks = 0
   let rejectedHunks = 0
 
@@ -168,21 +166,52 @@ export function applySafeGrammarDiffPatch(originalRaw: string, suggestedRaw: str
     const oLine = origLines[i]
     const sLine = nextLines[j]
 
+    // Preserva atomicamente interi blocchi di codice recintati e riallinea i e j alla chiusura
     if (/^\s*```/.test(oLine)) {
-      inFencedCode = !inFencedCode
       resultLines.push(oLine)
       i++
-      if (/^\s*```/.test(sLine)) j++
+      while (i < n && !/^\s*```/.test(origLines[i])) {
+        resultLines.push(origLines[i])
+        i++
+      }
+      if (i < n && /^\s*```/.test(origLines[i])) {
+        resultLines.push(origLines[i])
+        i++
+      }
+
+      if (/^\s*```/.test(sLine)) {
+        j++
+        while (j < m && !/^\s*```/.test(nextLines[j])) {
+          j++
+        }
+        if (j < m && /^\s*```/.test(nextLines[j])) {
+          j++
+        }
+      }
       continue
     }
 
-    if (inFencedCode || isProtectedStructuralLine(oLine)) {
+    if (oLine.trim() === '' && sLine.trim() === '') {
+      resultLines.push(oLine)
+      i++
+      j++
+      continue
+    }
+
+    if (isProtectedStructuralLine(oLine)) {
       resultLines.push(oLine)
       if (oLine === sLine) {
         i++
         j++
-      } else {
+      } else if (isProtectedStructuralLine(sLine) && sLine.trim() !== '') {
+        // Riga strutturale (es. tabella/HR/media) alterata dall'AI: preserva l'originale avanzando entrambi
         i++
+        j++
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        i++
+      } else {
+        if (sLine.trim() !== '') rejectedHunks++
+        j++
       }
       continue
     }
@@ -198,7 +227,7 @@ export function applySafeGrammarDiffPatch(originalRaw: string, suggestedRaw: str
       i++
     } else if (dp[i][j + 1] > dp[i + 1][j]) {
       // Riga extra inserita dall'AI -> ignoriamo inserimenti non richiesti di intere righe
-      rejectedHunks++
+      if (sLine.trim() !== '') rejectedHunks++
       j++
     } else {
       // Sostituzione 1-a-1 sulla stessa riga: applica word-diff preservando il prefisso Markdown

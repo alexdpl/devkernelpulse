@@ -2,8 +2,24 @@
 import { computed, onMounted } from 'vue'
 
 const { data: blogRes, pending, refresh } = await useFetch<any>('/api/blog/posts', {
+  key: 'dkp-related-blog-widget-v1',
   query: { limit: 15 },
-  default: () => ({ data: [] })
+  default: () => ({ data: [] }),
+  transform: (raw: any) => {
+    const list = raw?.data || raw?.posts || raw?.articles || (Array.isArray(raw) ? raw : [])
+    return {
+      data: list.slice(0, 12).map((item: any) => ({
+        id: item.id,
+        slug: item.slug,
+        title: item.title,
+        category: item.category,
+        authorName: item.authorName || item.authorUsername || item.author,
+        readTimeMinutes: item.readTimeMinutes || item.read_time_minutes,
+        vaultHash: item.vaultHash || item.vault_hash,
+        createdAt: item.createdAt || item.created_at
+      }))
+    }
+  }
 })
 
 const articles = computed<any[]>(() => {

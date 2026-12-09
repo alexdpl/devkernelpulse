@@ -1,6 +1,6 @@
 <!-- app/components/DKPnodesRichEditor.vue -->
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import DkpTagInput from '~/components/blog/DkpTagInput.vue'
 import { cleanNodeLabel } from '~/composables/useDkpNodes'
 import { parseDkpMarkdown } from '~/utils/dkpMarkdown'
@@ -42,9 +42,76 @@ const newPostTitle = ref('')
 const newPostTags = ref<string[]>([])
 
 const newPostContent = ref('')
-const { detectedLang: sentinelLang, grammarIssues: sentinelIssues, applyGrammarFix: applySentinelFix, applyAllGrammarFixes, runAiGrammarFix, isAiFixing, lastFixMessage: sentinelFixMsg } = useSentinelGrammar(newPostContent)
 const newPostVaultHash = ref('')
 const newPostIsPinned = ref(false)
+
+// Undo / Redo Stack (allineato con Blog DkpEditor.vue)
+const undoStack = ref<string[]>([])
+const redoStack = ref<string[]>([])
+const isApplyingHistory = ref(false)
+let lastTypedSnapshot = ''
+let typingSnapshotTimer: ReturnType<typeof setTimeout> | null = null
+
+function pushUndoSnapshot(snapshot: string) {
+  if (undoStack.value[undoStack.value.length - 1] === snapshot) return
+  undoStack.value.push(snapshot)
+  if (undoStack.value.length > 60) {
+    undoStack.value.shift()
+  }
+  redoStack.value = []
+  lastTypedSnapshot = newPostContent.value
+}
+
+function undoEditor() {
+  if (undoStack.value.length === 0) return
+  const current = newPostContent.value
+  const previous = undoStack.value.pop()!
+  redoStack.value.push(current)
+  isApplyingHistory.value = true
+  newPostContent.value = previous
+  lastTypedSnapshot = previous
+  aiFeedback.value = 'Annullato (Ctrl+Z)'
+  nextTick(() => {
+    isApplyingHistory.value = false
+  })
+}
+
+function redoEditor() {
+  if (redoStack.value.length === 0) return
+  const current = newPostContent.value
+  const next = redoStack.value.pop()!
+  undoStack.value.push(current)
+  isApplyingHistory.value = true
+  newPostContent.value = next
+  lastTypedSnapshot = next
+  aiFeedback.value = 'Ripristinato (Ctrl+Y)'
+  nextTick(() => {
+    isApplyingHistory.value = false
+  })
+}
+
+watch(newPostContent, (val) => {
+  if (isApplyingHistory.value) return
+  if (typingSnapshotTimer) clearTimeout(typingSnapshotTimer)
+  typingSnapshotTimer = setTimeout(() => {
+    if (val !== lastTypedSnapshot) {
+      pushUndoSnapshot(lastTypedSnapshot)
+      lastTypedSnapshot = val
+    }
+  }, 700)
+})
+
+const {
+  detectedLang: sentinelLang,
+  grammarIssues: sentinelIssues,
+  applyGrammarFix: applySentinelFix,
+  applyAllGrammarFixes,
+  runAiGrammarFix,
+  isAiFixing,
+  lastFixMessage: sentinelFixMsg
+} = useSentinelGrammar(newPostContent, (prev) => {
+  pushUndoSnapshot(prev)
+})
 
 const editorMode = ref<'advanced' | 'simple'>('advanced')
 const editorTab = ref<'write' | 'preview'>('write')
@@ -54,7 +121,7 @@ const previewBoxRef = ref<HTMLElement | null>(null)
 const isSubmitting = ref(false)
 const formError = ref('')
 
-// DKP Ai Nexus  State (unificato con Blog Editor)
+// DKP Ai Nexus State (unificato con Blog Editor)
 const showAiNexus = ref(false)
 const aiPromptHint = ref('')
 const isAiLoading = ref(false)
@@ -78,55 +145,69 @@ const selectedNodeInfo = computed(() => {
   return null
 })
 
+function resetHistoryBaseline() {
+  undoStack.value = []
+  redoStack.value = []
+  lastTypedSnapshot = newPostContent.value
+}
+
 function syncInitialSelection() {
-  if (props.editPost?.id) {
-    newPostTitle.value = props.editPost.title || ''
-    newPostContent.value = props.editPost.content || ''
-    newPostTags.value = Array.isArray(props.editPost.tags) ? [...props.editPost.tags] : []
-    newPostVaultHash.value = props.editPost.vaultHash || ''
-    newPostIsPinned.value = Boolean(props.editPost.isPinned)
+  isApplyingHistory.value = true
+  try {
+    if (props.editPost?.id) {
+      newPostTitle.value = props.editPost.title || ''
+      newPostContent.value = props.editPost.content || ''
+      newPostTags.value = Array.isArray(props.editPost.tags) ? [...props.editPost.tags] : []
+      newPostVaultHash.value = props.editPost.vaultHash || ''
+      newPostIsPinned.value = Boolean(props.editPost.isPinned)
 
-    const targetId = Number(props.editPost.nodeId || 0)
-    const targetSlug = String(props.editPost.nodeSlug || '').toLowerCase()
+      const targetId = Number(props.editPost.nodeId || 0)
+      const targetSlug = String(props.editPost.nodeSlug || '').toLowerCase()
 
-    for (const [cat, list] of Object.entries(props.groupedNodes || {})) {
-      const found = list.find(
-        (n: any) => (targetId > 0 && Number(n.id) === targetId) || (targetSlug && String(n.slug).toLowerCase() === targetSlug)
-      )
-      if (found) {
-        composerCategory.value = cat
-        newPostNodeId.value = Number(found.id)
-        return
+      for (const [cat, list] of Object.entries(props.groupedNodes || {})) {
+        const found = list.find(
+          (n: any) => (targetId > 0 && Number(n.id) === targetId) || (targetSlug && String(n.slug).toLowerCase() === targetSlug)
+        )
+        if (found) {
+          composerCategory.value = cat
+          newPostNodeId.value = Number(found.id)
+          return
+        }
+      }
+    } else {
+      newPostTitle.value = ''
+      newPostContent.value = ''
+      newPostTags.value = []
+      newPostVaultHash.value = ''
+      newPostIsPinned.value = false
+    }
+
+    if (props.initialNodeId) {
+      for (const [cat, list] of Object.entries(props.groupedNodes || {})) {
+        const found = list.find((n: any) => Number(n.id) === Number(props.initialNodeId))
+        if (found) {
+          composerCategory.value = cat
+          newPostNodeId.value = Number(found.id)
+          return
+        }
       }
     }
-  } else {
-    newPostTitle.value = ''
-    newPostContent.value = ''
-    newPostTags.value = []
-    newPostVaultHash.value = ''
-    newPostIsPinned.value = false
-  }
 
-  if (props.initialNodeId) {
-    for (const [cat, list] of Object.entries(props.groupedNodes || {})) {
-      const found = list.find((n: any) => Number(n.id) === Number(props.initialNodeId))
-      if (found) {
-        composerCategory.value = cat
-        newPostNodeId.value = Number(found.id)
-        return
-      }
+    const targetCat =
+      props.initialCategory && props.groupedNodes[props.initialCategory]?.length
+        ? props.initialCategory
+        : (props.categories[0] || '')
+
+    composerCategory.value = targetCat
+    const list = props.groupedNodes[targetCat] || []
+    if (list.length > 0 && !list.some((n: any) => Number(n.id) === Number(newPostNodeId.value))) {
+      newPostNodeId.value = Number(list[0].id)
     }
-  }
-
-  const targetCat =
-    props.initialCategory && props.groupedNodes[props.initialCategory]?.length
-      ? props.initialCategory
-      : (props.categories[0] || '')
-
-  composerCategory.value = targetCat
-  const list = props.groupedNodes[targetCat] || []
-  if (list.length > 0 && !list.some((n: any) => Number(n.id) === Number(newPostNodeId.value))) {
-    newPostNodeId.value = Number(list[0].id)
+  } finally {
+    resetHistoryBaseline()
+    nextTick(() => {
+      isApplyingHistory.value = false
+    })
   }
 }
 
@@ -137,6 +218,8 @@ watch(
       formError.value = ''
       editorTab.value = 'write'
       syncInitialSelection()
+    } else {
+      isZenMode.value = false
     }
   },
   { immediate: true }
@@ -154,6 +237,7 @@ watch(composerCategory, (cat) => {
 })
 
 function applyMarkdown(prefix: string, suffix = '', placeholder = 'testo') {
+  pushUndoSnapshot(newPostContent.value)
   const el = textareaRef.value
   if (!el) {
     newPostContent.value += `${prefix}${placeholder}${suffix}`
@@ -213,6 +297,30 @@ function handleEnter(e: KeyboardEvent) {
   }
 }
 
+function handleEditorKeydown(e: KeyboardEvent) {
+  const mod = e.ctrlKey || e.metaKey
+  if (mod && !e.altKey) {
+    const key = e.key.toLowerCase()
+    if (key === 'z' && !e.shiftKey) {
+      if (undoStack.value.length > 0) {
+        e.preventDefault()
+        undoEditor()
+      }
+      return
+    }
+    if (key === 'y' || (key === 'z' && e.shiftKey)) {
+      if (redoStack.value.length > 0) {
+        e.preventDefault()
+        redoEditor()
+      }
+      return
+    }
+  }
+  if (e.key === 'Enter') {
+    handleEnter(e)
+  }
+}
+
 function insertCodeBlock() {
   const nl = '\n'
   const fence = '```'
@@ -269,15 +377,29 @@ function insertVideoEmbed() {
 
 const isZenMode = ref(false)
 
+watch(isZenMode, (val) => {
+  if (import.meta.client && typeof document !== 'undefined') {
+    document.body.style.overflow = val ? 'hidden' : ''
+  }
+})
+
+onUnmounted(() => {
+  if (typingSnapshotTimer) clearTimeout(typingSnapshotTimer)
+  if (import.meta.client && typeof document !== 'undefined') {
+    document.body.style.overflow = ''
+  }
+})
+
 function insertLink() {
   applyMarkdown('[', '](https://)', 'Testo collegamento')
 }
 
-// DKP Ai Nexus 
+// DKP Ai Nexus
 async function runNodeAiAssist(mode: 'generate_draft' | 'expand' | 'security_audit' | 'seo_optimize' | 'generate_code' | 'tldr_table') {
   isAiLoading.value = true
-  aiFeedback.value = 'DKP Ai Nexus  in esecuzione...'
+  aiFeedback.value = 'DKP Ai Nexus in esecuzione...'
   prevContentSnapshot.value = newPostContent.value
+  pushUndoSnapshot(newPostContent.value)
 
   const el = textareaRef.value
   const selectedText = el ? newPostContent.value.substring(el.selectionStart, el.selectionEnd) : ''
@@ -319,7 +441,7 @@ async function runNodeAiAssist(mode: 'generate_draft' | 'expand' | 'security_aud
       } else if (mode !== 'seo_optimize' && res.result.content) {
         newPostContent.value = res.result.content
       }
-      aiFeedback.value = `Pronto (${res.source || 'DKP Ai Nexus '})`
+      aiFeedback.value = `Pronto (${res.source || 'DKP Ai Nexus'})`
     }
   } catch (err: any) {
     aiFeedback.value = `Errore AI: ${err?.message || 'Errore'}`
@@ -330,6 +452,7 @@ async function runNodeAiAssist(mode: 'generate_draft' | 'expand' | 'security_aud
 
 function undoNodeAi() {
   if (prevContentSnapshot.value !== null) {
+    pushUndoSnapshot(newPostContent.value)
     newPostContent.value = prevContentSnapshot.value
     prevContentSnapshot.value = null
     aiFeedback.value = 'Ripristinato.'
@@ -416,6 +539,7 @@ async function handlePublish() {
       newPostTags.value = []
       newPostVaultHash.value = ''
       newPostIsPinned.value = false
+      resetHistoryBaseline()
       emit('published', res)
     } else {
       formError.value = res?.statusMessage || 'Impossibile pubblicare il thread.'
@@ -426,8 +550,8 @@ async function handlePublish() {
     isSubmitting.value = false
   }
 }
-// Autosave locale anti-perdita dati
 
+// Autosave locale anti-perdita dati
 const AUTOSAVE_KEY = 'DKP_NODE_EDITOR_AUTOSAVE_V1'
 const autosaveNotice = ref('')
 
@@ -454,6 +578,7 @@ if (import.meta.client && !isEditMode.value) {
       const draft = JSON.parse(rawDraft)
       if (draft?.content && !newPostContent.value) {
         newPostContent.value = String(draft.content)
+        lastTypedSnapshot = newPostContent.value
         if (draft.title && !newPostTitle.value) newPostTitle.value = String(draft.title)
         if (Array.isArray(draft.tags) && newPostTags.value.length === 0) newPostTags.value = draft.tags
         autosaveNotice.value = 'Bozza ripristinata automaticamente'
@@ -467,7 +592,6 @@ if (import.meta.client && !isEditMode.value) {
   <div
     v-if="isOpen"
     class="fixed inset-0 z-[9999] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
-    
   >
     <div
       :class="
@@ -509,6 +633,24 @@ if (import.meta.client && !isEditMode.value) {
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            :disabled="undoStack.length === 0"
+            @click="undoEditor"
+            class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 font-mono text-xs font-bold cursor-pointer disabled:opacity-40"
+            title="Annulla (Ctrl+Z)"
+          >
+            &#8630; Undo
+          </button>
+          <button
+            type="button"
+            :disabled="redoStack.length === 0"
+            @click="redoEditor"
+            class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 font-mono text-xs font-bold cursor-pointer disabled:opacity-40"
+            title="Ripristina (Ctrl+Y)"
+          >
+            &#8631; Redo
+          </button>
           <span class="text-[11px] font-mono text-slate-400 hidden sm:inline">
             {{ newPostContent.length }} caratteri
           </span>
@@ -529,6 +671,7 @@ if (import.meta.client && !isEditMode.value) {
           </button>
         </div>
       </div>
+
       <div v-if="!isZenMode" class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2 flex-wrap">
           <h3 class="font-mono text-sm sm:text-base font-black text-white m-0">
@@ -545,7 +688,7 @@ if (import.meta.client && !isEditMode.value) {
             @click="showAiNexus = !showAiNexus"
             class="px-2.5 py-1 rounded-xl font-bold text-[11px] cursor-pointer border transition-all"
             :class="showAiNexus ? 'bg-purple-500 text-slate-950 border-purple-400' : 'bg-purple-500/15 text-purple-300 border-purple-500/40 hover:bg-purple-500/25'"
-            title="Apri DKP Ai Nexus "
+            title="Apri DKP Ai Nexus"
           >
             &#10024; DKP Ai Nexus&copy;
           </button>
@@ -579,7 +722,7 @@ if (import.meta.client && !isEditMode.value) {
         </div>
       </div>
 
-      <!-- DKP Ai Nexus    SENTINELLA PASSIVA GRAMMARLY-STYLE -->
+      <!-- DKP Ai Nexus SENTINELLA PASSIVA GRAMMARLY-STYLE -->
       <div v-if="!isZenMode" class="bg-[#050a18] border border-purple-500/35 rounded-xl px-3.5 py-2.5 font-mono text-xs space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2">
@@ -588,12 +731,16 @@ if (import.meta.client && !isEditMode.value) {
               LANG: {{ sentinelLang }}
             </span>
           </div>
-          <div class="flex items-center gap-2 flex-wrap"><span v-if="sentinelFixMsg" class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 text-[10px] font-bold">&#10003; {{ sentinelFixMsg }}</span><button v-if="sentinelIssues.length > 0" type="button" @click="applyAllGrammarFixes" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 font-extrabold text-[10px] cursor-pointer">Correggi Tutto ({{ sentinelIssues.length }})</button><button type="button" :disabled="isAiFixing" @click="runAiGrammarFix('nodes')" class="px-2.5 py-1 rounded-lg bg-purple-500 hover:bg-purple-400 text-slate-950 font-extrabold text-[10px] border-none cursor-pointer disabled:opacity-50">{{ isAiFixing ? 'Revisione AI...' : '  Correggi Grammatica (Ai Nexus )' }}</button><span v-if="sentinelIssues.length === 0" class="text-[11px] text-emerald-400">
-            &#10003; Sintassi, punteggiatura e Markdown verificati
-          </span>
-          <span v-else class="text-[11px] text-amber-300 font-bold">
-            {{ sentinelIssues.length }} suggeriment{{ sentinelIssues.length === 1 ? 'o' : 'i' }} in tempo reale
-          </span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span v-if="sentinelFixMsg" class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 text-[10px] font-bold">&#10003; {{ sentinelFixMsg }}</span>
+            <button v-if="sentinelIssues.length > 0" type="button" @click="applyAllGrammarFixes()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 font-extrabold text-[10px] cursor-pointer">Correggi Tutto ({{ sentinelIssues.length }})</button>
+            <button type="button" :disabled="isAiFixing" @click="runAiGrammarFix('nodes')" class="px-2.5 py-1 rounded-lg bg-purple-500 hover:bg-purple-400 text-slate-950 font-extrabold text-[10px] border-none cursor-pointer disabled:opacity-50">{{ isAiFixing ? 'Revisione AI...' : 'Correggi Grammatica (Ai Nexus)' }}</button>
+            <span v-if="sentinelIssues.length === 0" class="text-[11px] text-emerald-400">
+              &#10003; Sintassi, punteggiatura e Markdown verificati
+            </span>
+            <span v-else class="text-[11px] text-amber-300 font-bold">
+              {{ sentinelIssues.length }} suggeriment{{ sentinelIssues.length === 1 ? 'o' : 'i' }} in tempo reale
+            </span>
           </div>
         </div>
 
@@ -607,7 +754,7 @@ if (import.meta.client && !isEditMode.value) {
               <strong class="text-sky-400">[{{ issue.rule }}]</strong> {{ issue.message }}
             </span>
             <button
-              v-if="issue.replacement || issue.id === 'double-space' || issue.id === 'unclosed-fence'"
+              v-if="issue.replacement || issue.id === 'double-space' || issue.id === 'unclosed-fence' || issue.id === 'unclosed-inline-code'"
               type="button"
               @click="applySentinelFix(issue)"
               class="px-2.5 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[10px] border-none cursor-pointer"
@@ -618,13 +765,13 @@ if (import.meta.client && !isEditMode.value) {
         </div>
       </div>
 
-      <!-- PANNELLO DKP Ai Nexus  -->
+      <!-- PANNELLO DKP Ai Nexus -->
       <div v-if="showAiNexus" :class="{ 'mx-4 sm:mx-6 mt-2 shrink-0': isZenMode }" class="bg-[#050a18] border border-purple-500/40 rounded-xl p-3 space-y-2.5 font-mono text-xs">
         <div class="flex flex-wrap gap-2">
           <input
             v-model="aiPromptHint"
             type="text"
-            placeholder="Descrivi il thread o il problema tecnico da analizzare con DKP Ai Nexus ..."
+            placeholder="Descrivi il thread o il problema tecnico da analizzare con DKP Ai Nexus..."
             class="flex-1 min-w-[220px] bg-[#030712] border border-slate-700 text-white px-3 py-2 rounded-lg outline-none"
           />
           <button
@@ -659,61 +806,67 @@ if (import.meta.client && !isEditMode.value) {
         </div>
       </div>
 
-      <template v-if="!isZenMode"><div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-[#030712] p-3.5 rounded-xl border border-slate-800 font-mono text-xs">
-        <div>
-          <label class="block text-sky-400 font-bold mb-1 text-[11px]">1. Categoria Principale:</label>
-          <select v-model="composerCategory" class="w-full bg-[#030712] border border-slate-700 rounded-xl p-2.5 text-slate-200 outline-none font-sans">
-            <option v-for="cat in categories" :key="cat" :value="cat">
-              {{ cat }} ({{ groupedNodes[cat]?.length || 0 }})
-            </option>
-          </select>
+      <template v-if="!isZenMode">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-[#030712] p-3.5 rounded-xl border border-slate-800 font-mono text-xs">
+          <div>
+            <label class="block text-sky-400 font-bold mb-1 text-[11px]">1. Categoria Principale:</label>
+            <select v-model="composerCategory" class="w-full bg-[#030712] border border-slate-700 rounded-xl p-2.5 text-slate-200 outline-none font-sans">
+              <option v-for="cat in categories" :key="cat" :value="cat">
+                {{ cat }} ({{ groupedNodes[cat]?.length || 0 }})
+              </option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-emerald-400 font-bold mb-1 text-[11px]">2. Nodo / Sotto-Nodo di Destinazione:</label>
+            <select v-model.number="newPostNodeId" class="w-full bg-[#030712] border border-slate-700 rounded-xl p-2.5 text-slate-200 outline-none font-sans">
+              <option v-for="node in composerSubNodes" :key="node.id" :value="Number(node.id)">
+                {{ node.depth > 0 ? `${'--'.repeat(node.depth)}> ` : '' }}n/{{ cleanNodeLabel(node.name) }}
+              </option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label class="block text-emerald-400 font-bold mb-1 text-[11px]">2. Nodo / Sotto-Nodo di Destinazione:</label>
-          <select v-model.number="newPostNodeId" class="w-full bg-[#030712] border border-slate-700 rounded-xl p-2.5 text-slate-200 outline-none font-sans">
-            <option v-for="node in composerSubNodes" :key="node.id" :value="Number(node.id)">
-              {{ node.depth > 0 ? `${'--'.repeat(node.depth)}> ` : '' }}n/{{ cleanNodeLabel(node.name) }}
-            </option>
-          </select>
+
+        <div v-if="selectedNodeInfo" class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2 rounded-xl font-mono text-[11px] text-emerald-300">
+          <span>
+            Destinazione attiva: <strong>n/{{ cleanNodeLabel(selectedNodeInfo.name) }}</strong>
+            <span v-if="selectedNodeInfo.parentName" class="text-slate-400"> (sub-nodo di {{ selectedNodeInfo.parentName }})</span>
+          </span>
+          <span class="text-slate-400">slug: {{ selectedNodeInfo.slug }}</span>
         </div>
-      </div>
 
-      <div v-if="selectedNodeInfo" class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2 rounded-xl font-mono text-[11px] text-emerald-300">
-        <span>
-          Destinazione attiva: <strong>n/{{ cleanNodeLabel(selectedNodeInfo.name) }}</strong>
-          <span v-if="selectedNodeInfo.parentName" class="text-slate-400"> (sub-nodo di {{ selectedNodeInfo.parentName }})</span>
-        </span>
-        <span class="text-slate-400">slug: {{ selectedNodeInfo.slug }}</span>
-      </div>
+        <div v-if="isAdmin" class="flex items-center gap-2 bg-[#030712] border border-amber-500/30 p-3 rounded-xl font-mono text-xs">
+          <input id="modal-pin-check" v-model="newPostIsPinned" type="checkbox" class="rounded bg-slate-900 border-slate-700 text-amber-500 focus:ring-0 cursor-pointer" />
+          <label for="modal-pin-check" class="text-amber-400 font-bold cursor-pointer">Fissa questo thread in cima al feed (Pinned)</label>
+        </div>
 
-      <div v-if="isAdmin" class="flex items-center gap-2 bg-[#030712] border border-amber-500/30 p-3 rounded-xl font-mono text-xs">
-        <input id="modal-pin-check" v-model="newPostIsPinned" type="checkbox" class="rounded bg-slate-900 border-slate-700 text-amber-500 focus:ring-0 cursor-pointer" />
-        <label for="modal-pin-check" class="text-amber-400 font-bold cursor-pointer">Fissa questo thread in cima al feed (Pinned)</label>
-      </div>
+        <div class="font-mono text-xs">
+          <label class="block text-slate-400 mb-1">Titolo Discussione *</label>
+          <input
+            v-model="newPostTitle"
+            type="text"
+            placeholder="Es. [Architecture] Benchmark Pure SQL vs ORM..."
+            class="w-full bg-[#030712] border border-slate-800 rounded-xl p-3 text-slate-100 focus:border-purple-400 outline-none font-sans font-bold text-sm"
+          />
+        </div>
 
-      <div class="font-mono text-xs">
-        <label class="block text-slate-400 mb-1">Titolo Discussione *</label>
-        <input
-          v-model="newPostTitle"
-          type="text"
-          placeholder="Es. [Architecture] Benchmark Pure SQL vs ORM..."
-          class="w-full bg-[#030712] border border-slate-800 rounded-xl p-3 text-slate-100 focus:border-purple-400 outline-none font-sans font-bold text-sm"
-        />
-      </div>
-
-      <!-- TAGS CON AUTOSUGGEST IDENTICO AL BLOG EDITOR -->
-      <div class="font-mono text-xs">
-        <label class="block text-slate-400 mb-1 uppercase font-bold text-[11px]">Tags della Discussione (Autosuggest 600+)</label>
-        <DkpTagInput v-model="newPostTags"/>
-      </div>
-
+        <!-- TAGS CON AUTOSUGGEST IDENTICO AL BLOG EDITOR -->
+        <div class="font-mono text-xs">
+          <label class="block text-slate-400 mb-1 uppercase font-bold text-[11px]">Tags della Discussione (Autosuggest 600+)</label>
+          <DkpTagInput v-model="newPostTags"/>
+        </div>
       </template>
+
       <div :class="isZenMode ? 'flex-1 flex flex-col border-0 rounded-none bg-[#050814] overflow-hidden' : 'border border-slate-800 rounded-xl overflow-hidden bg-[#030712]'">
         <div
           v-if="editorMode === 'advanced'"
           class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#0b101d] border-b border-slate-800 font-mono"
         >
           <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" :disabled="undoStack.length === 0" @click="undoEditor" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs cursor-pointer disabled:opacity-40" title="Annulla (Ctrl+Z)">&#8630;</button>
+            <button type="button" :disabled="redoStack.length === 0" @click="redoEditor" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs cursor-pointer disabled:opacity-40" title="Ripristina (Ctrl+Y)">&#8631;</button>
+
+            <span class="text-slate-700">|</span>
+
             <button type="button" @click="applyMarkdown('**', '**', 'grassetto')" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer" title="Grassetto">B</button>
             <button type="button" @click="applyMarkdown('*', '*', 'corsivo')" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs italic cursor-pointer" title="Corsivo">I</button>
             <button type="button" @click="insertUnderline" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-sky-300 text-xs underline cursor-pointer" title="Sottolineato ++testo++">U</button>
@@ -740,7 +893,7 @@ if (import.meta.client && !isEditMode.value) {
             <button type="button" @click="insertLink" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-sky-300 text-xs cursor-pointer" title="Link">Link</button>
             <button type="button" @click="insertImage" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-emerald-300 text-xs cursor-pointer" title="Inserisci Immagine">Img</button>
             <button type="button" @click="insertVideoEmbed" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-purple-300 text-xs cursor-pointer" title="Embed Video @[video](url)">Video</button>
-            <button type="button" @click="isZenMode = !isZenMode" :class="isZenMode ? 'bg-cyan-500 text-slate-950 font-extrabold' : 'bg-slate-900 hover:bg-slate-800 text-cyan-300'" class="px-2 py-1 rounded text-xs cursor-pointer" title="Modalit  Zen">Zen</button>
+            <button type="button" @click="isZenMode = !isZenMode" :class="isZenMode ? 'bg-cyan-500 text-slate-950 font-extrabold' : 'bg-slate-900 hover:bg-slate-800 text-cyan-300'" class="px-2 py-1 rounded text-xs cursor-pointer" title="Modalita Zen">Zen</button>
             <button type="button" @click="insertDivider" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 text-xs cursor-pointer" title="Separatore ---">---</button>
 
             <select v-model="selectedCodeLang" class="bg-[#030712] text-emerald-400 text-[11px] px-2 py-1 rounded outline-none border border-slate-800">
@@ -789,7 +942,7 @@ if (import.meta.client && !isEditMode.value) {
           rows="9"
           placeholder="Scrivi il corpo della discussione in Markdown..."
           :class="isZenMode ? 'flex-1 w-full max-w-5xl mx-auto bg-transparent p-5 sm:p-6 text-slate-100 outline-none font-mono text-sm leading-relaxed resize-none' : 'w-full bg-transparent p-4 text-slate-100 outline-none font-mono text-xs sm:text-sm leading-relaxed resize-y'"
-          @keydown.enter="handleEnter"
+          @keydown="handleEditorKeydown"
         ></textarea>
 
         <div

@@ -185,10 +185,22 @@ export function extractDkpUserFromEvent(event: H3Event): DkpSessionUser | null {
   return null
 }
 
+export function isProductionDkpHost(event: H3Event): boolean {
+  const rawHeader =
+    getRequestHeader(event, 'x-forwarded-host') ||
+    getRequestHeader(event, 'host') ||
+    ''
+  const firstHost = rawHeader.split(',')[0]?.trim().toLowerCase() || ''
+  const hostname = firstHost.replace(/:\d+$/, '')
+  if (!hostname || !/^[a-z0-9.-]+$/.test(hostname)) {
+    return false
+  }
+  return hostname === 'devkernelpulse.org' || hostname.endsWith('.devkernelpulse.org')
+}
+
 export function syncCrossSubdomainSessionCookie(event: H3Event, tokenOrUser: string | Record<string, any>): void {
   const token = typeof tokenOrUser === 'string' ? tokenOrUser : signDkpSessionToken(tokenOrUser)
-  const host = (getRequestHeader(event, 'x-forwarded-host') || getRequestHeader(event, 'host') || '').toLowerCase()
-  const isProdDomain = host.endsWith('devkernelpulse.org')
+  const isProdDomain = isProductionDkpHost(event)
 
   const cookieOpts: any = {
     path: '/',
@@ -206,8 +218,7 @@ export function syncCrossSubdomainSessionCookie(event: H3Event, tokenOrUser: str
 }
 
 export function clearCrossSubdomainSessionCookie(event: H3Event): void {
-  const host = (getRequestHeader(event, 'x-forwarded-host') || getRequestHeader(event, 'host') || '').toLowerCase()
-  const isProdDomain = host.endsWith('devkernelpulse.org')
+  const isProdDomain = isProductionDkpHost(event)
   const baseOpts: any = { path: '/' }
   if (isProdDomain) baseOpts.domain = '.devkernelpulse.org'
 

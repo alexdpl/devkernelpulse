@@ -59,7 +59,7 @@ export function safeUrl(raw: string): string {
 }
 
 function parseMarkdownTables(text: string): string {
-  const tableRegex = /^(\|.+\|)\r?\n(\|[ \t:|-]+\|)\r?\n((?:\|.+\|(?:\r?\n|$))+)/gm;
+  const tableRegex = /^[ \t]*(\|.+\|)[ \t]*\r?\n[ \t]*(\|[ \t:|-]*-[ \t:|-]*\|)[ \t]*\r?\n((?:[ \t]*\|.+\|[ \t]*(?:\r?\n|$))+)/gm;
 
   return text.replace(tableRegex, (_match, headerLine: string, _alignLine: string, bodyBlock: string) => {
     const parseRow = (row: string) =>
@@ -91,9 +91,12 @@ export function parseDkpMarkdown(contentVal: string): string {
   try {
     if (!contentVal) return '';
 
-    let rawContent = normalizeBacktickEntities(String(contentVal))
-      .replace(/\\n/g, '\n')
-      .replace(/\\r/g, '\r');
+    let rawContent = normalizeBacktickEntities(String(contentVal));
+    // Decodifica newline escapati solo se l'intero payload proviene serializzato su singola riga
+    if (!/\r?\n/.test(rawContent) && /\\n/.test(rawContent)) {
+      rawContent = rawContent.replace(/\\n/g, '\n').replace(/\\r/g, '\r');
+    }
+
     const codeBlocks: string[] = [];
     const inlineCodes: string[] = [];
 
@@ -113,7 +116,8 @@ export function parseDkpMarkdown(contentVal: string): string {
         const cleanLang = lang ? lang.replace(/[^a-zA-Z0-9_+#.-]/g, '').toLowerCase() : 'code';
         const languageClass = cleanLang && cleanLang !== 'code' ? 'language-' + cleanLang : 'language-none';
         const languageLabel = '<div class="dkp-code-header"><span>' + (cleanLang || 'code') + '</span><button type="button" class="dkp-copy-btn" data-code-id="code-block-' + index + '" title="Copia codice">&#128203; Copia</button></div>';
-        const escapedCode = escapeHtml(String(code || '').replace(stripOuterTicks, ''));
+        const normalizedCodeBody = String(code || '').replace(/\r?\n$/, '').replace(stripOuterTicks, '');
+        const escapedCode = escapeHtml(normalizedCodeBody);
 
         codeBlocks.push(
           '<div class="dkp-code-wrapper not-prose">' + languageLabel + '<pre class="dkp-code-block ' + languageClass + '"><code id="code-block-' + index + '" class="' + languageClass + '">' + escapedCode + '</code></pre></div>'
@@ -132,6 +136,9 @@ export function parseDkpMarkdown(contentVal: string): string {
     rawContent = rawContent.replace(singleInlineRegex, (_m, code: string) => pushInlineCode(code));
     rawContent = rawContent.replace(existingCodeTagRegex, (_m, code: string) => pushInlineCode(code));
 
+    // Normalizza eventuali \n escapati residui solo nella prosa (code block e inline code già protetti)
+    rawContent = rawContent.replace(/\\n/g, '\n').replace(/\\r/g, '\r');
+
     let html = escapeHtml(rawContent);
     html = parseMarkdownTables(html);
 
@@ -147,25 +154,28 @@ export function parseDkpMarkdown(contentVal: string): string {
           '<a href="' + safeUrl(href) + '" class="dkp-link" target="_blank" rel="noopener noreferrer">' + label + '</a>'
       );
 
-    html = html
-      .replace(/==(.*?)==/g, '<mark class="dkp-highlight">$1</mark>')
-      .replace(/\+\+(.*?)\+\+/g, '<u class="dkp-underline">$1</u>')
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/~~(.*?)~~/g, '<del>$1</del>');
-
+    // Strutture a livello di riga PRIMA del corsivo inline *...* per evitare collisioni con bullet "* "
     html = html
       .replace(/^# (.*?)\r?$/gm, '<h1 class="dkp-h1">$1</h1>')
       .replace(/^## (.*?)\r?$/gm, '<h2 class="dkp-h2">$1</h2>')
       .replace(/^### (.*?)\r?$/gm, '<h3 class="dkp-h3">$1</h3>')
+      .replace(/^#### (.*?)\r?$/gm, '<h4 class="dkp-h4">$1</h4>')
       .replace(/^&gt; (.*?)\r?$/gm, '<blockquote class="dkp-quote">$1</blockquote>')
       .replace(/^---$/gm, '<hr class="dkp-hr" />')
-      .replace(/^(?:[-*]) (.+)\r?$/gm, '<li class="dkp-li">$1</li>')
-      .replace(/^\d+\. (.+)\r?$/gm, '<li class="dkp-li-ordered">$1</li>');
+      .replace(/^\s*(?:[-*])\s+(.+)\r?$/gm, '<li class="dkp-li">$1</li>')
+      .replace(/^\s*\d+\.\s+(.+)\r?$/gm, '<li class="dkp-li-ordered">$1</li>');
 
     html = html
       .replace(/((?:<li class="dkp-li">.*<\/li>\n?)+)/g, '<ul class="dkp-ul">$1</ul>\n')
       .replace(/((?:<li class="dkp-li-ordered">.*<\/li>\n?)+)/g, '<ol class="dkp-ol">$1</ol>\n');
+
+    // Formattazione inline (dopo liste/heading)
+    html = html
+      .replace(/==(.*?)==/g, '<mark class="dkp-highlight">$1</mark>')
+      .replace(/\+\+(.*?)\+\+/g, '<u class="dkp-underline">$1</u>')
+      .replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*\r\n]+?)\*/g, '<em>$1</em>')
+      .replace(/~~(.*?)~~/g, '<del>$1</del>');
 
     const lines = html.split(/\r?\n/);
     let parsedHtml = '';

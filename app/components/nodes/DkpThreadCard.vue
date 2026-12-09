@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { buildNodeThreadSlug, cleanNodeLabel } from '~/composables/useDkpNodes'
+import { sanitizeDkpExcerpt } from '~/utils/dkpExcerpt'
 
 const props = defineProps<{
   thread: any
@@ -14,15 +15,45 @@ const emit = defineEmits<{
 
 const { currentUser } = useAuthCore()
 const hasVoted = ref(false)
+const isVoting = ref(false)
 const localKarma = ref(Number(props.thread.karmaScore ?? props.thread.karma ?? 0))
 
-function upvoteThread() {
-  if (hasVoted.value) {
-    localKarma.value--
-    hasVoted.value = false
-  } else {
-    localKarma.value++
-    hasVoted.value = true
+async function upvoteThread() {
+  if (isVoting.value) return
+  const prevVoted = hasVoted.value
+  const prevKarma = localKarma.value
+  const nextVoted = !prevVoted
+  const delta = nextVoted ? 1 : -1
+
+  hasVoted.value = nextVoted
+  localKarma.value = prevKarma + delta
+
+  const rawId = String(props.thread?.id || '')
+  const cleanId = rawId.replace(/^(blog-|node-|post-)/, '')
+  if (!cleanId) return
+
+  isVoting.value = true
+  try {
+    if (props.thread?.sourceType === 'blog') {
+      await $fetch(`/api/blog/posts/${encodeURIComponent(cleanId)}/like`, {
+        method: 'POST'
+      })
+    } else {
+      const res: any = await $fetch(`/api/nodes/posts/${encodeURIComponent(cleanId)}/vote`, {
+        method: 'POST',
+        body: { delta }
+      })
+      if (typeof res?.karmaScore === 'number') {
+        localKarma.value = res.karmaScore
+      } else if (typeof res?.karma === 'number') {
+        localKarma.value = res.karma
+      }
+    }
+  } catch {
+    hasVoted.value = prevVoted
+    localKarma.value = prevKarma
+  } finally {
+    isVoting.value = false
   }
 }
 
@@ -83,12 +114,7 @@ const normalizedTags = computed<string[]>(() => {
 })
 
 const excerptText = computed(() => {
-  const raw = String(props.thread.excerpt || props.thread.content || '')
-    .replace(/```[\s\S]*?```/g, ' [codice] ')
-    .replace(/[#*`>|]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return raw.length > 260 ? `${raw.slice(0, 260)}...` : raw
+  return sanitizeDkpExcerpt(props.thread.content || props.thread.excerpt || '', 260)
 })
 
 const formattedDate = computed(() => {
@@ -114,9 +140,10 @@ const formattedDate = computed(() => {
     <div class="flex flex-col items-center justify-start bg-[#020617] border border-slate-800 rounded-xl px-2.5 py-2 h-fit shrink-0 font-mono">
       <button
         type="button"
+        :disabled="isVoting"
         @click.stop="upvoteThread"
         :class="[
-          'text-sm font-black cursor-pointer bg-transparent border-none p-0 transition-transform active:scale-125',
+          'text-sm font-black cursor-pointer bg-transparent border-none p-0 transition-transform active:scale-125 disabled:opacity-60',
           hasVoted ? 'text-emerald-400' : 'text-slate-400 hover:text-emerald-400'
         ]"
         title="Vota discussione"

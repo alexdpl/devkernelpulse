@@ -577,16 +577,46 @@ watch(() => props.threadIdOrSlug, async () => {
   margin: 0.75rem 0 !important;
   background: rgba(0, 220, 130, 0.05) !important;
 }
+:deep(.dkp-markdown-body .dkp-table-wrapper) {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.1rem 0;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: #030712;
+}
 :deep(.dkp-markdown-body .dkp-table) {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.85rem 0;
-  border: 1px solid #1e293b;
+  margin: 0;
   font-size: 0.85rem;
+  text-align: left;
+}
+:deep(.dkp-markdown-body .dkp-table thead) {
+  background: #0b1224;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+}
+:deep(.dkp-markdown-body .dkp-table th) {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #1e293b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #7dd3fc;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 :deep(.dkp-markdown-body .dkp-table td) {
-  padding: 0.5rem 0.75rem;
+  padding: 0.6rem 0.85rem;
   border: 1px solid #1e293b;
+  color: #e2e8f0;
+  vertical-align: top;
+}
+:deep(.dkp-markdown-body .dkp-table tbody tr:nth-child(even)) {
+  background: rgba(15, 23, 42, 0.45);
+}
+:deep(.dkp-markdown-body .dkp-table tbody tr:hover) {
+  background: rgba(56, 189, 248, 0.06);
 }
 :deep(mark),
 :deep(.dkp-highlight) {

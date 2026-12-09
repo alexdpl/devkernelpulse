@@ -221,12 +221,17 @@ function mapDbRowToCampaign(r: any, fallbackPlacement: AdPlacement = 'global'): 
 
 export class DkpAdsService {
   private static schemaReady = false
+  private static schemaPromise: Promise<{ importedFrom: string[]; totalRows: number }> | null = null
 
   static async ensureSchema(db: any): Promise<{ importedFrom: string[]; totalRows: number }> {
     const info = { importedFrom: [] as string[], totalRows: 0 }
     if (!db) return info
+    if (this.schemaReady) return info
+    if (this.schemaPromise) return this.schemaPromise
 
-    if (!this.schemaReady) {
+    this.schemaPromise = (async () => {
+      try {
+        if (!this.schemaReady) {
       await db.execute(sql`
         CREATE TABLE IF NOT EXISTS dkp_ads_campaigns (
           id VARCHAR(64) PRIMARY KEY,
@@ -269,8 +274,8 @@ export class DkpAdsService {
         WHERE max_clicks IS NULL OR billing_model IS NULL OR category_tag IS NULL OR buyer_name IS NULL;
       `).catch(() => null)
 
-      // Migrazione dinamica sicura da eventuali tabelle legacy (ads, dkp_ads_campaigns, ad_campaigns, affiliate_links)
-      const legacyCandidates = ['ads', 'dkp_ads_campaigns', 'ad_campaigns', 'affiliate_links']
+      // Migrazione dinamica sicura da eventuali tabelle legacy (ads, ad_campaigns, affiliate_links)
+      const legacyCandidates = ['ads', 'ad_campaigns', 'affiliate_links']
       for (const tbl of legacyCandidates) {
         try {
           const colsRows = extractRows(
@@ -351,9 +356,14 @@ export class DkpAdsService {
 
     const countRows = extractRows(await db.execute(sql`SELECT COUNT(*)::int AS cnt FROM dkp_ads_campaigns;`))
     info.totalRows = Number(countRows[0]?.cnt || 0)
-    return info
-  }
+        return info
+      } finally {
+        this.schemaPromise = null
+      }
+    })()
 
+    return this.schemaPromise
+  }
   static async listCampaigns(
     db: any,
     options: {

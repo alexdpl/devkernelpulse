@@ -1,6 +1,6 @@
 // app/composables/useSentinelGrammar.ts
 import { ref, watch, type Ref } from 'vue'
-import { applySafeGrammarDiffPatch } from '~/utils/dkpSafeDiffPatch'
+import { applySafeGrammarDiffPatch } from '../utils/dkpSafeDiffPatch'
 
 export interface SentinelGrammarIssue {
   id: string
@@ -36,6 +36,10 @@ export function analyzeTextWithSentinel(rawText: string): {
   const proseOnly = text
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`[^`\n]+`/g, ' ')
+    .replace(/^\|.+\|$/gm, ' ')
+    .replace(/@[video]\([^)]+\)/gi, ' ')
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
 
   const dupRegex = /\b([\p{L}]{2,})\s+\1\b/giu
   let dupMatch: RegExpExecArray | null
@@ -146,11 +150,14 @@ export function analyzeTextWithSentinel(rawText: string): {
 
 function transformProseOnly(raw: string, fn: (prose: string) => string): string {
   const shielded: string[] = []
-  let working = raw.replace(/```[\s\S]*?```|`[^`\n]+`|\[[^\]]+\]\([^)]+\)|!\[[^\]]*\]\([^)]+\)/g, (m) => {
-    const idx = shielded.length
-    shielded.push(m)
-    return `__DKP_PROSE_SHIELD_${idx}__`
-  })
+  let working = raw.replace(
+    /```[\s\S]*?```|`[^`\n]+`|^\|.+\|$|@[video]\([^)]+\)|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)/gm,
+    (m) => {
+      const idx = shielded.length
+      shielded.push(m)
+      return `__DKP_PROSE_SHIELD_${idx}__`
+    }
+  )
   working = fn(working)
   shielded.forEach((orig, idx) => {
     working = working.replace(`__DKP_PROSE_SHIELD_${idx}__`, () => orig)
