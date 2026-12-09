@@ -1,4 +1,6 @@
 // app/middleware/admin.ts
+import { canAccessAdminPath, getRoleHomeRoute, isStaffRole } from '~/utils/rbac'
+
 export default defineNuxtRouteMiddleware((to) => {
   if (import.meta.server) return
 
@@ -9,23 +11,21 @@ export default defineNuxtRouteMiddleware((to) => {
 
   if (!currentUser && typeof localStorage !== 'undefined') {
     try {
-      const raw = localStorage.getItem('dkp_user') || localStorage.getItem('user')
+      const raw = localStorage.getItem('dkp_session_user') || localStorage.getItem('dkp_user') || localStorage.getItem('user')
       if (raw) {
         currentUser = JSON.parse(raw)
         userState.value = currentUser
       }
-    } catch {
-      // Ignora errori di parsing JSON
-    }
+    } catch {}
   }
 
-  const username = String(currentUser?.username || '').toLowerCase()
-  const role = String(currentUser?.role || '').toUpperCase()
-  const isAdmin =
-    Boolean(currentUser) &&
-    (username === 'alexdpl' || role === 'ADMIN' || role === 'SUPERADMIN' || currentUser?.isAdmin === true)
+  if (!to.path.startsWith('/admin')) return
 
-  if (!isAdmin && to.path.startsWith('/admin')) {
+  if (!currentUser || !isStaffRole(currentUser?.role, currentUser?.username)) {
     return navigateTo('/')
+  }
+
+  if (!canAccessAdminPath(to.path, currentUser?.role, currentUser?.username)) {
+    return navigateTo(getRoleHomeRoute(currentUser?.role, currentUser?.username))
   }
 })

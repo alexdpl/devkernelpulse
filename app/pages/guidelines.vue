@@ -16,7 +16,7 @@ useDkpSeo({
 <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-10 pb-20 font-sans">
     <div class="max-w-5xl mx-auto flex flex-col gap-8">
 
-      <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.6 -->
+      <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.7.0 -->
       <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-center font-mono bg-[#090d16] border border-slate-800 p-3 rounded-2xl shadow-lg">
         <NuxtLink
           to="/news"
@@ -43,7 +43,7 @@ useDkpSeo({
           to="/blog"
           class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-emerald-400 text-emerald-300 font-extrabold text-xs rounded-xl transition-all"
         >
-          Ô£ì´©Å DKP Editorial Hub
+          ✍️ DKP Editorial Hub
         </NuxtLink>
       </nav>
 
@@ -63,8 +63,8 @@ useDkpSeo({
           </div>
           <div class="inline-flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-xs font-mono font-extrabold tracking-wider px-3.5 py-1.5 rounded-full uppercase">
             <span>COMMUNITY &amp; CODE OF CONDUCT</span>
-            <span class="text-slate-500">ÔÇó</span>
-            <span>v2.6-PURE-SQL</span>
+            <span class="text-slate-500">&bull;</span>
+            <span>v2.7.0-PURE-SQL-NEXT</span>
           </div>
         </div>
 
@@ -73,7 +73,7 @@ useDkpSeo({
           Linee Guida della <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-purple-400">Community</span>
         </h1>
         <p class="text-xs sm:text-sm font-mono text-slate-400 mb-6">
-          Regole d'oro per mantenere DevKernelPulse un hub tecnico ad alto valore aggiunto | Ecosistema v2.6-PURE-SQL
+          Regole d'oro per mantenere DevKernelPulse un hub tecnico ad alto valore aggiunto | Ecosistema v2.7.0-PURE-SQL-NEXT
         </p>
 
         <hr class="border-slate-800 my-7" />
@@ -94,11 +94,11 @@ useDkpSeo({
           </p>
           <ul class="flex flex-col gap-2.5 my-3 p-0 list-none">
             <li class="relative pl-6 text-sm text-slate-300 leading-relaxed">
-              <span class="absolute left-0 text-emerald-400 font-bold">Ôû</span>
+              <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
               <strong class="text-white">Contenuti ammessi:</strong> Architetture software, benchmark SQL/Cloud, analisi del codice, novità open source, post-mortem di incidenti tecnici e guide approfondite.
             </li>
             <li class="relative pl-6 text-sm text-slate-300 leading-relaxed">
-              <span class="absolute left-0 text-emerald-400 font-bold">Ôû</span>
+              <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
               <strong class="text-white">Contenuti vietati:</strong> Marketing aggressivo, link affiliate, promozioni commerciali superficiali, contenuti generati automaticamente privi di revisione tecnica o clickbait.
             </li>
           </ul>
@@ -115,11 +115,11 @@ useDkpSeo({
           </p>
           <ul class="flex flex-col gap-2.5 my-3 p-0 list-none">
             <li class="relative pl-6 text-sm text-slate-300 leading-relaxed">
-              <span class="absolute left-0 text-emerald-400 font-bold">Ôû</span>
+              <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
               <strong class="text-white">Discuti le idee, non le persone:</strong> Il dibattito acceso sulle scelte architetturali, sugli ORM vs Pure SQL o sui linguaggi è benvenuto; gli attacchi personali (<em class="text-slate-400">ad hominem</em>) non sono tollerati.
             </li>
             <li class="relative pl-6 text-sm text-slate-300 leading-relaxed">
-              <span class="absolute left-0 text-emerald-400 font-bold">Ôû</span>
+              <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
               <strong class="text-white">Apporta evidenze:</strong> Se esprimi un disaccordo tecnico, spiega il <em class="text-slate-200">perch</em> fornendo esempi di codice, benchmark, documentazione ufficiale o casi d'uso reali.
             </li>
           </ul>
@@ -154,15 +154,15 @@ useDkpSeo({
             <span>Uso Responsabile di DKP Tools, API &amp; Sentinel AI</span>
           </h2>
           <p class="text-sm sm:text-base leading-relaxed text-slate-300 mb-3">
-            L'ecosistema <strong class="text-emerald-400 font-mono">v2.6-PURE-SQL</strong> mette a disposizione strumenti avanzati (OpenUI Studio, Neural Playground, SDK, CLI e REST API). Tutti i flussi sono protetti in tempo reale da <strong class="text-white">Pulse Sentinel AI</strong>:
+            L'ecosistema <strong class="text-emerald-400 font-mono">v2.7.0-PURE-SQL-NEXT</strong> mette a disposizione strumenti avanzati (OpenUI Studio, Neural Playground, SDK, CLI e REST API). Tutti i flussi sono protetti in tempo reale da <strong class="text-white">Pulse Sentinel AI</strong>:
           </p>
           <ul class="flex flex-col gap-2.5 my-3 p-0 list-none">
             <li class="relative pl-6 text-sm text-slate-300 leading-relaxed">
-              <span class="absolute left-0 text-emerald-400 font-bold">Ôû</span>
+              <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
               <strong class="text-white">No Spam, Scraping o Abuso XP:</strong> È vietato aggirare i rate-limit, automatizzare farm di XP o tentare Prompt Injection / SQL Injection sugli endpoint pubblici e privati.
             </li>
             <li class="relative pl-6 text-sm text-slate-300 leading-relaxed">
-              <span class="absolute left-0 text-emerald-400 font-bold">Ôû</span>
+              <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
               <strong class="text-white">Igiene delle Credenziali:</strong> Non incollare mai chiavi API private (<code class="text-sky-400 font-mono text-xs">dkp_live_...</code>), token di produzione o codice proprietario coperto da NDA nei post pubblici o negli strumenti di scansione condivisi.
             </li>
           </ul>
@@ -173,10 +173,10 @@ useDkpSeo({
       <!-- FOOTER NAVIGATION -->
       <div class="flex flex-wrap justify-between items-center gap-4 pt-4 border-t border-slate-800 font-mono text-xs">
         <NuxtLink to="/about" class="text-sky-400 hover:text-emerald-400 font-bold transition-colors">
-          ÔåÉ Torna a Chi Siamo (About DKP)
+          &larr; Torna a Chi Siamo (About DKP)
         </NuxtLink>
         <NuxtLink to="/nodes" class="text-purple-400 hover:text-emerald-400 font-bold transition-colors">
-          Partecipa nel DKP Talks Hub ÔåÆ
+          Partecipa nel DKP Talks Hub &rarr;
         </NuxtLink>
       </div>
 

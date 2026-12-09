@@ -9,10 +9,77 @@ onMounted(() => {
 })
 
 const { getMainUrl } = useDomain()
+const footerNewsletterEmail = ref('')
+const footerNewsletterLoading = ref(false)
+const footerNewsletterMsg = ref('')
+const footerNewsletterError = ref(false)
+
+async function submitFooterNewsletter() {
+  const email = footerNewsletterEmail.value.trim()
+  if (!email || footerNewsletterLoading.value) return
+  footerNewsletterLoading.value = true
+  footerNewsletterMsg.value = ''
+  footerNewsletterError.value = false
+  try {
+    const res: any = await $fetch('/api/newsletter/subscribe', {
+      method: 'POST',
+      body: { email, source: 'FOOTER_WIDGET' }
+    })
+    footerNewsletterEmail.value = ''
+    footerNewsletterMsg.value = res?.message || 'Iscrizione completata! Controlla la tua casella.'
+  } catch (err: any) {
+    footerNewsletterError.value = true
+    footerNewsletterMsg.value = err?.data?.statusMessage || 'Inserisci un indirizzo email valido.'
+  } finally {
+    footerNewsletterLoading.value = false
+  }
+}
 </script>
 
 <template>
-  <footer class="bg-[#020617] border-t border-emerald-500/40 text-slate-400 font-sans mt-24 pt-14">
+  <footer class="bg-[#020617] border-t border-emerald-500/40 text-slate-400 font-sans mt-24 pt-12">
+    <!-- NEWSLETTER BAR ECOSISTEMA DKP -->
+    <div class="max-w-7xl mx-auto px-6 mb-12">
+      <div class="bg-gradient-to-r from-[#060d1f] via-[#0a142d] to-[#060d1f] border border-emerald-500/40 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 shadow-[0_0_30px_rgba(16,185,129,0.1)]">
+        <div class="space-y-1 max-w-xl">
+          <div class="inline-flex items-center gap-2 text-[10px] font-mono font-extrabold uppercase tracking-widest text-emerald-400">
+            <span>📬</span>
+            <span>DKP WEEKLY KERNEL DIGEST • v2.7.0</span>
+          </div>
+          <h3 class="text-base sm:text-lg font-extrabold text-white m-0">
+            Ricevi release Pure SQL, deep-dive architetturali e alert sicurezza
+          </h3>
+          <p class="text-xs text-slate-400 m-0">
+            Zero spam, zero tracker di terze parti. Disiscrizione istantanea con un clic (GDPR compliant).
+          </p>
+        </div>
+
+        <form @submit.prevent="submitFooterNewsletter" class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <input
+            v-model="footerNewsletterEmail"
+            type="email"
+            required
+            placeholder="dev@dominio.org"
+            aria-label="Indirizzo email per newsletter"
+            class="w-full sm:w-64 bg-[#020617] border border-slate-700 focus:border-emerald-400 text-white px-3.5 py-2.5 rounded-xl font-mono text-xs outline-none box-border"
+          />
+          <button
+            type="submit"
+            :disabled="footerNewsletterLoading || !footerNewsletterEmail.trim()"
+            class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-mono font-extrabold text-xs border-none cursor-pointer transition-colors whitespace-nowrap"
+          >
+            {{ footerNewsletterLoading ? 'Iscrizione...' : 'Iscriviti Gratis ⚡' }}
+          </button>
+        </form>
+      </div>
+      <p
+        v-if="footerNewsletterMsg"
+        :class="['mt-2 text-xs font-mono font-bold text-right m-0', footerNewsletterError ? 'text-rose-400' : 'text-emerald-400']"
+      >
+        {{ footerNewsletterMsg }}
+      </p>
+    </div>
+
     <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
       <!-- SEZIONE 1: BRAND & ECOSISTEMA (VERDE NEON) -->
       <section aria-label="Brand ed Ecosistema" class="flex flex-col gap-4">
@@ -217,7 +284,7 @@ const { getMainUrl } = useDomain()
             </NuxtLink>
           </li>
           <li>
-            <NuxtLink :to="getMainUrl('/cookie-policy')" external class="text-slate-300 hover:text-amber-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
+            <NuxtLink :to="getMainUrl('/legal/cookie-policy')" external class="text-slate-300 hover:text-amber-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
               <span>🍪</span> Cookie Policy
             </NuxtLink>
           </li>

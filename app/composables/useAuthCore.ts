@@ -1,3 +1,4 @@
+import { getRoleHomeRoute } from '~/utils/rbac'
 // app/composables/useAuthCore.ts
 import { ref, computed, useState, useCookie, useRouter } from '#imports'
 
@@ -5,7 +6,7 @@ export interface DkpUser {
   id: number
   username: string
   email: string
-  role: 'admin' | 'user' | 'moderator'
+  role: string
   avatar?: string
   bio?: string
   reputation?: number
@@ -146,6 +147,18 @@ export function useAuthCore() {
     }
 
     currentUser.value = userData
+    if (import.meta.client) {
+      try {
+        const currentPath = window.location.pathname || '/'
+        const targetRoute = getRoleHomeRoute(userData.role, userData.username)
+        if (currentPath === '/' || currentPath === '/login' || currentPath.startsWith('/admin') || currentPath.startsWith('/user/dashboard')) {
+          const router = useRouter()
+          if (currentPath !== targetRoute) {
+            void router.push(targetRoute)
+          }
+        }
+      } catch {}
+    }
 
     if (import.meta.client) {
       localStorage.setItem('dkp_session_user', JSON.stringify(userData))

@@ -1,8 +1,8 @@
 <!-- app/pages/about.vue -->
 <script setup lang="ts">
 useDkpSeo({
-  title: 'Chi Siamo — DevKernelPulse Ecosistema SaaS & Kernel v2.6.7 Pure SQL',
-  description: 'Scopri l\'evoluzione di DevKernelPulse: Ecosistema SaaS alimentato da DKP Kernel v2.6.7 Pure SQL, DKP AI Nexus, Sentinel Network, Nexus API Explorer e Blockchain Vault Ledger, verso Kernel 2.7 Next & Vision 3.0.',
+  title: 'Chi Siamo — DevKernelPulse Ecosistema SaaS & Kernel v2.7.0 Pure SQL',
+  description: 'Scopri l\'evoluzione di DevKernelPulse: Ecosistema SaaS alimentato da DKP Kernel v2.7.0 Pure SQL, DKP AI Nexus, Sentinel Network, Nexus API Explorer e Blockchain Vault Ledger, verso Kernel 2.7 Next & Vision 3.0.',
   type: 'website',
   canonicalPath: '/about'
 })
@@ -11,7 +11,7 @@ useDkpSeo({
 <template>
   <DkpLayout
     title="Chi Siamo DevKernelPulse"
-    subtitle="Dalla community editoriale all'Ecosistema SaaS ingegneristico v2.6.7-PURE-SQL"
+    subtitle="Dalla community editoriale all'Ecosistema SaaS ingegneristico v2.7.0-PURE-SQL-NEXT"
     :show-sidebar-ads="true"
   >
     <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-8 pb-16 font-sans rounded-2xl">
@@ -38,7 +38,7 @@ useDkpSeo({
           <div class="inline-flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-xs font-mono font-extrabold tracking-wider px-3.5 py-1.5 rounded-full mb-5 uppercase">
             <span>SAAS DEVELOPER ECOSYSTEM</span>
             <span class="text-slate-500">&bull;</span>
-            <span>DKP KERNEL v2.6.7-PURE-SQL</span>
+            <span>DKP KERNEL v2.7.0-PURE-SQL-NEXT</span>
           </div>
 
           <h1 class="text-3xl sm:text-5xl font-black text-white mb-4 tracking-tight leading-tight">
@@ -75,7 +75,7 @@ useDkpSeo({
             </div>
           </section>
 
-          <!-- 02. I 5+1 PILLARS DEL KERNEL v2.6.7 -->
+          <!-- 02. I 5+1 PILLARS DEL KERNEL v2.7.0 -->
           <section class="mb-10">
             <h2 class="text-lg sm:text-2xl font-extrabold text-sky-400 mb-4 flex items-center gap-2.5">
               <span class="font-mono text-emerald-400">02.</span>
@@ -86,9 +86,9 @@ useDkpSeo({
               <div class="bg-[#020420] border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-5 flex flex-col gap-2 transition-colors">
                 <div class="flex items-center justify-between">
                   <span class="font-mono text-[11px] font-bold text-emerald-400 uppercase">PILLAR 01 &bull; CORE ENGINE</span>
-                  <span class="font-mono text-[11px] text-slate-500">v2.6.7</span>
+                  <span class="font-mono text-[11px] text-slate-500">v2.7.0</span>
                 </div>
-                <strong class="text-base sm:text-lg text-white font-extrabold">DKP Kernel v2.6.7 Pure SQL</strong>
+                <strong class="text-base sm:text-lg text-white font-extrabold">DKP Kernel v2.7.0 Pure SQL</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
                   La base solida e scalabile del sistema: architettura Nuxt + Nitro su Google Cloud Run con SQL esplicito su NeonDB, sitemap dinamica in tempo reale, caching granulare e latenze sub-50ms.
                 </p>
@@ -189,7 +189,7 @@ useDkpSeo({
               </NuxtLink>
               <NuxtLink to="/tools/nexus-api-explorer" class="bg-[#020420] border border-cyan-500/40 hover:bg-cyan-500/10 rounded-2xl p-4 flex flex-col gap-1.5 no-underline transition-all">
                 <span class="text-cyan-300 font-extrabold text-sm">Nexus API Explorer© &rarr;</span>
-                <span class="text-slate-400">Console interattiva autenticata per testare gli endpoint REST v2.6.7 in tempo reale.</span>
+                <span class="text-slate-400">Console interattiva autenticata per testare gli endpoint REST v2.7.0 in tempo reale.</span>
               </NuxtLink>
             </div>
           </section>
@@ -203,7 +203,7 @@ useDkpSeo({
               Ideato e architettato da Alessandro De Paola &amp; Gemini AI
             </h3>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
-              L'architettura proprietaria <strong class="text-white">DKP Kernel v2.6.7 Pure SQL</strong> nasce dalla sinergia ingegneristica tra <strong class="text-emerald-400">Alessandro De Paola &amp; Gemini AI</strong>: un modello di co-progettazione uomo-macchina orientato a prestazioni estreme, sicurezza verificabile e trasparenza del codice.
+              L'architettura proprietaria <strong class="text-white">DKP Kernel v2.7.0 Pure SQL</strong> nasce dalla sinergia ingegneristica tra <strong class="text-emerald-400">Alessandro De Paola &amp; Gemini AI</strong>: un modello di co-progettazione uomo-macchina orientato a prestazioni estreme, sicurezza verificabile e trasparenza del codice.
             </p>
           </section>
         </article>

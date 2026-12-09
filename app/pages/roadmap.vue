@@ -5,8 +5,8 @@ import { roadmapMilestones, type RoadmapMilestone } from '~/data/roadmap'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Roadmap & Changelog v2.6.7-PURE-SQL - DevKernelPulse',
-  description: 'Roadmap ufficiale e Changelog v2.6.7-PURE-SQL: Albero Gerarchico Nodi, DKP Ai Nexus Safe-Diff Engine, DKP Mail Nexus (Resend + Brevo), SDK v1.2.0 & Ruflo 2.7 Next e Blockchain Vault.',
+  title: 'Roadmap & Changelog v2.7.0-PURE-SQL-NEXT - DevKernelPulse',
+  description: 'Roadmap ufficiale e Changelog v2.7.0-PURE-SQL-NEXT: Albero Gerarchico Nodi, DKP Ai Nexus Safe-Diff Engine, DKP Mail Nexus (Resend + Brevo), SDK v1.2.0 & Ruflo 2.7 Next e Blockchain Vault.',
   type: 'website',
   canonicalPath: '/roadmap'
 })
@@ -49,7 +49,7 @@ const changelogV26 = [
   },
   {
     area: 'Blockchain Vault Ledger Unificato & SDK v1.2.0 & Ruflo 2.7 Next',
-    badge: 'MAINNET-v2.6',
+    badge: 'MAINNET-v2.7.0',
     items: [
       'Endpoint /api/vault/ledger unificato su Editorial Blog, Forum Thread e Developer Tools con Block Number, Previous Hash, Merkle Root e verificatore live su n/blockchain-vault.',
       'Rilascio @devkernelpulse/sdk v1.2.0 con moduli completi AI, Vault, Blog, Sentinel Scan (SAST + AI) e OpenUI Studio.'
@@ -64,7 +64,7 @@ const changelogV26 = [
     ]
   },
   {
-    area: 'DKP Shop, Stripe & Ads Network v2.6',
+    area: 'DKP Shop, Stripe & Ads Network v2.7.0',
     badge: 'MONETIZATION',
     items: [
       'Checkout Stripe Checkout + Webhook idempotente con rilascio License Key (DKP-...) e chiavi SaaS per Sentinel, OpenUI + BEMYAGENT e Vault Packs.',
@@ -84,17 +84,17 @@ const changelogV26 = [
 
 <template>
   <DkpLayout
-    title="Roadmap & Changelog v2.6.7-PURE-SQL"
-    subtitle="Milestone completate, Changelog v2.6 e sviluppo futuro dell'ecosistema DKP"
+    title="Roadmap & Changelog v2.7.0-PURE-SQL-NEXT"
+    subtitle="Milestone completate, Changelog v2.7.0 e sviluppo futuro dell'ecosistema DKP"
     :show-sidebar-ads="true"
   >
     <div class="space-y-6">
-      <!-- HERO STATO AVANZAMENTO v2.6 -->
+      <!-- HERO STATO AVANZAMENTO v2.7.0 -->
       <div class="bg-dkp-card border border-dkp-border rounded-xl p-6 card-glow space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded">
-              LIVE IN PRODUZIONE &bull; v2.6.7-PURE-SQL
+              LIVE IN PRODUZIONE &bull; v2.7.0-PURE-SQL-NEXT
             </span>
             <span class="text-xs font-mono text-purple-300 bg-purple-500/10 border border-purple-500/30 px-2.5 py-1 rounded">
               BEMYAGENT.md + PULSEBOT ACTIVE
@@ -109,7 +109,7 @@ const changelogV26 = [
           Unificazione Ecosistema, Albero Nodi Gerarchico &amp; DKP Ai Nexus© Safe-Diff
         </h2>
         <p class="text-dkp-muted text-sm leading-relaxed m-0">
-          Con <strong>DKP Kernel v2.6.7 Pure SQL</strong> l'intera piattaforma opera su un design system unificato (<strong>DKP Sentinel Style</strong>), query SQL parametrizzate su Neon PostgreSQL, albero gerarchico Nodi/Sub-Nodi sincronizzato, cinque Sentinelle autonome e infrastruttura mail asincrona dual-provider.
+          Con <strong>DKP Kernel v2.7.0 Pure SQL</strong> l'intera piattaforma opera su un design system unificato (<strong>DKP Sentinel Style</strong>), query SQL parametrizzate su Neon PostgreSQL, albero gerarchico Nodi/Sub-Nodi sincronizzato, cinque Sentinelle autonome e infrastruttura mail asincrona dual-provider.
         </p>
 
         <div class="w-full h-2.5 bg-dkp-bg border border-dkp-border rounded-full overflow-hidden">
@@ -120,11 +120,11 @@ const changelogV26 = [
         </div>
       </div>
 
-      <!-- CHANGELOG FINALE v2.6 -->
+      <!-- CHANGELOG FINALE v2.7.0 -->
       <div class="bg-dkp-card border border-emerald-500/30 rounded-xl p-6 card-glow space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-2 border-b border-dkp-border pb-3">
           <h3 class="text-lg font-extrabold text-dkp-text m-0 font-mono">
-            Changelog Ufficiale &bull; DKP Kernel v2.6.7-PURE-SQL
+            Changelog Ufficiale &bull; DKP Kernel v2.7.0-PURE-SQL-NEXT
           </h3>
           <span class="text-[11px] font-mono text-emerald-400">VERIFIED &amp; DEPLOYED</span>
         </div>

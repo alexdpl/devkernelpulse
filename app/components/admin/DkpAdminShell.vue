@@ -1,6 +1,8 @@
-// app/components/admin/DkpAdminShell.vue
+<!-- app/components/admin/DkpAdminShell.vue -->
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { canAccessAdminPath, getRoleMeta } from '~/utils/rbac'
 
 interface Props {
   title: string
@@ -11,10 +13,10 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  subtitle: 'Cruscotto operativo v2.6 Pure SQL • Sentinel Network & SHA-256 Vault',
-  badge: 'DEVKERNELPULSE PRO V2.6 • PURE SQL & SHA-256 VAULT',
+  subtitle: 'Cruscotto operativo v2.7.0 Pure SQL Next • Sentinel Network & SHA-256 Vault',
+  badge: 'DEVKERNELPULSE PRO V2.7.0 • PURE SQL NEXT & SHA-256 VAULT',
   seoTitle: 'Admin Control Panel — DevKernelPulse',
-  seoDescription: 'Pannello amministrativo DevKernelPulse Pure SQL.'
+  seoDescription: 'Pannello amministrativo DevKernelPulse v2.7.0 Pure SQL Next.'
 })
 
 useDkpSeo({
@@ -24,9 +26,16 @@ useDkpSeo({
 })
 
 const route = useRoute()
+const { currentUser } = useAuthCore()
 
-const adminNavItems = [
-  { to: '/admin', label: 'Overview Main' },
+const roleMeta = computed(() => getRoleMeta(currentUser.value?.role, currentUser.value?.username))
+
+const allAdminNavItems = [
+  { to: '/admin', label: 'Overview SuperAdmin' },
+  { to: '/admin/redazione', label: 'Area Redazione' },
+  { to: '/admin/moderazione', label: 'Area Moderazione' },
+  { to: '/admin/curator', label: 'Area Curator' },
+  { to: '/admin/auditor', label: 'Area Auditor' },
   { to: '/admin/sentinels', label: 'Ruflo & Sentinels' },
   { to: '/admin/nodes', label: 'Nodi & Forum' },
   { to: '/admin/blog', label: 'Editorial Blog' },
@@ -39,9 +48,18 @@ const adminNavItems = [
   { to: '/admin/jobs', label: 'Tech Jobs' },
   { to: '/admin/bounties', label: 'Bounties' },
   { to: '/admin/users', label: 'Utenti & RBAC' },
+  { to: '/admin/telemetry', label: 'Live Telemetry' },
   { to: '/admin/diagnostic', label: 'Diagnostic' },
   { to: '/admin/seo', label: 'SEO & Sitemap' }
 ]
+
+const visibleNavItems = computed(() => {
+  const role = currentUser.value?.role
+  const uname = currentUser.value?.username
+  if (!role && !uname) return allAdminNavItems
+  const filtered = allAdminNavItems.filter((item) => canAccessAdminPath(item.to, role, uname))
+  return filtered.length > 0 ? filtered : allAdminNavItems
+})
 
 function isNavActive(target: string) {
   if (target === '/admin') return route.path === '/admin'
@@ -55,13 +73,12 @@ function isNavActive(target: string) {
 
 <template>
   <div class="dkp-admin-root bg-dkp-bg text-dkp-text font-display min-h-screen bg-grid-pattern relative selection:bg-dkp-accent selection:text-slate-950">
-    <!-- Background Glow stile Home -->
     <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
       <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl"></div>
       <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-violet-500/10 rounded-full blur-3xl"></div>
     </div>
 
-    <!-- TOP TELEMETRY BAR (Identica per stile a DkpHomeTelemetry) -->
+    <!-- TOP TELEMETRY BAR -->
     <div class="relative z-20 border-b border-dkp-border/80 bg-[#050914]/90 backdrop-blur-md">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
         <div class="flex flex-wrap items-center gap-3">
@@ -70,9 +87,11 @@ function isNavActive(target: string) {
             KERNEL CONTROL PLANE
           </span>
           <span class="text-slate-600 hidden sm:inline">|</span>
-          <span class="text-slate-300 hidden sm:inline">ENGINE: <strong class="text-cyan-300">PURE-SQL v2.6</strong></span>
+          <span class="text-slate-300 hidden sm:inline">ENGINE: <strong class="text-cyan-300">v2.7.0-PURE-SQL-NEXT</strong></span>
           <span class="text-slate-600 hidden md:inline">|</span>
-          <span class="text-slate-300 hidden md:inline">SENTINEL: <strong class="text-violet-300">RUFLO v2.7 + SENTINELS</strong></span>
+          <span class="text-amber-300 font-bold">
+            {{ roleMeta.icon }} {{ roleMeta.badgeText }}
+          </span>
         </div>
 
         <div class="flex items-center gap-2">
@@ -93,11 +112,11 @@ function isNavActive(target: string) {
     </div>
 
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6 md:py-8 space-y-6">
-      <!-- NAVBAR MODULI ADMIN -->
+      <!-- NAVBAR MODULI PER RUOLO -->
       <nav aria-label="Admin Navigation" class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-3 font-mono text-xs card-glow">
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
           <NuxtLink
-            v-for="item in adminNavItems"
+            v-for="item in visibleNavItems"
             :key="item.to"
             :to="item.to"
             :class="[
@@ -112,67 +131,26 @@ function isNavActive(target: string) {
         </div>
       </nav>
 
-      <!-- HERO HEADER SEZIONE ADMIN (Stile Home Hero) -->
-      <header class="bg-dkp-card/95 border border-dkp-border rounded-2xl px-6 py-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 card-glow">
-        <div class="space-y-2.5">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#050914] border border-dkp-border font-mono text-[11px] text-dkp-accent font-bold">
-            <span class="text-amber-400 leading-none">&#9889;</span>
-            <span>{{ badge }}</span>
-            <slot name="status-badges" />
+      <!-- HEADER PAGINA -->
+      <header class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-6 card-glow flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-mono text-[11px] font-bold mb-2">
+            {{ badge }}
           </div>
-
-          <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight m-0">
-            <span class="bg-gradient-to-r from-emerald-400 via-cyan-400 to-violet-400 bg-clip-text text-transparent">
-              {{ title }}
-            </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight m-0">
+            {{ title }}
           </h1>
-
-          <p class="text-slate-300 text-sm sm:text-base max-w-3xl leading-relaxed m-0">
+          <p class="text-slate-400 text-sm mt-1 mb-0">
             {{ subtitle }}
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs shrink-0">
+        <div class="flex flex-wrap items-center gap-2.5">
           <slot name="actions" />
         </div>
       </header>
 
-      <!-- CONTENUTO MODULO -->
       <slot />
     </div>
   </div>
 </template>
-
-<style>
-.dkp-admin-root {
-  color-scheme: dark;
-}
-
-.dkp-admin-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
-.dkp-admin-root select,
-.dkp-admin-root textarea {
-  background-color: #030712 !important;
-  color: #f8fafc !important;
-  border-color: #1e293b !important;
-  color-scheme: dark;
-}
-
-.dkp-admin-root input::placeholder,
-.dkp-admin-root textarea::placeholder {
-  color: #64748b !important;
-}
-
-.dkp-admin-root input:focus,
-.dkp-admin-root select:focus,
-.dkp-admin-root textarea:focus {
-  border-color: #22d3ee !important;
-  outline: none !important;
-  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.2) !important;
-}
-
-.dkp-admin-root select option,
-.dkp-admin-root select optgroup {
-  background-color: #030712 !important;
-  color: #f8fafc !important;
-}
-</style>

@@ -1,27 +1,28 @@
 // server/api/blog/comments.ts
-import { defineEventHandler, getQuery, readBody, createError } from 'h3'
-import { eq, desc, sql } from 'drizzle-orm'
+import { defineEventHandler, getQuery, readBody, createError, getMethod } from 'h3'
+import { eq, sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { users, xpTransactions } from '~~/drizzle/schema'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
+
+function extractRows(res: any): any[] {
+  return Array.isArray(res) ? res : (res?.rows || [])
+}
 
 export default defineEventHandler(async (event) => {
   const method = getMethod(event)
   const db = await getDb()
   if (!db) throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile' })
 
-  // ----------------------------------------------------
-  // GET: RECUPERO COMMENTI DEL BLOG
-  // ----------------------------------------------------
   if (method === 'GET') {
     const query = getQuery(event)
-    const blogSlug = query.slug as string
+    const blogSlug = String(query.slug || '').trim()
 
     if (!blogSlug) {
       throw createError({ statusCode: 400, statusMessage: 'Slug del blog obbligatorio.' })
     }
 
     try {
-      // Assicura l'esistenza della tabella blog_comments su Neon DB
       await db.execute(sql`
         CREATE TABLE IF NOT EXISTS blog_comments (
           id SERIAL PRIMARY KEY,
@@ -34,53 +35,58 @@ export default defineEventHandler(async (event) => {
       `)
 
       const comments = await db.execute(sql`
-        SELECT id, blog_slug AS "blogSlug", author, content, points, created_at AS "createdAt"
-        FROM blog_comments
-        WHERE blog_slug = ${blogSlug}
-        ORDER BY created_at DESC
+        SELECT
+          bc.id,
+          bc.blog_slug AS "blogSlug",
+          bc.author,
+          bc.content,
+          bc.points,
+          bc.created_at AS "createdAt",
+          COALESCE(u.role, 'USER') AS "authorRole",
+          COALESCE(u.is_bot, FALSE) AS "authorIsBot",
+          u.bot_specialty AS "authorBotSpecialty"
+        FROM blog_comments bc
+        LEFT JOIN users u ON LOWER(u.username) = LOWER(bc.author)
+        WHERE bc.blog_slug = ${blogSlug}
+        ORDER BY bc.created_at DESC
       `)
-
-      const rows = Array.isArray(comments) ? comments : (comments?.rows || [])
 
       return {
         success: true,
-        comments: rows
+        comments: extractRows(comments)
       }
     } catch (err: any) {
       throw createError({ statusCode: 500, statusMessage: err.message || 'Errore nel recupero commenti del blog' })
     }
   }
 
-  // ----------------------------------------------------
-  // POST: AGGIUNTA NUOVO COMMENTO + GAMIFICATION XP
-  // ----------------------------------------------------
   if (method === 'POST') {
-    const body = await readBody(event) || {}
+    const body = (await readBody(event)) || {}
     const { blogSlug, content, author, userId } = body
+    const sessionUser = extractDkpUserFromEvent(event)
 
-    if (!blogSlug || !content || content.trim() === '') {
+    if (!blogSlug || !content || String(content).trim() === '') {
       throw createError({ statusCode: 400, statusMessage: 'Slug e contenuto del commento obbligatori.' })
     }
 
-    const cleanContent = content.trim()
-    const cleanAuthor = author || 'community_dev'
-    const targetUserId = userId ? Number(userId) : 1
+    const cleanContent = String(content).trim()
+    const cleanAuthor = sessionUser?.username || String(author || 'community_dev').trim()
+    const targetUserId = sessionUser?.id || (userId ? Number(userId) : 1)
 
     try {
-      // Inserimento commento nel DB
       const result = await db.execute(sql`
         INSERT INTO blog_comments (blog_slug, author, content)
-        VALUES (${blogSlug}, ${cleanAuthor}, ${cleanContent})
+        VALUES (${String(blogSlug)}, ${cleanAuthor}, ${cleanContent})
         RETURNING id, blog_slug AS "blogSlug", author, content, points, created_at AS "createdAt"
       `)
 
-      const newComment = Array.isArray(result) ? result[0] : (result?.rows?.[0] || null)
+      const newComment = extractRows(result)[0] || null
 
-      // GAMIFICATION v2.7.0-PURE-SQL-NEXT: +10 XP per il commento sul blog
       const rewardXp = 10
       await db.update(users)
         .set({ xp: sql`COALESCE(xp, 0) + ${rewardXp}` })
         .where(eq(users.id, targetUserId))
+        .catch(() => {})
 
       await db.insert(xpTransactions).values({
         userId: targetUserId,
@@ -91,13 +97,12 @@ export default defineEventHandler(async (event) => {
       return {
         success: true,
         message: 'Commento pubblicato con successo! +10 XP ⚡',
-        comment: newComment,
-        xpAwarded: rewardXp
+        comment: newComment
       }
     } catch (err: any) {
-      throw createError({ statusCode: 500, statusMessage: err.message || 'Errore durante il salvataggio del commento' })
+      throw createError({ statusCode: 500, statusMessage: err.message || 'Errore salvataggio commento.' })
     }
   }
 
-  throw createError({ statusCode: 405, statusMessage: 'Metodo non supportato.' })
+  throw createError({ statusCode: 405, statusMessage: 'Metodo non consentito.' })
 })

@@ -1,4 +1,7 @@
+// server/middleware/admin-guard.ts
 import { defineEventHandler, getHeader, createError, setResponseHeader } from 'h3'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { canStaffAccessApiPath, isServerSuperAdmin } from '~~/server/utils/rbac'
 
 export default defineEventHandler(async (event) => {
   if (!event.path.startsWith('/api/admin')) return
@@ -14,23 +17,28 @@ export default defineEventHandler(async (event) => {
     event.path === '/api/admin/crawler/run'
 
   if (isAutomatedRoute) {
-    const allowed = await verifyAdminOrCronAuth(event)
-    if (!allowed) {
-      throw createError({ statusCode: 401, statusMessage: 'Unauthorized Cron/Admin Execution' })
+    if (expectedSecret.length >= 16 && providedSecret === expectedSecret) {
+      event.context.adminUser = { id: 'system', role: 'superadmin', system: true }
+      return
     }
-    return
+    const cronUser = extractDkpUserFromEvent(event)
+    if (cronUser && isServerSuperAdmin(cronUser)) {
+      event.context.adminUser = cronUser
+      return
+    }
+    throw createError({ statusCode: 401, statusMessage: 'Unauthorized Cron/Admin Execution' })
   }
 
-  const sessionUser = await extractDkpUserFromEvent(event)
-  if (sessionUser && sessionUser.role?.toLowerCase() === 'admin') {
+  const sessionUser = extractDkpUserFromEvent(event)
+  if (sessionUser && canStaffAccessApiPath(event.path, sessionUser)) {
     event.context.adminUser = sessionUser
     return
   }
 
   if (expectedSecret.length >= 32 && providedSecret === expectedSecret) {
-    event.context.adminUser = { id: 'system', role: 'admin', system: true }
+    event.context.adminUser = { id: 'system', role: 'superadmin', system: true }
     return
   }
 
-  throw createError({ statusCode: 403, statusMessage: 'Forbidden: Admin privileges required' })
+  throw createError({ statusCode: 403, statusMessage: 'Forbidden: Privilegi RBAC insufficienti per questa risorsa.' })
 })

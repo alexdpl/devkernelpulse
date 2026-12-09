@@ -9,6 +9,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import SocialShareTalks from '~/components/nodes/SocialShareTalks.vue'
 import DkpUserBadges from '~/components/DkpUserBadges.vue'
+import DkpRoleBadge from '~/components/DkpRoleBadge.vue'
 import DkpSentinelMarkdown from '~/components/DkpSentinelMarkdown.vue'
 
 import {

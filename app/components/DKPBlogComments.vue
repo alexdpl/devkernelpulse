@@ -1,10 +1,13 @@
 <!-- app/components/DKPBlogComments.vue -->
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
+import DkpRoleBadge from '~/components/DkpRoleBadge.vue'
 
 const props = defineProps<{
   blogSlug: string
 }>()
+
+const { currentUser, isAuthenticated } = useAuthCore()
 
 const { data: response, refresh, error } = await useFetch('/api/blog/comments', {
   query: { slug: props.blogSlug }
@@ -13,9 +16,17 @@ const { data: response, refresh, error } = await useFetch('/api/blog/comments', 
 const comments = computed(() => response.value?.comments || [])
 
 const newCommentText = ref('')
-const authorName = ref('alexdpl')
+const authorName = ref(currentUser.value?.username || 'community_dev')
 const isSubmitting = ref(false)
 const successMessage = ref('')
+
+watch(
+  () => currentUser.value?.username,
+  (uname) => {
+    if (uname) authorName.value = uname
+  },
+  { immediate: true }
+)
 
 const submitComment = async () => {
   if (!newCommentText.value.trim()) return
@@ -29,8 +40,8 @@ const submitComment = async () => {
       body: {
         blogSlug: props.blogSlug,
         content: newCommentText.value,
-        author: authorName.value,
-        userId: 1
+        author: currentUser.value?.username || authorName.value,
+        userId: currentUser.value?.id || 1
       }
     })
 
@@ -49,36 +60,42 @@ const submitComment = async () => {
 
 <template>
   <div class="blog-comments-section mt-12 pt-8 border-t border-slate-800 font-sans">
-    <div class="flex items-center justify-between mb-6">
-      <h3 class="text-xl font-extrabold text-white flex items-center gap-2">
-        <span>💬</span> Discussione & Commenti DKP (<span class="text-emerald-400">{{ comments.length }}</span>)
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-2">
+      <h3 class="text-xl font-extrabold text-white flex items-center gap-2 m-0">
+        <span>💬</span> Discussione &amp; Commenti DKP (<span class="text-emerald-400">{{ comments.length }}</span>)
       </h3>
-      <span class="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-1 rounded font-mono font-bold">+10 XP per commento</span>
+      <span class="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-lg font-mono font-bold">+10 XP per commento</span>
     </div>
 
     <!-- FORM INSERIMENTO COMMENTO -->
     <div class="comment-form bg-slate-900/80 border border-slate-800 p-4 rounded-xl mb-8">
-      <div class="mb-3">
-        <input 
-          v-model="authorName" 
-          type="text" 
-          placeholder="Tuo Username..." 
+      <div class="mb-3 flex flex-wrap items-center gap-2.5">
+        <input
+          v-model="authorName"
+          type="text"
+          :readonly="Boolean(isAuthenticated && currentUser?.username)"
+          placeholder="Tuo Username..."
           class="w-full sm:w-64 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:border-emerald-500 outline-none font-mono"
         />
+        <DkpRoleBadge
+          v-if="currentUser"
+          :role="currentUser.role"
+          :username="currentUser.username"
+        />
       </div>
-      <textarea 
-        v-model="newCommentText" 
-        rows="3" 
+      <textarea
+        v-model="newCommentText"
+        rows="3"
         placeholder="Scrivi un commento tecnico o un feedback costruttivo..."
-        class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-200 focus:border-emerald-500 outline-none resize-none"
+        class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-200 focus:border-emerald-500 outline-none resize-none box-border"
       ></textarea>
-      
+
       <div class="flex justify-between items-center mt-3">
         <span v-if="successMessage" class="text-xs text-emerald-400 font-mono font-bold">{{ successMessage }}</span>
-        <span v-else class="text-xs text-slate-500">Supporta markdown leggero & codice</span>
+        <span v-else class="text-xs text-slate-500">Supporta markdown leggero &amp; codice</span>
 
-        <button 
-          @click="submitComment" 
+        <button
+          @click="submitComment"
           :disabled="isSubmitting || !newCommentText.trim()"
           class="px-5 py-2 bg-emerald-500 text-slate-950 font-extrabold text-xs rounded-lg hover:bg-emerald-400 disabled:opacity-50 transition shadow-lg shadow-emerald-500/20 cursor-pointer"
         >
@@ -99,18 +116,26 @@ const submitComment = async () => {
 
     <div v-else class="space-y-4">
       <div v-for="comment in comments" :key="comment.id" class="comment-card bg-slate-900/50 border border-slate-800/80 p-4 rounded-xl transition hover:border-emerald-500/30">
-        <div class="flex justify-between items-center mb-2">
-          <div class="flex items-center gap-2">
+        <div class="flex justify-between items-center mb-2 flex-wrap gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center font-mono">
-              {{ comment.author.charAt(0).toUpperCase() }}
+              {{ String(comment.author || 'D').charAt(0).toUpperCase() }}
             </span>
-            <span class="text-sm font-bold text-slate-200">{{ comment.author }}</span>
+            <NuxtLink :to="`/user/${comment.author}`" class="text-sm font-bold text-slate-200 hover:text-emerald-300 no-underline">
+              @{{ comment.author }}
+            </NuxtLink>
+            <DkpRoleBadge
+              :role="comment.authorRole"
+              :username="comment.author"
+              :is-bot="comment.authorIsBot"
+              :bot-specialty="comment.authorBotSpecialty"
+            />
           </div>
           <span class="text-[11px] text-slate-500 font-mono">
-            {{ new Date(comment.createdAt).toLocaleDateString() }}
+            {{ new Date(comment.createdAt).toLocaleDateString('it-IT') }}
           </span>
         </div>
-        <p class="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap pl-8">
+        <p class="text-sm text-slate-300 whitespace-pre-line leading-relaxed pl-8 m-0">
           {{ comment.content }}
         </p>
       </div>

@@ -4,9 +4,9 @@ import { ref, computed } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Servizi SaaS, Nexus API Explorer & Developer Tools — DevKernelPulse v2.6.7-PURE-SQL',
+  title: 'Servizi SaaS, Nexus API Explorer & Developer Tools — DevKernelPulse v2.7.0-PURE-SQL-NEXT',
   description:
-    'Esplora la suite completa di DevKernelPulse v2.6.7 Pure SQL: DKP Nexus API Explorer, Sentinel Network & BEMYAGENT.md, Blockchain Vault Ledger, OpenUI Studio AI, SDK v1.2.0 e Tools Gratuiti.',
+    'Esplora la suite completa di DevKernelPulse v2.7.0 Pure SQL: DKP Nexus API Explorer, Sentinel Network & BEMYAGENT.md, Blockchain Vault Ledger, OpenUI Studio AI, SDK v1.2.0 e Tools Gratuiti.',
   type: 'website',
   canonicalPath: '/features'
 })
@@ -42,7 +42,7 @@ const servicesList: ServiceItem[] = [
     primaryTo: '/tools/nexus-api-explorer',
     primaryLabel: 'Apri Nexus API Explorer',
     secondaryTo: '/docs/api',
-    secondaryLabel: 'Docs API v2.6.7',
+    secondaryLabel: 'Docs API v2.7.0',
     tone: 'cyan'
   },
   {
@@ -111,13 +111,13 @@ const servicesList: ServiceItem[] = [
     icon: '&#9881;&#65039;',
     badge: 'SDK v1.2.0 & REST',
     tierLabel: 'SAAS',
-    title: '@devkernelpulse/sdk & API Gateway v2.6.7',
+    title: '@devkernelpulse/sdk & API Gateway v2.7.0',
     description:
       'Integra dkp.sentinel, dkp.openui, dkp.vault, dkp.ai e dkp.blog nelle tue app TypeScript, Python o Go con autenticazione Bearer SHA-256 e latenza sub-10ms.',
     primaryTo: '/docs/sdk',
     primaryLabel: 'Guida SDK v1.2.0',
     secondaryTo: '/docs/api',
-    secondaryLabel: 'Docs API v2.6.7',
+    secondaryLabel: 'Docs API v2.7.0',
     tone: 'emerald'
   },
 
@@ -175,7 +175,7 @@ const servicesList: ServiceItem[] = [
     tierLabel: 'FREE',
     title: 'Terminal Web Shell',
     description:
-      'Interfaccia di comando interattiva integrata nel browser per ispezionare lo stato del kernel v2.6.7, lanciare diagnostiche rapide e navigare l’ecosistema.',
+      'Interfaccia di comando interattiva integrata nel browser per ispezionare lo stato del kernel v2.7.0, lanciare diagnostiche rapide e navigare l’ecosistema.',
     primaryTo: '/tools/terminal',
     primaryLabel: 'Apri Web Shell',
     secondaryTo: '/status',
@@ -221,7 +221,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
 <template>
   <DkpLayout
     title="Servizi SaaS & Developer Tools"
-    subtitle="Suite completa v2.6.7-PURE-SQL: Nexus API Explorer, Sentinel Network, Vault Ledger & Tools Gratuiti"
+    subtitle="Suite completa v2.7.0-PURE-SQL-NEXT: Nexus API Explorer, Sentinel Network, Vault Ledger & Tools Gratuiti"
     :show-sidebar-ads="false"
   >
     <div class="max-w-7xl mx-auto py-8 pb-24 px-4 sm:px-6 flex flex-col gap-10">
@@ -229,7 +229,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
       <section class="bg-[#080e1e] border border-cyan-500/30 rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
         <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
           <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-xs font-extrabold uppercase tracking-wider">
-            <span>&#9889;</span> DKP Kernel v2.6.7-PURE-SQL
+            <span>&#9889;</span> DKP Kernel v2.7.0-PURE-SQL-NEXT
           </span>
           <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 font-mono text-xs font-extrabold uppercase tracking-wider">
             <span>&#128268;</span> Nexus API Explorer©

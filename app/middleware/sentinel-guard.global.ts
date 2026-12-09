@@ -1,11 +1,12 @@
 // app/middleware/sentinel-guard.global.ts
+import { canAccessAdminPath, getRoleHomeRoute, isStaffRole } from '~/utils/rbac'
+
 export default defineNuxtRouteMiddleware((to) => {
   const isAdminRoute = to.path.startsWith('/admin')
   const isUserRoute = to.path.startsWith('/user') || to.path.startsWith('/dashboard')
 
   if (!isAdminRoute && !isUserRoute) return
 
-  // Consenti la visita ai profili pubblici /user/<username>
   if (/^\/user\/[^/]+$/.test(to.path) && to.path !== '/user/dashboard' && to.path !== '/user/ads') {
     return
   }
@@ -36,16 +37,15 @@ export default defineNuxtRouteMiddleware((to) => {
     })
   }
 
-  const username = String(user?.username || '').toLowerCase()
-  const role = String(user?.role || '').toLowerCase()
-  const hasAdminClearance = Boolean(user?.isAdmin || user?.is_admin || username === 'alexdpl' || role === 'admin')
-
-  if (isAdminRoute && !hasAdminClearance) {
-    return navigateTo({
-      path: '/user/dashboard',
-      query: {
-        sentinel: 'insufficient_clearance'
-      }
-    })
+  if (isAdminRoute) {
+    if (!isStaffRole(user?.role, user?.username)) {
+      return navigateTo({
+        path: '/user/dashboard',
+        query: { sentinel: 'insufficient_clearance' }
+      })
+    }
+    if (!canAccessAdminPath(to.path, user?.role, user?.username)) {
+      return navigateTo(getRoleHomeRoute(user?.role, user?.username))
+    }
   }
 })

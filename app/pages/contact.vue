@@ -163,7 +163,7 @@ useDkpSeo({
 <div class="min-h-screen bg-[#020420] text-slate-300 py-10 px-4 sm:px-6 pb-20 font-sans">
     <div class="max-w-6xl mx-auto flex flex-col gap-8">
 
-      <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.6 -->
+      <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.7.0 -->
       <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-center font-mono bg-[#090d16] border border-slate-800 p-3 rounded-2xl shadow-lg">
         <NuxtLink
           to="/news"
@@ -190,18 +190,18 @@ useDkpSeo({
           to="/blog"
           class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-emerald-400 text-emerald-300 font-extrabold text-xs rounded-xl transition-all no-underline"
         >
-          Ô£ì´©Å DKP Editorial Hub
+          ✍️ DKP Editorial Hub
         </NuxtLink>
       </nav>
 
-      <!-- HERO BANNER V2.6-PURE-SQL -->
+      <!-- HERO BANNER v2.7.0-PURE-SQL-NEXT -->
       <header class="bg-[#080d1a] border border-slate-800/80 rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden backdrop-blur-md">
         <div class="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 font-mono relative z-10">
           <span class="bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-400 border border-emerald-500/40 px-3 py-0.5 rounded-full text-xs font-black uppercase tracking-wider shadow-[0_0_12px_rgba(0,220,130,0.25)]">
-            DKP KERNEL DISPATCH v2.6-PURE-SQL
+            DKP KERNEL DISPATCH v2.7.0-PURE-SQL-NEXT
           </span>
           <span class="text-xs text-slate-400">
             Firewall: <strong class="text-purple-400">Pulse Sentinel AI Active</strong>
@@ -209,7 +209,7 @@ useDkpSeo({
         </div>
 
         <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight mb-2 relative z-10">
-          Contatta il Team ÔÇó <span class="text-emerald-400">DevKernelPulse</span>
+          Contatta il Team &bull; <span class="text-emerald-400">DevKernelPulse</span>
         </h1>
         <p class="text-slate-400 text-xs sm:text-sm leading-relaxed m-0 max-w-3xl relative z-10">
           Hai domande sull'ecosistema, proposte di partnership tecnologica, vuoi segnalare un bug o richiedere supporto per API Pass e Vault? Compila il modulo protetto sottostante.
@@ -447,10 +447,10 @@ useDkpSeo({
 
           <div class="bg-gradient-to-br from-[#080d1a] to-purple-500/10 border border-purple-500/35 rounded-3xl p-6 shadow-xl">
             <span class="inline-block text-[11px] font-mono font-extrabold text-purple-300 bg-purple-500/15 border border-purple-500/40 px-2.5 py-1 rounded-md mb-3">
-              GCP ARMOR &amp; SENTINEL v2.6
+              GCP ARMOR &amp; SENTINEL v2.7.0
             </span>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
-              Tutti i messaggi inviati tramite questo modulo sono validati con tracciamento consenso GDPR e protetti dal firewall euristico <strong class="text-white">Pulse Sentinel AI v2.6-PURE-SQL</strong>.
+              Tutti i messaggi inviati tramite questo modulo sono validati con tracciamento consenso GDPR e protetti dal firewall euristico <strong class="text-white">Pulse Sentinel AI v2.7.0-PURE-SQL-NEXT</strong>.
             </p>
           </div>
         </aside>

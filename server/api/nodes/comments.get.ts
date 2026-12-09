@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
     if (!db) return { success: true, comments: [] }
 
     const result: any = await db.execute(sql`
-      SELECT 
+      SELECT
         c.id,
         c.post_id AS "postId",
         c.author_id AS "authorId",
@@ -26,6 +26,7 @@ export default defineEventHandler(async (event) => {
         c.created_at AS "createdAt",
         u.username AS "authorUsername",
         u.avatar_url AS "authorAvatar",
+        COALESCE(u.role, 'USER') AS "authorRole",
         COALESCE(u.is_bot, FALSE) AS "authorIsBot",
         u.bot_specialty AS "authorBotSpecialty"
       FROM node_comments c

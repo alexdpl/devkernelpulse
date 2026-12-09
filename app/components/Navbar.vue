@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useDkpTheme } from '~/composables/useDkpTheme'
+import { getRoleMeta, isStaffRole, isSuperAdminRole } from '~/utils/rbac'
 
 const { currentUser, isAuthenticated, logout, openAuthModal } = useAuthCore()
 const { currentLang, activeLanguageObj, languages, setLanguage, initTranslator, t } = useDkpTranslator()
@@ -45,12 +46,9 @@ const isApiSectionActive = computed(
 
 const isUserLoggedIn = computed(() => Boolean(isAuthenticated.value || currentUser.value?.id))
 
-const isAdmin = computed(() => {
-  if (!currentUser.value) return false
-  const username = String(currentUser.value.username || '').toLowerCase()
-  const role = String(currentUser.value.role || '').toLowerCase()
-  return Boolean(currentUser.value.isAdmin || currentUser.value.is_admin || username === 'alexdpl' || role === 'admin')
-})
+const roleMeta = computed(() => getRoleMeta(currentUser.value?.role, currentUser.value?.username))
+const isStaff = computed(() => Boolean(currentUser.value) && isStaffRole(currentUser.value?.role, currentUser.value?.username))
+const isAdmin = computed(() => Boolean(currentUser.value) && (isSuperAdminRole(currentUser.value?.role, currentUser.value?.username) || Boolean(currentUser.value?.isAdmin)))
 
 watch(
   () => route.query.sentinel,
@@ -214,7 +212,7 @@ watch(isUserLoggedIn, (newVal) => {
 const newsCategories = [
   { name: 'Node Talks Forum Hub', description: 'Forum gerarchico e sub-nodi verticali', icon: '💬', route: '/nodes', tone: 'violet' },
   { name: 'Hacker News AI', description: 'Notizie HN analizzate da Trinity AI', icon: '🤖', route: '/news', tone: 'cyan' },
-  { name: 'Global Tech Feed', description: 'Ultime notizie dal Web (Crawler v2.6)', icon: '🌐', route: '/feed', tone: 'cyan' },
+  { name: 'Global Tech Feed', description: 'Ultime notizie dal Web (Crawler v2.7)', icon: '🌐', route: '/feed', tone: 'cyan' },
   { name: 'DKP Blog Editorial Hub', description: 'Approfondimenti tecnici & release', icon: '✍️', route: '/blog', tone: 'emerald' },
   { name: 'Blockchain Vault Ledger', description: 'Registro notarizzazioni SHA-256', icon: '🔐', route: '/nodes/n/blockchain-vault', tone: 'emerald' },
   { name: 'Show DKP (Maker Showcase)', description: 'Progetti e MVP della community', icon: '🚀', route: '/show', tone: 'amber' },
@@ -223,7 +221,7 @@ const newsCategories = [
 ]
 
 const dkpTools = [
-  { name: 'Nexus API Explorer', description: 'Playground live API v2.6, OpenAPI & Auto-Heal', icon: '⚡', route: '/tools/nexus-api-explorer', badge: 'NEW', tone: 'cyan' },
+  { name: 'Nexus API Explorer', description: 'Playground live API v2.7, OpenAPI & Auto-Heal', icon: '⚡', route: '/tools/nexus-api-explorer', badge: 'NEW', tone: 'cyan' },
   { name: 'Sentinel Scan (SAST)', description: 'Audit CWE & Proof of Safety SHA-256', icon: '🛡️', route: '/tools/sentinel-scan', badge: 'SAAS', tone: 'violet' },
   { name: 'OpenUI Studio AI', description: 'Generatore interfacce e preview live', icon: '🎨', route: '/tools/openui-studio', badge: 'AI', tone: 'violet' },
   { name: 'AI Repo Scanner', description: 'Analizza repository GitHub con IA', icon: '🤖', route: '/tools/ai-repo-scanner', tone: 'cyan' },
@@ -234,7 +232,7 @@ const dkpTools = [
 ]
 
 const apiLinks = [
-  { name: 'Documentazione API v2.6', description: 'Endpoint REST, payload e cURL live', icon: '📖', route: '/docs/api', tone: 'cyan' },
+  { name: 'Documentazione API v2.7', description: 'Endpoint REST, payload e cURL live', icon: '📖', route: '/docs/api', tone: 'cyan' },
   { name: 'Docs Ecosistema & BEMYAGENT', description: 'Architettura Pure SQL & Policy AI', icon: '📘', route: '/docs/ecosystem', tone: 'violet' },
   { name: 'SDK & Integrazione', description: 'Pacchetto @devkernelpulse/sdk v1.2.0', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
   { name: 'API & Ads Shop', description: 'Piani SaaS, chiavi dkp_live_ e Ads', icon: '💳', route: '/shop', tone: 'amber' },
@@ -281,7 +279,7 @@ async function handleLogout() {
     </div>
 
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
-      <!-- BRAND LOGO DKP v2.6-PURE-SQL -->
+      <!-- BRAND LOGO DKP v2.7-PURE-SQL -->
       <div class="flex items-center gap-2.5 shrink-0">
         <NuxtLink
           :to="getMainUrl('/')"
@@ -290,13 +288,13 @@ async function handleLogout() {
         >
           <img
             src="/dkp-logo.svg"
-            alt="DevKernelPulse v2.6 Pure SQL"
+            alt="DevKernelPulse v2.7 Pure SQL"
             class="w-8 h-8 object-contain rounded-lg shadow-[0_0_14px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform duration-200"
           />
           <span>DevKernel<span class="text-emerald-400">Pulse</span></span>
         </NuxtLink>
         <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-extrabold tracking-wider whitespace-nowrap">
-          v2.6
+          v2.7
         </span>
       </div>
 
@@ -672,11 +670,7 @@ async function handleLogout() {
             </div>
             <span class="text-slate-100 max-w-[96px] truncate">@{{ currentUser?.username }}</span>
             <span
-              v-if="isAdmin"
-              class="hidden md:inline-block text-[9px] font-mono font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded"
-            >
-              ROOT
-            </span>
+              v-if="isStaff" class="hidden md:inline-block text-[9px] font-mono font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded">{{ roleMeta.badgeText }}</span>
             <span
               class="text-[9px] text-slate-400 transition-transform duration-200"
               :class="{ 'rotate-180 text-emerald-400': activeDropdown === 'user' }"
@@ -718,6 +712,19 @@ async function handleLogout() {
               <span class="px-2.5 pt-1 text-[9px] font-mono font-extrabold text-cyan-400 uppercase tracking-widest">
                 Area Riservata
               </span>
+              <NuxtLink
+                v-if="isStaff"
+                :to="getMainUrl(roleMeta.homeRoute)"
+                external
+                class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-extrabold bg-amber-500/15 text-amber-200 border border-amber-400/40 hover:bg-amber-500/25 transition-colors no-underline mb-1"
+                @click="closeAllDropdowns"
+              >
+                <span class="flex items-center gap-2">
+                  <span>{{ roleMeta.icon }}</span>
+                  <span>Workspace {{ roleMeta.badgeText }}</span>
+                </span>
+                <span class="text-[10px] font-mono">&rarr;</span>
+              </NuxtLink>
 
               <NuxtLink :to="getMainUrl('/user/dashboard')" external class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs text-slate-200 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors no-underline" @click="closeAllDropdowns">
                 <span>📊</span>
@@ -902,7 +909,7 @@ async function handleLogout() {
         <!-- DKP TOOLS MOBILE -->
         <div class="flex flex-col gap-1.5">
           <span class="text-[10px] font-mono font-extrabold text-emerald-400 uppercase tracking-wider px-1">
-            🛠️ DKP Tools Suite v2.6
+            🛠️ DKP Tools Suite v2.7
           </span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             <NuxtLink

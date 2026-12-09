@@ -7,6 +7,7 @@ import {
   setCookie,
   deleteCookie
 } from 'h3'
+import { resolveNormalizedRole, isServerSuperAdmin } from '~~/server/utils/rbac'
 
 export interface DkpSessionUser {
   id: number
@@ -19,7 +20,7 @@ export interface DkpSessionUser {
 }
 
 const SESSION_COOKIE_NAMES = ['dkp_session', 'dkp_token', 'auth_token', 'token', 'session'] as const
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7 // 7 giorni
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7
 
 function getSigningSecret(): string {
   let config: any = {}
@@ -63,19 +64,16 @@ function safeTimingEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB)
 }
 
-/**
- * Genera un token di sessione firmato HMAC-SHA256: <payloadBase64Url>.<signatureBase64Url>
- */
 export function signDkpSessionToken(user: Partial<DkpSessionUser> & Record<string, any>): string {
   const nowSec = Math.floor(Date.now() / 1000)
-  const role = String(user.role || 'user').toLowerCase()
+  const role = resolveNormalizedRole(user.role, user.username)
 
   const payload: DkpSessionUser = {
     id: Number(user.id),
     username: String(user.username || '').trim(),
     ...(user.email ? { email: String(user.email).trim() } : {}),
     role,
-    isAdmin: role === 'admin',
+    isAdmin: isServerSuperAdmin({ role, username: user.username }),
     ...(user.avatarUrl || user.avatar ? { avatarUrl: String(user.avatarUrl || user.avatar) } : {}),
     exp: nowSec + SESSION_TTL_SECONDS
   }
@@ -89,16 +87,12 @@ export function signDkpSessionToken(user: Partial<DkpSessionUser> & Record<strin
   return `${encodedPayload}.${signature}`
 }
 
-/**
- * Verifica la firma crittografica e la scadenza del token di sessione (formato DKP o JWT HS256).
- */
 function verifyAndDecodeToken(raw: string): DkpSessionUser | null {
   if (!raw || typeof raw !== 'string') return null
   const trimmed = raw.trim()
   const secret = getSigningSecret()
   const parts = trimmed.split('.')
 
-  // 1. Formato token firmato DKP: <payload>.<hmacSignature>
   if (parts.length === 2 && parts[0] && parts[1]) {
     const [encodedPayload, providedSig] = parts
     const expectedSig = crypto
@@ -112,25 +106,30 @@ function verifyAndDecodeToken(raw: string): DkpSessionUser | null {
 
     try {
       const parsed = JSON.parse(base64UrlDecode(encodedPayload))
-      return validateDecodedUser(parsed?.user || parsed)
+      if (!parsed || typeof parsed !== 'object' || !parsed.id || !parsed.username) return null
+      const nowSec = Math.floor(Date.now() / 1000)
+      if (parsed.exp && Number(parsed.exp) < nowSec) return null
+      const role = resolveNormalizedRole(parsed.role, parsed.username)
+      return {
+        id: Number(parsed.id),
+        username: String(parsed.username),
+        email: parsed.email ? String(parsed.email) : undefined,
+        role,
+        isAdmin: isServerSuperAdmin({ role, username: parsed.username }),
+        avatarUrl: parsed.avatarUrl || null,
+        exp: parsed.exp ? Number(parsed.exp) : undefined
+      }
     } catch {
       return null
     }
   }
 
-  // 2. Formato JWT HS256: <header>.<payload>.<hmacSignature>
   if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-    const [encodedHeader, encodedPayload, providedSig] = parts
-    try {
-      const header = JSON.parse(base64UrlDecode(encodedHeader))
-      if (header?.alg !== 'HS256') return null
-    } catch {
-      return null
-    }
-
+    const [headerB64, payloadB64, providedSig] = parts
+    const signingInput = `${headerB64}.${payloadB64}`
     const expectedSig = crypto
       .createHmac('sha256', secret)
-      .update(`${encodedHeader}.${encodedPayload}`)
+      .update(signingInput)
       .digest('base64url')
 
     if (!safeTimingEqual(providedSig, expectedSig)) {
@@ -138,8 +137,20 @@ function verifyAndDecodeToken(raw: string): DkpSessionUser | null {
     }
 
     try {
-      const parsed = JSON.parse(base64UrlDecode(encodedPayload))
-      return validateDecodedUser(parsed?.user || parsed)
+      const parsed = JSON.parse(base64UrlDecode(payloadB64))
+      if (!parsed || typeof parsed !== 'object' || !parsed.id || !parsed.username) return null
+      const nowSec = Math.floor(Date.now() / 1000)
+      if (parsed.exp && Number(parsed.exp) < nowSec) return null
+      const role = resolveNormalizedRole(parsed.role, parsed.username)
+      return {
+        id: Number(parsed.id),
+        username: String(parsed.username),
+        email: parsed.email ? String(parsed.email) : undefined,
+        role,
+        isAdmin: isServerSuperAdmin({ role, username: parsed.username }),
+        avatarUrl: parsed.avatarUrl || null,
+        exp: parsed.exp ? Number(parsed.exp) : undefined
+      }
     } catch {
       return null
     }
@@ -148,115 +159,60 @@ function verifyAndDecodeToken(raw: string): DkpSessionUser | null {
   return null
 }
 
-function validateDecodedUser(candidate: any): DkpSessionUser | null {
-  if (!candidate || typeof candidate !== 'object') return null
-
-  const numericId = Number(candidate.id ?? candidate.userId ?? candidate.sub)
-  if (!Number.isSafeInteger(numericId) || numericId <= 0) {
-    return null
-  }
-
-  const nowSec = Math.floor(Date.now() / 1000)
-  if (typeof candidate.exp === 'number' && candidate.exp <= nowSec) {
-    return null
-  }
-
-  const role = String(candidate.role || 'user').toLowerCase()
-
-  return {
-    id: numericId,
-    username: String(candidate.username || '').trim(),
-    ...(candidate.email ? { email: String(candidate.email).trim() } : {}),
-    role,
-    isAdmin: role === 'admin',
-    avatarUrl: candidate.avatarUrl || candidate.avatar || null,
-    ...(typeof candidate.exp === 'number' ? { exp: candidate.exp } : {})
-  }
-}
-
 export function extractDkpUserFromEvent(event: H3Event): DkpSessionUser | null {
-  const cookies = parseCookies(event)
-  const rawValues: string[] = []
-
-  for (const name of SESSION_COOKIE_NAMES) {
-    if (cookies[name]) rawValues.push(cookies[name])
-  }
-
-  const rawHeader = getRequestHeader(event, 'cookie') || ''
-  if (rawHeader) {
-    for (const name of SESSION_COOKIE_NAMES) {
-      const match = rawHeader.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`))
-      if (match?.[1]) rawValues.push(match[1])
+  try {
+    const authHeader = getRequestHeader(event, 'authorization') || ''
+    if (authHeader.toLowerCase().startsWith('bearer ')) {
+      const bearerToken = authHeader.slice(7).trim()
+      const decodedBearer = verifyAndDecodeToken(bearerToken)
+      if (decodedBearer) return decodedBearer
     }
-  }
 
-  // Supporto opzionale header Authorization: Bearer <token>
-  const authHeader = getRequestHeader(event, 'authorization') || ''
-  if (/^Bearer\s+/i.test(authHeader)) {
-    rawValues.push(authHeader.replace(/^Bearer\s+/i, '').trim())
-  }
-
-  for (const raw of rawValues) {
-    const candidates = [raw]
-    try {
-      const decoded = decodeURIComponent(raw)
-      if (decoded !== raw) candidates.push(decoded)
-    } catch {}
-
-    for (const candidate of candidates) {
-      const verifiedUser = verifyAndDecodeToken(candidate)
-      if (verifiedUser) {
-        return verifiedUser
-      }
+    const customHeaderToken = getRequestHeader(event, 'x-dkp-token') || ''
+    if (customHeaderToken) {
+      const decodedHeader = verifyAndDecodeToken(customHeaderToken)
+      if (decodedHeader) return decodedHeader
     }
-  }
 
+    const cookies = parseCookies(event)
+    for (const cookieName of SESSION_COOKIE_NAMES) {
+      const rawCookie = cookies[cookieName]
+      if (!rawCookie) continue
+      const decoded = verifyAndDecodeToken(rawCookie)
+      if (decoded) return decoded
+    }
+  } catch {}
   return null
 }
 
-function isProdHost(event: H3Event): boolean {
-  const host = (
-    getRequestHeader(event, 'x-forwarded-host') ||
-    getRequestHeader(event, 'host') ||
-    ''
-  )
-    .split(':')[0]
-    .trim()
-    .toLowerCase()
+export function syncCrossSubdomainSessionCookie(event: H3Event, tokenOrUser: string | Record<string, any>): void {
+  const token = typeof tokenOrUser === 'string' ? tokenOrUser : signDkpSessionToken(tokenOrUser)
+  const host = (getRequestHeader(event, 'x-forwarded-host') || getRequestHeader(event, 'host') || '').toLowerCase()
+  const isProdDomain = host.endsWith('devkernelpulse.org')
 
-  return host === 'devkernelpulse.org' || host.endsWith('.devkernelpulse.org')
-}
-
-export function syncCrossSubdomainSessionCookie(event: H3Event, user: Partial<DkpSessionUser> & Record<string, any>) {
-  if (!user || !user.id) return
-
-  const signedToken = signDkpSessionToken(user)
-  const prod = isProdHost(event)
-
-  setCookie(event, 'dkp_session', signedToken, {
+  const cookieOpts: any = {
     path: '/',
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: prod,
     maxAge: SESSION_TTL_SECONDS,
-    ...(prod ? { domain: '.devkernelpulse.org' } : {})
-  })
-}
-
-export function clearCrossSubdomainSessionCookie(event: H3Event) {
-  const prod = isProdHost(event)
-  const baseOptions = {
-    path: '/',
-    httpOnly: true,
-    sameSite: 'lax' as const,
-    secure: prod,
-    ...(prod ? { domain: '.devkernelpulse.org' } : {})
+    sameSite: 'lax',
+    secure: isProdDomain,
+    httpOnly: true
+  }
+  if (isProdDomain) {
+    cookieOpts.domain = '.devkernelpulse.org'
   }
 
+  setCookie(event, 'dkp_session', token, cookieOpts)
+  setCookie(event, 'dkp_token', token, { ...cookieOpts, httpOnly: false })
+}
+
+export function clearCrossSubdomainSessionCookie(event: H3Event): void {
+  const host = (getRequestHeader(event, 'x-forwarded-host') || getRequestHeader(event, 'host') || '').toLowerCase()
+  const isProdDomain = host.endsWith('devkernelpulse.org')
+  const baseOpts: any = { path: '/' }
+  if (isProdDomain) baseOpts.domain = '.devkernelpulse.org'
+
   for (const name of SESSION_COOKIE_NAMES) {
-    deleteCookie(event, name, baseOptions)
-    if (prod) {
-      deleteCookie(event, name, { path: '/' })
-    }
+    deleteCookie(event, name, baseOpts)
+    deleteCookie(event, name, { path: '/' })
   }
 }

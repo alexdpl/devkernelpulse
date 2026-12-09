@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { getRoleHomeRoute } from '~/utils/rbac'
 
 interface OAuthProviderItem {
   id: 'github' | 'google' | 'gitlab' | 'bitbucket' | 'stackoverflow'
@@ -192,7 +193,7 @@ async function handleSubmit() {
     }
 
     successMessage.value = 'Account creato! Accesso al Kernel in corso...'
-    const destination = safeRedirectPath.value || '/user/dashboard'
+    const destination = safeRedirectPath.value || getRoleHomeRoute(res?.user?.role, res?.user?.username)
     await router.push(destination)
   } catch (e: any) {
     errorMessage.value =
