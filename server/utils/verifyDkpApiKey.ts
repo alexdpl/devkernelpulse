@@ -44,14 +44,6 @@ export function verifyStoredKeyHash(plainKey: string, storedHash: string): boole
   const cleanHash = String(storedHash || '').trim()
   if (!cleanKey || !cleanHash) return false
 
-  // Supporto legacy SHA-256 esadecimale (64 char)
-  if (!cleanHash.includes(':') && /^[a-f0-9]{64}$/i.test(cleanHash)) {
-    const shaHex = crypto.createHash('sha256').update(cleanKey).digest('hex')
-    const a = Buffer.from(shaHex, 'hex')
-    const b = Buffer.from(cleanHash, 'hex')
-    return a.length === b.length && crypto.timingSafeEqual(a, b)
-  }
-
   if (!cleanHash.includes(':')) return false
   const parts = cleanHash.split(':')
   if (parts.length !== 2) return false
@@ -59,29 +51,19 @@ export function verifyStoredKeyHash(plainKey: string, storedHash: string): boole
   if (!salt || !expectedHex || !/^[a-f0-9]+$/i.test(expectedHex)) return false
 
   const expectedBuf = Buffer.from(expectedHex, 'hex')
+  if (expectedBuf.length !== SCRYPT_KEYLEN) return false
 
   try {
-    const strongBuf = crypto.scryptSync(cleanKey, salt, expectedBuf.length, {
+    const derivedBuf = crypto.scryptSync(cleanKey, salt, SCRYPT_KEYLEN, {
       N: SCRYPT_COST_N,
       r: SCRYPT_BLOCK_R,
       p: SCRYPT_PARALLEL_P,
       maxmem: SCRYPT_MAXMEM
     })
-    if (strongBuf.length === expectedBuf.length && crypto.timingSafeEqual(strongBuf, expectedBuf)) {
-      return true
-    }
-  } catch {}
-
-  try {
-    const legacyScryptBuf = crypto.scryptSync(cleanKey, salt, expectedBuf.length)
-    if (legacyScryptBuf.length === expectedBuf.length && crypto.timingSafeEqual(legacyScryptBuf, expectedBuf)) {
-      return true
-    }
+    return derivedBuf.length === expectedBuf.length && crypto.timingSafeEqual(derivedBuf, expectedBuf)
   } catch {
     return false
   }
-
-  return false
 }
 
 export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage = true): Promise<VerifiedDkpKey | null> {
