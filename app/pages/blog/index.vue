@@ -102,7 +102,19 @@ const FALLBACK_CATEGORIES = [
 
 const { data: postsRes, pending, refresh } = await useFetch<any>('/api/blog/posts', {
   key: 'dkp-blog-posts-hub',
-  query: { limit: 100 }
+  query: { limit: 100 },
+  transform: (res: any) => {
+    const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []
+    const slim = list.map((item: any) => {
+      if (!item || typeof item !== 'object') return item
+      const { content, body, html, markdown, raw_content, content_html, content_md, ...rest } = item
+      if (!rest.excerpt && typeof content === 'string') {
+        rest.excerpt = content.replace(/[#*<>[\]]/g, '').slice(0, 220).trim()
+      }
+      return rest
+    })
+    return Array.isArray(res) ? slim : { ...res, data: slim }
+  }
 })
 
 const { data: catsRes } = await useFetch<any>('/api/blog/categories', {

@@ -66,8 +66,13 @@ function detectStaticCodeIssue(content: string): { title: string; suggestion: st
 /**
  * PHASE 1: THINK (Lazy Loading + CDM Complexity Scaling + autoModelSwitching)
  */
+function stripMarkdownCode(raw: string): string {
+  return String(raw || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`\n]+`/g, ' ')
+}
 function thinkAndPlan(ctx: SentinelEventContext, resolvedSlug: string): TtevThinkPlan {
-  const threat = THREAT_PATTERNS.find((p) => p.regex.test(ctx.content))
+  const threat = THREAT_PATTERNS.find((p) => p.regex.test(stripMarkdownCode(ctx.content)))
   if (threat) {
     return {
       cdmTier: 'HEAVY',
@@ -225,7 +230,7 @@ export async function runSentinelPipeline(ctx: SentinelEventContext): Promise<vo
 
   // PHASE 2 & 3: TASK & EXECUTE
   if (plan.assignedSentinel === 'guardian_bot') {
-    const matchedThreat = THREAT_PATTERNS.find((p) => p.regex.test(ctx.content))!
+    const matchedThreat = THREAT_PATTERNS.find((p) => p.regex.test(stripMarkdownCode(ctx.content)))!
     const isPivotAdmin = authorRole === 'admin'
 
     if (!isPivotAdmin) {
@@ -443,7 +448,7 @@ export async function runSentinelSweep(options?: { recipientEmail?: string; trig
   const findings: string[] = []
   for (const item of items) {
     const combined = `${item.title}\n${item.body}`
-    const matchedThreat = THREAT_PATTERNS.find((p) => p.regex.test(combined))
+    const matchedThreat = THREAT_PATTERNS.find((p) => p.regex.test(stripMarkdownCode(combined)))
     if (matchedThreat) {
       findings.push(`- [${item.kind} #${item.id}] Rilevato pattern **${matchedThreat.label}** su "${item.title.slice(0, 60)}"`)
       continue

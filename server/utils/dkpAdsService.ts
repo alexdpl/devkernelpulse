@@ -349,7 +349,7 @@ export class DkpAdsService {
       this.schemaReady = true
     }
 
-    const countRows = extractRows(await db.execute(sql`SELECT COUNT(*)::int AS cnt FROM dkp_ads;`))
+    const countRows = extractRows(await db.execute(sql`SELECT COUNT(*)::int AS cnt FROM dkp_ads_campaigns;`))
     info.totalRows = Number(countRows[0]?.cnt || 0)
     return info
   }
@@ -375,7 +375,7 @@ export class DkpAdsService {
       ? extractRows(
           await db.execute(sql`
             SELECT *
-            FROM dkp_ads
+            FROM dkp_ads_campaigns
             ORDER BY created_at DESC, id DESC
             LIMIT 500;
           `)
@@ -383,7 +383,7 @@ export class DkpAdsService {
       : extractRows(
           await db.execute(sql`
             SELECT *
-            FROM dkp_ads
+            FROM dkp_ads_campaigns
             WHERE (${buyerName} <> '' AND LOWER(COALESCE(buyer_name, '')) = LOWER(${buyerName}))
                OR (${buyerEmail} <> '' AND LOWER(COALESCE(buyer_email, '')) = LOWER(${buyerEmail}))
                OR (${isAdmin} AND COALESCE(buyer_name, '') = '')
@@ -407,7 +407,7 @@ export class DkpAdsService {
         const rows = extractRows(
           await db.execute(sql`
             SELECT *
-            FROM dkp_ads
+            FROM dkp_ads_campaigns
             WHERE LOWER(status) = 'active'
               AND (placement = ${placement} OR placement = 'global')
               AND (
@@ -468,7 +468,7 @@ export class DkpAdsService {
         const rows = extractRows(
           await db.execute(sql`
             SELECT *
-            FROM dkp_ads
+            FROM dkp_ads_campaigns
             WHERE LOWER(status) = 'active'
               AND (placement = ${placement} OR placement = 'global')
               AND (
@@ -687,7 +687,7 @@ export class DkpAdsService {
 
   static async deleteCampaign(db: any, id: string): Promise<boolean> {
     await this.ensureSchema(db)
-    await db.execute(sql`DELETE FROM dkp_ads WHERE id = ${id};`)
+    await db.execute(sql`DELETE FROM dkp_ads_campaigns WHERE id = ${id};`)
     return true
   }
 }
