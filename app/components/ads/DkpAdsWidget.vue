@@ -96,14 +96,16 @@ function sanitizeTarget(rawUrl: string): { url: string; isInternal: boolean } {
   return { url: normalized, isInternal: true }
 }
 
+const adsInstanceId = useId()
 const { data: apiRes, refresh: refreshAds } = await useFetch<any>('/api/ads/serve', {
-  key: () => 'dkp-ads-' + props.placement + '-' + props.layout + '-' + effectiveLimit.value,
-  query: () => ({
+  key: `dkp-ads-${props.placement}-${props.layout}-${adsInstanceId}`,
+  query: computed(() => ({
     placement: props.placement,
     limit: effectiveLimit.value
-  }),
+  })),
   server: false,
   lazy: true,
+  dedupe: 'defer',
   default: () => ({ ok: true, data: [] })
 })
 

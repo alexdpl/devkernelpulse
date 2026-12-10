@@ -242,7 +242,7 @@ onMounted(loadNodesHub)
     <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-4 text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dkp-card border border-dkp-border font-mono text-xs text-dkp-accent font-bold mb-6 card-glow">
         <span class="w-2 h-2 rounded-full bg-violet-400"></span>
-        <span>DKP TALKS HUB &bull; ALBERO GERARCHICO NODI &amp; SHA-256 VAULT V2.6-PURE-SQL</span>
+        <span>DKP TALKS HUB &bull; ALBERO GERARCHICO NODI &amp; SHA-256 VAULT V2.7-NEXT</span>
       </div>
 
       <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-tight m-0 mb-5">
@@ -386,14 +386,32 @@ onMounted(loadNodesHub)
             Tutti ({{ activeGroupObj.subnodes.length }})
           </button>
 
-          <NuxtLink
+          <div
             v-for="sub in activeGroupObj.subnodes"
             :key="sub.slug"
-            :to="`/nodes/n/${sub.slug}`"
-            class="px-3 py-1 rounded-lg font-mono text-[11px] font-bold border bg-[#020420] text-emerald-300 border-slate-800 hover:border-emerald-400 no-underline transition-all"
+            :class="[
+              'inline-flex items-center rounded-lg font-mono text-[11px] font-bold border transition-all overflow-hidden',
+              selectedSubnodeSlug.toLowerCase().replace(/^(n\/)+/i, '').trim() === String(sub.slug || '').toLowerCase().replace(/^(n\/)+/i, '').trim()
+                ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400'
+                : 'bg-[#020420] text-emerald-300 border-slate-800 hover:border-emerald-400/60'
+            ]"
           >
-            &#8627; n/{{ cleanNodeLabel(sub.name || sub.slug) }}
-          </NuxtLink>
+            <button
+              type="button"
+              @click="selectSubnode(String(sub.slug || '').toLowerCase().replace(/^(n\/)+/i, '').trim())"
+              class="px-2.5 py-1 bg-transparent border-none text-inherit font-inherit cursor-pointer"
+              title="Filtra thread inline per questo sub-nodo"
+            >
+              &#8627; n/{{ cleanNodeLabel(sub.name || sub.slug) }}
+            </button>
+            <NuxtLink
+              :to="`/nodes/n/${String(sub.slug || '').toLowerCase().replace(/^(n\/)+/i, '').trim()}`"
+              class="px-2 py-1 border-l border-slate-800/90 text-cyan-300 hover:bg-cyan-500/20 hover:text-white no-underline"
+              title="Apri pagina dedicata sub-nodo"
+            >
+              &#8599;
+            </NuxtLink>
+          </div>
         </div>
       </div>
     </section>

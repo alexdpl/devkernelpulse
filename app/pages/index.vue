@@ -53,7 +53,7 @@ const heroCards = [
     <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-4 text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dkp-card border border-dkp-border font-mono text-xs text-dkp-accent font-bold mb-6 card-glow">
         <span class="text-amber-400 text-xs leading-none">&#9889;</span>
-        <span>DEVKERNELPULSE PRO V2.6 &bull; BEMYAGENT.md &bull; PURE SQL &amp; SHA-256 VAULT</span>
+        <span>DEVKERNELPULSE PRO V2.7 &bull; Ruflo Swarm &amp; BEMYAGENT.md &bull; PURE SQL &amp; SHA-256 VAULT</span>
       </div>
 
       <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-tight m-0 mb-5">

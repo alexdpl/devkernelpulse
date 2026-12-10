@@ -91,7 +91,11 @@ const targetLink = computed(() => {
   }
   const cleanId = String(props.thread.id || '').replace(/^(blog-|node-|post-)/, '')
   if (props.thread.sourceType === 'blog') return '/blog'
-  const threadSlug = props.thread.slug || buildNodeThreadSlug(cleanId, props.thread.title)
+  const rawSlug = String(props.thread.slug || '').trim()
+  const isNodeSlugCollision = rawSlug.toLowerCase().replace(/^(n\/)+/i, '') === cleanNodeSlug.value
+  const threadSlug = rawSlug && !isNodeSlugCollision && /^\d+-/.test(rawSlug)
+    ? rawSlug
+    : buildNodeThreadSlug(cleanId, props.thread.title)
   return `/nodes/post/${threadSlug}`
 })
 

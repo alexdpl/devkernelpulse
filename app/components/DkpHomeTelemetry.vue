@@ -36,7 +36,7 @@ onMounted(async () => {
           </span>
         </div>
         <div class="flex items-center gap-3 text-slate-400">
-          <span>KERNEL: <strong class="text-emerald-400">v2.6 PURE-SQL</strong></span>
+          <span>KERNEL: <strong class="text-emerald-400">v2.7 NEXT</strong></span>
           <span>PING: <strong class="text-cyan-300">{{ telemetry.latencyMs }}ms</strong></span>
         </div>
       </div>

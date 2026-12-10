@@ -8,11 +8,12 @@ import DkpPagination from '~/components/nodes/DkpPagination.vue'
 import DkpVaultLedgerView from '~/components/vault/DkpVaultLedgerView.vue'
 import DkpNodesNavBar from '~/components/nodes/DkpNodesNavBar.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
+import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
 import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DKPnodesRichEditor from '~/components/DKPnodesRichEditor.vue'
-import { cleanNodeLabel } from '~/composables/useDkpNodes'
+import { cleanNodeLabel, buildCategoryNodeTree } from '~/composables/useDkpNodes'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug || 'general').toLowerCase().replace(/^(n\/)+/i, ''))
@@ -31,11 +32,48 @@ const isAdmin = computed(() => {
   return Boolean(user.isAdmin || user.is_admin || username === 'alexdpl' || role === 'admin')
 })
 
-const { data: nodesRes } = await useFetch<any>('/api/nodes', { key: 'dkp-nodes-catalog-n' })
-const { data: postsRes, pending, refresh } = await useFetch<any>('/api/nodes/posts', {
-  key: () => `dkp-node-n-posts-${slug.value}`,
-  query: () => ({ nodeSlug: slug.value, limit: 100 })
+const { data: nodesRes } = await useFetch<any>('/api/nodes', {
+  key: 'dkp-nodes-catalog-n',
+  dedupe: 'defer',
+  transform: (res: any) => ({
+    data: Array.isArray(res?.data)
+      ? res.data.map((n: any) => {
+          const cleanS = String(n.slug || '').toLowerCase().replace(/^(n\/)+/i, '').trim()
+          return {
+            id: n.id,
+            name: n.name,
+            slug: n.slug,
+            parentId: n.parentId ?? n.parent_id ?? null,
+            parentName: n.parentName ?? null,
+            category: n.category,
+            postsCount: Number(n.postsCount ?? n.posts_count ?? 0),
+            ...(cleanS === slug.value && n.description ? { description: n.description } : {})
+          }
+        })
+      : []
+  })
 })
+const { data: postsRes, pending, refresh } = await useAsyncData<any>(
+  () => `dkp-node-n-posts-${slug.value}`,
+  () => $fetch('/api/nodes/posts', { query: { nodeSlug: slug.value, limit: 15 } }),
+  {
+    dedupe: 'defer',
+    transform: (res: any) => {
+      const trimList = (arr: any[]) =>
+        arr.map((p: any) => ({
+          ...p,
+          content:
+            typeof p.content === 'string' && p.content.length > 220
+              ? p.content.slice(0, 220) + '...'
+              : p.content
+        }))
+      return {
+        data: Array.isArray(res?.data) ? trimList(res.data) : [],
+        posts: Array.isArray(res?.posts) ? trimList(res.posts) : undefined
+      }
+    }
+  }
+)
 
 watch(
   () => postsRes.value,
@@ -50,9 +88,12 @@ watch(
 )
 
 const allNodes = computed<any[]>(() => nodesRes.value?.data || [])
+const isEditorOpen = ref(false)
+const nodeTree = computed(() => buildCategoryNodeTree(allNodes.value))
+const loadNodeData = async () => { await refresh() }
 
 const currentNode = computed(() => {
-  const found = allNodes.value.find((n: any) => String(n.slug || '').toLowerCase() === slug.value)
+  const found = allNodes.value.find((n: any) => String(n.slug || '').toLowerCase().replace(/^(n\/)+/i, '').trim() === slug.value)
   if (found) {
     return {
       ...found,
@@ -130,7 +171,6 @@ useDkpSeo({
 
 watch(slug, () => {
   currentPage.value = 1
-  refresh()
 })
 </script>
 
@@ -246,7 +286,7 @@ watch(slug, () => {
         category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
       />
     </div>
-	 <DKPnodesRichEditor
+	 <DKPnodesRichEditor v-if="isEditorOpen"
       :is-open="isEditorOpen"
       :categories="nodeTree.categories"
       :grouped-nodes="nodeTree.groupedNodes"

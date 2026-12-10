@@ -34,3 +34,5 @@ _backup_*
 _tmp_*/
 dkp_backup.sql
 *.dump.sql
+
+.backups/

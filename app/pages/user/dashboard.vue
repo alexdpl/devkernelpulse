@@ -1700,9 +1700,29 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
 
         <div v-else class="flex flex-col gap-4">
           <input v-model="articleForm.title" type="text" class="bg-[#030712] border border-slate-800 text-white p-3 rounded-xl text-sm outline-none focus:border-cyan-400" placeholder="Titolo post..." />
-          <select v-model="articleForm.category" class="bg-[#030712] border border-slate-800 text-white p-3 rounded-xl text-sm outline-none focus:border-cyan-400">
-            <option v-for="cat in availableCategories" :key="cat.id" :value="cat.name">{{ cat.icon }} {{ cat.name }}</option>
-          </select>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select
+              v-model="articleForm.category"
+              @change="articleForm.subCategory = (availableCategories.find(c => c.name === articleForm.category)?.subcategories?.[0]) || ''"
+              class="bg-[#030712] border border-slate-800 text-white p-3 rounded-xl text-sm outline-none focus:border-cyan-400"
+            >
+              <option v-for="cat in availableCategories" :key="cat.id" :value="cat.name">{{ cat.icon }} {{ cat.name }}</option>
+            </select>
+            <select
+              v-model="articleForm.subCategory"
+              :disabled="!(availableCategories.find(c => c.name === articleForm.category)?.subcategories?.length)"
+              class="bg-[#030712] border border-slate-800 text-white p-3 rounded-xl text-sm outline-none focus:border-cyan-400 disabled:opacity-50"
+            >
+              <option value="">-- Sottocategoria (opzionale) --</option>
+              <option
+                v-for="sub in (availableCategories.find(c => c.name === articleForm.category)?.subcategories || [])"
+                :key="sub"
+                :value="sub"
+              >
+                {{ sub }}
+              </option>
+            </select>
+          </div>
           <textarea v-model="articleForm.summary" rows="3" class="bg-[#030712] border border-slate-800 text-white p-3 rounded-xl text-sm outline-none resize-none font-sans" placeholder="Breve estratto (Summary)..."></textarea>
           <textarea v-model="articleForm.content" rows="6" class="bg-[#030712] border border-slate-800 text-white p-3 rounded-xl text-sm outline-none font-mono" placeholder="Contenuto dell'articolo (supporta Markdown)..."></textarea>
         </div>

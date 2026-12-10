@@ -365,7 +365,7 @@ async function submitNewArticle() {
     <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-4 text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dkp-card border border-dkp-border font-mono text-xs text-dkp-accent font-bold mb-6 card-glow">
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span> DKP EDITORIAL HUB &bull; SHA-256 VAULT V2.6-PURE-SQL</span>
+        <span> DKP EDITORIAL HUB &bull; SHA-256 VAULT V2.7-NEXT</span>
       </div>
 
       <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-tight m-0 mb-5">

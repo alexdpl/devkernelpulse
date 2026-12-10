@@ -70,10 +70,12 @@ const fallbackBooks: VaultBookItem[] = [
   }
 ]
 
+const stripInstanceId = useId()
 const { data: activeRes, refresh: refreshBooks } = await useFetch<any>('/api/ads/active', {
-  key: () => 'dkp-affiliate-books-' + props.layout + '-' + (props.topic || 'default'),
+  key: `dkp-affiliate-books-${props.layout}-${props.topic || 'default'}-${stripInstanceId}`,
   server: false,
   lazy: true,
+  dedupe: 'defer',
   default: () => ({ ok: true, ads: [] })
 })
 

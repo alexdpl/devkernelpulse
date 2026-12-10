@@ -1,30 +1,99 @@
+<!-- app/pages/nodes/n/[slug].vue -->
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import DkpLayout from '~/components/DkpLayout.vue'
 import DkpThreadCard from '~/components/nodes/DkpThreadCard.vue'
+import DkpPagination from '~/components/nodes/DkpPagination.vue'
 import DkpVaultLedgerView from '~/components/vault/DkpVaultLedgerView.vue'
 import DkpNodesNavBar from '~/components/nodes/DkpNodesNavBar.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
+import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
 import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
-import { cleanNodeLabel } from '~/composables/useDkpNodes'
+import DKPnodesRichEditor from '~/components/DKPnodesRichEditor.vue'
+import { cleanNodeLabel, buildCategoryNodeTree } from '~/composables/useDkpNodes'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug || 'general').toLowerCase().replace(/^(n\/)+/i, ''))
 const { currentUser } = useAuthCore()
 
-const { data: nodesRes } = await useFetch<any>('/api/nodes', { key: 'dkp-nodes-catalog-n' })
-const { data: postsRes, pending, refresh } = await useFetch<any>('/api/nodes/posts', {
-  key: () => `dkp-node-n-posts-${slug.value}`,
-  query: () => ({ nodeSlug: slug.value, limit: 50 })
+const THREADS_PER_PAGE = 10
+const currentPage = ref(1)
+const listTopRef = ref<HTMLElement | null>(null)
+const localPosts = ref<any[]>([])
+
+const isAdmin = computed(() => {
+  const user: any = currentUser.value
+  if (!user) return false
+  const username = String(user.username || '').toLowerCase()
+  const role = String(user.role || '').toLowerCase()
+  return Boolean(user.isAdmin || user.is_admin || username === 'alexdpl' || role === 'admin')
 })
 
+const { data: nodesRes } = await useFetch<any>('/api/nodes', {
+  key: 'dkp-nodes-catalog-n',
+  dedupe: 'defer',
+  transform: (res: any) => ({
+    data: Array.isArray(res?.data)
+      ? res.data.map((n: any) => {
+          const cleanS = String(n.slug || '').toLowerCase().replace(/^(n\/)+/i, '').trim()
+          return {
+            id: n.id,
+            name: n.name,
+            slug: n.slug,
+            parentId: n.parentId ?? n.parent_id ?? null,
+            parentName: n.parentName ?? null,
+            category: n.category,
+            postsCount: Number(n.postsCount ?? n.posts_count ?? 0),
+            ...(cleanS === slug.value && n.description ? { description: n.description } : {})
+          }
+        })
+      : []
+  })
+})
+const { data: postsRes, pending, refresh } = await useAsyncData<any>(
+  () => `dkp-node-n-posts-${slug.value}`,
+  () => $fetch('/api/nodes/posts', { query: { nodeSlug: slug.value, limit: 15 } }),
+  {
+    dedupe: 'defer',
+    transform: (res: any) => {
+      const trimList = (arr: any[]) =>
+        arr.map((p: any) => ({
+          ...p,
+          content:
+            typeof p.content === 'string' && p.content.length > 220
+              ? p.content.slice(0, 220) + '...'
+              : p.content
+        }))
+      return {
+        data: Array.isArray(res?.data) ? trimList(res.data) : [],
+        posts: Array.isArray(res?.posts) ? trimList(res.posts) : undefined
+      }
+    }
+  }
+)
+
+watch(
+  () => postsRes.value,
+  (val) => {
+    const raw = val?.data || val?.posts || []
+    localPosts.value = raw.map((item: any) => ({
+      ...item,
+      isLocked: Boolean(item.isLocked ?? item.is_locked)
+    }))
+  },
+  { immediate: true }
+)
+
 const allNodes = computed<any[]>(() => nodesRes.value?.data || [])
+const isEditorOpen = ref(false)
+const nodeTree = computed(() => buildCategoryNodeTree(allNodes.value))
+const loadNodeData = async () => { await refresh() }
 
 const currentNode = computed(() => {
-  const found = allNodes.value.find((n: any) => String(n.slug || '').toLowerCase() === slug.value)
+  const found = allNodes.value.find((n: any) => String(n.slug || '').toLowerCase().replace(/^(n\/)+/i, '').trim() === slug.value)
   if (found) {
     return {
       ...found,
@@ -40,26 +109,54 @@ const currentNode = computed(() => {
   }
 })
 
-const posts = computed<any[]>(() => postsRes.value?.data || postsRes.value?.posts || [])
 const searchQ = ref('')
+
+watch(searchQ, () => {
+  currentPage.value = 1
+})
 
 const filteredPosts = computed(() => {
   const q = searchQ.value.toLowerCase().trim()
-  if (!q) return posts.value
-  return posts.value.filter(
+  if (!q) return localPosts.value
+  return localPosts.value.filter(
     (p: any) =>
       String(p.title || '').toLowerCase().includes(q) ||
       String(p.content || '').toLowerCase().includes(q)
   )
 })
 
+const paginatedPosts = computed(() => {
+  const start = (currentPage.value - 1) * THREADS_PER_PAGE
+  return filteredPosts.value.slice(start, start + THREADS_PER_PAGE)
+})
+
+function onPageChange(newPage: number) {
+  currentPage.value = newPage
+  if (import.meta.client && listTopRef.value) {
+    listTopRef.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
 async function handleToggleLock(thread: any) {
-  const nextLocked = !thread.isLocked
-  const res: any = await $fetch(`/api/nodes/posts/${thread.id}/close`, {
-    method: 'PATCH',
-    body: { isLocked: nextLocked }
-  }).catch(() => null)
-  if (res?.success) thread.isLocked = nextLocked
+  const numericId = String(thread.id || '').replace(/\D+/g, '')
+  if (!numericId) return
+  const currentLocked = Boolean(thread.isLocked ?? thread.is_locked)
+  const nextLocked = !currentLocked
+  thread._locking = true
+  try {
+    const res: any = await $fetch(`/api/nodes/posts/${numericId}/close`, {
+      method: 'PATCH',
+      body: { isLocked: nextLocked }
+    })
+    if (res?.success) {
+      thread.isLocked = Boolean(res.isLocked)
+      thread.is_locked = Boolean(res.isLocked)
+    }
+  } catch (err) {
+    console.error('[DKP Node Slug] Errore chiusura/riapertura thread:', err)
+  } finally {
+    thread._locking = false
+  }
 }
 
 const seoTitle = computed(() => `n/${currentNode.value.slug} \u2014 ${currentNode.value.name} | DKP Talks Hub`)
@@ -72,7 +169,9 @@ useDkpSeo({
   canonicalPath: computed(() => `/nodes/n/${slug.value}`)
 })
 
-watch(slug, () => refresh())
+watch(slug, () => {
+  currentPage.value = 1
+})
 </script>
 
 <template>
@@ -117,7 +216,10 @@ watch(slug, () => refresh())
       <DkpVaultLedgerView v-if="slug === 'blockchain-vault'" />
 
       <!-- HEADER DEL NODO -->
-      <div class="bg-dkp-card/95 border border-violet-500/35 rounded-2xl p-5 card-glow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div
+        ref="listTopRef"
+        class="scroll-mt-24 bg-dkp-card/95 border border-violet-500/35 rounded-2xl p-5 card-glow flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
         <div>
           <div class="font-mono text-xs text-violet-300 font-bold">
             {{ /dkp\s*ecosystem/i.test(String(currentNode.category || '')) ? 'DKP Talks' : currentNode.category }} &bull; /nodes/n/{{ currentNode.slug }}
@@ -146,33 +248,52 @@ watch(slug, () => refresh())
       </div>
 
       <div v-else-if="filteredPosts.length === 0" class="bg-dkp-card border border-dkp-border rounded-2xl p-8 text-center font-mono text-xs text-slate-300">
-        Nessuna discussione attiva in n/{{ slug }}. Avvia un nuovo thread da <NuxtLink to="/user/dashboard?tab=content&subtab=nodes&new=1" class="text-cyan-400">Dashboard &rarr; Nodi</NuxtLink>.
+        Nessuna discussione attiva in n/{{ slug }}. Avvia un nuovo thread da
+        <NuxtLink to="/user/dashboard?tab=content&subtab=nodes&new=1" class="text-cyan-400">Dashboard &rarr; Nodi</NuxtLink>.
       </div>
 
-      <div v-else class="space-y-3.5">
-        <DkpThreadCard
-          v-for="thread in filteredPosts"
-          :key="thread.id"
-          :thread="thread"
-          :can-moderate="Boolean(currentUser)"
-          @toggle-lock="handleToggleLock"
+      <template v-else>
+        <div class="space-y-3.5">
+          <DkpThreadCard
+            v-for="thread in paginatedPosts"
+            :key="thread.id"
+            :thread="thread"
+            :can-moderate="isAdmin || Number(currentUser?.id || 0) === Number(thread.authorId ?? thread.author_id ?? 0)"
+            @toggle-lock="handleToggleLock"
+          />
+        </div>
+
+        <DkpPagination
+          :current-page="currentPage"
+          :total-items="filteredPosts.length"
+          :per-page="THREADS_PER_PAGE"
+          @update:current-page="onPageChange"
         />
-      </div>
-	  <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
-       <DkpAdsWidget
-             placement="feedInline"
-              layout="horizontal"
-              :limit="3"
-              :show-advertise-link="true"
-           />
+      </template>
+<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+      <DkpAdsWidget
+        placement="feedInline"
+        layout="horizontal"
+        :limit="3"
+        :show-advertise-link="true"
+      />
       <DkpRelatedNodesWidget :current-slug="slug" />
-	   <DkpRelatedBlogWidget />
-	   <DkpHomeWidget />
+      <DkpRelatedBlogWidget />
+      <DkpHomeWidget />
       <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
       <DkpAdStrip
         layout="horizontal"
         category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
       />
     </div>
+	 <DKPnodesRichEditor v-if="isEditorOpen"
+      :is-open="isEditorOpen"
+      :categories="nodeTree.categories"
+      :grouped-nodes="nodeTree.groupedNodes"
+      :is-admin="isAdmin"
+      @close="isEditorOpen = false"
+      @published="async () => { isEditorOpen = false; await loadNodeData() }"
+      @updated="async () => { isEditorOpen = false; await loadNodeData() }"
+    />
   </DkpLayout>
 </template>

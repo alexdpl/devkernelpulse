@@ -37,7 +37,7 @@ export const users = pgTable('users', {
 /* ------------------------------------------------------------- */
 /* 2. CATEGORIE & BLOG v2.4-GOLD                                 */
 /* ------------------------------------------------------------- */
-export const blogCategories = pgTable('dkp_blog_categories', {
+export const blogCategories = pgTable('blog_categories', {
   id: serial('id').primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
   slug: varchar('slug', { length: 120 }).notNull().unique(),

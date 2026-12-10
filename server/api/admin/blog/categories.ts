@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   if (method === 'GET') {
     const categories = await queryRows(sql`
       SELECT id, name, slug, description, created_at
-      FROM dkp_blog_categories
+      FROM blog_categories
       ORDER BY name ASC
     `)
     return { ok: true, version: 'v2.7.0-PURE-SQL-NEXT', categories }
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
       .replace(/(^-|-$)/g, '')
 
     const rows = await queryRows(sql`
-      INSERT INTO dkp_blog_categories (name, slug, description)
+      INSERT INTO blog_categories (name, slug, description)
       VALUES (${name}, ${slug}, ${body?.description ?? ''})
       ON CONFLICT (slug) DO UPDATE
       SET name = EXCLUDED.name, description = EXCLUDED.description
@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
     const { id } = await readBody<{ id?: string | number }>(event)
     if (!id) throw createError({ statusCode: 400, statusMessage: 'Category id required' })
 
-    await queryRows(sql`DELETE FROM dkp_blog_categories WHERE id = ${id}`)
+    await queryRows(sql`DELETE FROM blog_categories WHERE id = ${id}`)
     return { ok: true, version: 'v2.7.0-PURE-SQL-NEXT', deletedId: id }
   }
 

@@ -210,7 +210,7 @@ onUnmounted(() => {
               </svg>
               <span class="text-xs font-black text-white tracking-wider">DEV KERNEL PULSE</span>
               <span class="text-[9px] text-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 rounded font-extrabold border border-emerald-500/35">
-                v2.6-PURE-SQL
+                v2.7-NEXT
               </span>
             </div>
 
@@ -345,7 +345,7 @@ onUnmounted(() => {
               Built by <strong class="text-slate-200">Alessandro De Paola</strong> &amp; Gemini AI
             </span>
             <span class="text-[9px] text-violet-400 block mt-0.5">
-              Protected by Sentinel Network&copy; &amp; BEMYAGENT.md v2.6
+              Protected by Sentinel Network&copy; &amp; BEMYAGENT.md v2.7
             </span>
           </div>
         </div>
@@ -385,7 +385,7 @@ onUnmounted(() => {
         class="overflow-hidden flex items-center transition-all duration-300 ease-out"
         :class="isExpanded ? 'max-w-[320px] opacity-100 ml-2.5 gap-2' : 'max-w-0 opacity-0 ml-0 gap-0'"
       >
-        <span class="text-[11px] font-black text-emerald-400 whitespace-nowrap">DKP v2.6</span>
+        <span class="text-[11px] font-black text-emerald-400 whitespace-nowrap">DKP v2.7</span>
         <span class="text-slate-700 text-xs">|</span>
         <span class="text-[11px] font-bold text-slate-200 whitespace-nowrap">{{ loadTime }}</span>
         <span class="text-slate-700 text-xs">|</span>

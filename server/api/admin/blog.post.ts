@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
 
   const tablesRes = await db.execute(sql`
     SELECT table_name FROM information_schema.tables
-    WHERE table_schema = 'public' AND table_name IN ('blog_posts', 'dkp_blog_categories', 'dkp_blog_posts');
+    WHERE table_schema = 'public' AND table_name IN ('blog_posts', 'blog_categories', 'dkp_blog_posts');
   `)
   const existing = new Set(extractRows(tablesRes).map((r: any) => String(r.table_name)))
   const targetTable = existing.has('blog_posts') ? 'blog_posts' : 'dkp_blog_posts'
@@ -76,8 +76,8 @@ export default defineEventHandler(async (event) => {
       if (targetId) {
         if (cols.has('category')) await db.execute(sql`UPDATE blog_posts SET category = ${category} WHERE id = ${targetId};`)
         if (cols.has('category_name')) await db.execute(sql`UPDATE blog_posts SET category_name = ${category} WHERE id = ${targetId};`)
-        if (cols.has('category_id') && existing.has('dkp_blog_categories')) {
-          const catRes = await db.execute(sql`SELECT id FROM dkp_blog_categories WHERE LOWER(name) = LOWER(${category}) LIMIT 1;`).catch(() => null)
+        if (cols.has('category_id') && existing.has('blog_categories')) {
+          const catRes = await db.execute(sql`SELECT id FROM blog_categories WHERE LOWER(name) = LOWER(${category}) LIMIT 1;`).catch(() => null)
           const catId = Number(extractRows(catRes)[0]?.id || 0)
           if (catId > 0) {
             await db.execute(sql`UPDATE blog_posts SET category_id = ${catId} WHERE id = ${targetId};`)

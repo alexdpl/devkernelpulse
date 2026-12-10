@@ -122,7 +122,7 @@ function handleKeydown(event: KeyboardEvent) {
 
 let lastXpSoundAt = 0
 let lastXpFetchAt = 0
-let xpAudioInstance: HTMLAudioElement | null = null
+let xpAudioCtx: AudioContext | null = null
 let translatorInitialized = false
 
 const isAnyMenuOpen = computed(() => Boolean(activeDropdown.value || isMobileMenuOpen.value || isXpMenuOpen.value))
@@ -133,13 +133,25 @@ const playXpSound = () => {
   if (now - lastXpSoundAt < 650) return
   lastXpSoundAt = now
   try {
-    if (!xpAudioInstance) {
-      xpAudioInstance = new Audio('/sounds/coin-up.mp3')
-      xpAudioInstance.preload = 'none'
-    }
-    xpAudioInstance.volume = 0.25
-    xpAudioInstance.currentTime = 0
-    xpAudioInstance.play().catch(() => {})
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
+    if (!AudioCtx) return
+    if (!xpAudioCtx) xpAudioCtx = new AudioCtx()
+    if (xpAudioCtx.state === 'suspended') xpAudioCtx.resume().catch(() => {})
+
+    const t0 = xpAudioCtx.currentTime
+    const osc = xpAudioCtx.createOscillator()
+    const gain = xpAudioCtx.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(1046.5, t0)
+    osc.frequency.setValueAtTime(1318.5, t0 + 0.08)
+
+    gain.gain.setValueAtTime(0.06, t0)
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22)
+
+    osc.connect(gain)
+    gain.connect(xpAudioCtx.destination)
+    osc.start(t0)
+    osc.stop(t0 + 0.23)
   } catch {}
 }
 

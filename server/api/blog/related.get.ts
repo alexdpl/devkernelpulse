@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
         SELECT p.id, p.title, p.slug, p.excerpt, p.created_at, p.views, p.likes,
                c.name as category_name
         FROM blog_posts p
-        LEFT JOIN dkp_blog_categories c ON p.category_id = c.id
+        LEFT JOIN blog_categories c ON p.category_id = c.id
         WHERE p.status = 'published'
           ${isNumeric ? sql`AND p.id != ${Number(currentId)}` : currentId ? sql`AND p.slug != ${currentId}` : sql``}
           AND (c.name = ${category} OR c.slug = ${category})
@@ -49,7 +49,7 @@ export default defineEventHandler(async (event) => {
         SELECT p.id, p.title, p.slug, p.excerpt, p.created_at, p.views, p.likes,
                c.name as category_name
         FROM blog_posts p
-        LEFT JOIN dkp_blog_categories c ON p.category_id = c.id
+        LEFT JOIN blog_categories c ON p.category_id = c.id
         WHERE p.status = 'published'
           ${isNumeric ? sql`AND p.id != ${Number(currentId)}` : currentId ? sql`AND p.slug != ${currentId}` : sql``}
         ORDER BY p.created_at DESC

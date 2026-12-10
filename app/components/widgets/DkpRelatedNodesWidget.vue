@@ -5,7 +5,22 @@ const props = defineProps<{ currentSlug?: string }>()
 
 const { data: postsRes, pending, refresh } = await useFetch<any>('/api/nodes/posts', {
   key: `dkp-related-node-threads-${props.currentSlug || 'home'}`,
-  query: { limit: 8 }
+  query: { limit: 8 },
+  dedupe: 'defer',
+  transform: (res: any) => {
+    const rawList = res?.data || res?.posts || (Array.isArray(res) ? res : [])
+    return {
+      data: rawList.map((t: any) => ({
+        id: t.id,
+        title: t.title,
+        slug: t.slug,
+        nodeSlug: t.nodeSlug,
+        authorName: t.authorName,
+        authorUsername: t.authorUsername,
+        vaultHash: t.vaultHash
+      }))
+    }
+  }
 })
 
 const threads = computed<any[]>(() => {

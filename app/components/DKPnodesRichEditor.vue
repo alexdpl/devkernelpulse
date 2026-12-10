@@ -211,6 +211,8 @@ function syncInitialSelection() {
   }
 }
 
+const isZenMode = ref(false)
+
 watch(
   () => props.isOpen,
   (open) => {
@@ -375,7 +377,6 @@ function insertVideoEmbed() {
   applyMarkdown('@[video](', ')')
 }
 
-const isZenMode = ref(false)
 
 watch(isZenMode, (val) => {
   if (import.meta.client && typeof document !== 'undefined') {

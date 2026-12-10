@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 useDkpSeo({
-  title: 'Developer Tools & Utility - DevKernelPulse Kernel v2.6-PURE-SQL',
+  title: 'Developer Tools & Utility - DevKernelPulse Kernel v2.7-NEXT',
   description: 'Suite completa di strumenti per sviluppatori e ingegneri AI: Proof of Code Vault SHA-256, OpenUI Studio, AI Repo Scanner, Terminal Web Shell, AI Scanner e CLI Toolkit.',
   type: 'website',
   canonicalPath: '/tools'
@@ -116,7 +116,7 @@ const developerToolsCatalog = [
     <!-- HERO SECTION VETRINA + 4 CARD + 3 METRICHE KPI -->
     <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-4 text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dkp-card border border-dkp-border font-mono text-xs text-dkp-accent font-bold mb-6 card-glow">
-        <span>DEVKERNELPULSE PRO V2.6 | BEMYAGENT.md | PURE SQL &amp; SHA-256 VAULT</span>
+        <span>DEVKERNELPULSE PRO V2.7 | Ruflo Swarm &amp; BEMYAGENT.md | PURE SQL &amp; SHA-256 VAULT</span>
       </div>
 
       <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-tight m-0 mb-5">
