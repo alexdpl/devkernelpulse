@@ -1,0 +1,5 @@
+DevKernelPulse
+Copyright (c) 2026 Alessandro De Paola (@alexdpl)
+
+This product includes architectural inspiration from open-source software licensed under the Apache License, Version 2.0:
+- Codebuff / Freebuff (https://github.com/CodebuffAI/freebuff), licensed under the Apache License, Version 2.0 (multi-agent specialization and context pruning concepts).
