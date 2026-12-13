@@ -36,3 +36,5 @@ dkp_backup.sql
 *.dump.sql
 
 .backups/
+
+sdk/dist
