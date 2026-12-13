@@ -4,7 +4,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import DkpAdManager from '~/components/dashboard/DkpAdManager.vue'
 
 useDkpSeo({
-  title: 'DKP Ads & Sponsored Manager — DevKernelPulse v2.6-PURE-SQL',
+  title: 'DKP Ads & Sponsored Manager — DevKernelPulse v2.7.0-PURE-SQL-NEXT',
   description: 'Gestisci le tue campagne sponsorizzate sul network DevKernelPulse, monitora Click, Impressioni e CTR.',
   noindex: true
 })

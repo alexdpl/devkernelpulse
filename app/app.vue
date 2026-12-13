@@ -9,7 +9,7 @@ useHead({
 
 useSeoMeta({
   titleTemplate: 'DevKernelPulse | %s',
-  description: 'DevKernelPulse v2.6-PURE-SQL - Ecosistema Developer, Sentinel Network & Proof of Code su GCP'
+  description: 'DevKernelPulse v2.7.0-PURE-SQL-NEXT - Ecosistema Developer, Sentinel Network & Proof of Code su GCP'
 })
 
 const { initAuth } = useAuthCore()

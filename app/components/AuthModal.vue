@@ -77,7 +77,7 @@ async function handleFormSubmit() {
     return
   }
 
-  // Registrazione DKP v2.6-PURE-SQL
+  // Registrazione DKP v2.7.0-PURE-SQL-NEXT
   const cleanUser = registerUsername.value.trim()
   const cleanEmail = registerEmail.value.trim().toLowerCase()
 
@@ -168,7 +168,7 @@ onUnmounted(() => {
           <div id="dkp-auth-modal-title" class="brand-title">
             <span class="dk-badge shadow-glow">DK</span>
             <span>DevKernel<span class="pulse-text">Pulse</span></span>
-            <span class="version-badge">v2.6-PURE-SQL</span>
+            <span class="version-badge">v2.7.0-PURE-SQL-NEXT</span>
           </div>
           <button
             type="button"

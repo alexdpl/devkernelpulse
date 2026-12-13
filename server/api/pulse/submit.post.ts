@@ -4,6 +4,8 @@ import { sql } from 'drizzle-orm'
 import { createHash } from 'node:crypto'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { grantUserXp } from '~~/server/utils/dkpGamification'
+import { runSentinelPipeline } from '~~/server/utils/sentinelNetwork'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -17,6 +19,17 @@ function normalizePulseType(rawType: any): 'news' | 'ask' | 'show' | 'jobs' {
   return 'news'
 }
 
+function slugifyTitle(raw: string): string {
+  const base = String(raw || 'signal')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72)
+  return `${base || 'signal'}-${Date.now().toString(36)}`
+}
+
 export default defineEventHandler(async (event) => {
   setResponseHeaders(event, {
     'X-Cloud-Region': 'europe-west4',
@@ -25,6 +38,10 @@ export default defineEventHandler(async (event) => {
 
   try {
     const body = await readBody(event)
+    if (body?.websiteHoneypot) {
+      return { success: true, message: 'Segnale ricevuto.' }
+    }
+
     const sessionUser = extractDkpUserFromEvent(event)
 
     const title = String(body?.title || '').trim()
@@ -53,15 +70,55 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })
     }
 
-    // Assicura colonne aggiornate su hn_stories in Pure SQL
-    await db.execute(sql`ALTER TABLE hn_stories ADD COLUMN IF NOT EXISTS content TEXT;`).catch(() => null)
-    await db.execute(sql`ALTER TABLE hn_stories ADD COLUMN IF NOT EXISTS vault_hash VARCHAR(128);`).catch(() => null)
-    await db.execute(sql`ALTER TABLE hn_stories ADD COLUMN IF NOT EXISTS author_id INTEGER;`).catch(() => null)
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS hn_stories (
+        id SERIAL PRIMARY KEY,
+        hn_id BIGINT UNIQUE,
+        slug VARCHAR(220) UNIQUE,
+        title TEXT NOT NULL,
+        url TEXT,
+        original_url TEXT,
+        domain VARCHAR(255),
+        type VARCHAR(32) DEFAULT 'news',
+        category VARCHAR(64) DEFAULT 'news',
+        content TEXT,
+        author VARCHAR(120),
+        hn_by VARCHAR(120),
+        author_id INTEGER,
+        points INTEGER DEFAULT 1,
+        hn_points INTEGER DEFAULT 1,
+        comments_count INTEGER DEFAULT 0,
+        xp_awarded INTEGER DEFAULT 0,
+        vault_hash VARCHAR(128),
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `).catch(() => null)
+
+    await db.execute(sql`ALTER TABLE hn_stories ALTER COLUMN hn_id DROP NOT NULL;`).catch(() => null)
+    await db.execute(sql`ALTER TABLE hn_stories ALTER COLUMN slug DROP NOT NULL;`).catch(() => null)
+    await db.execute(sql`
+      ALTER TABLE hn_stories
+        ADD COLUMN IF NOT EXISTS slug VARCHAR(220),
+        ADD COLUMN IF NOT EXISTS url TEXT,
+        ADD COLUMN IF NOT EXISTS original_url TEXT,
+        ADD COLUMN IF NOT EXISTS domain VARCHAR(255),
+        ADD COLUMN IF NOT EXISTS type VARCHAR(32) DEFAULT 'news',
+        ADD COLUMN IF NOT EXISTS category VARCHAR(64) DEFAULT 'news',
+        ADD COLUMN IF NOT EXISTS content TEXT,
+        ADD COLUMN IF NOT EXISTS author VARCHAR(120),
+        ADD COLUMN IF NOT EXISTS hn_by VARCHAR(120),
+        ADD COLUMN IF NOT EXISTS author_id INTEGER,
+        ADD COLUMN IF NOT EXISTS points INTEGER DEFAULT 1,
+        ADD COLUMN IF NOT EXISTS hn_points INTEGER DEFAULT 1,
+        ADD COLUMN IF NOT EXISTS comments_count INTEGER DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS xp_awarded INTEGER DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS vault_hash VARCHAR(128),
+        ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+    `).catch(() => null)
 
     const author = String(sessionUser?.username || body?.author || 'community_user').trim().replace(/^@+/, '')
     const authorId = sessionUser?.id ? Number(sessionUser.id) : (body?.authorId ? Number(body.authorId) : null)
 
-    // Estrazione pulita del dominio
     let domain = 'devkernelpulse.org'
     if (rawUrl) {
       try {
@@ -70,7 +127,6 @@ export default defineEventHandler(async (event) => {
       } catch {}
     }
 
-    // Calcolo bonus XP per tipologia HN
     const xpMap: Record<'news' | 'ask' | 'show' | 'jobs', number> = {
       news: 15,
       ask: 20,
@@ -79,7 +135,9 @@ export default defineEventHandler(async (event) => {
     }
     const xpBonus = xpMap[type] + (notarizeSha256 ? 15 : 0)
 
-    const safeUrl = rawUrl || `https://devkernelpulse.org/item?title=${encodeURIComponent(title)}`
+    const syntheticHnId = -(Math.floor(Date.now() / 100) * 100 + Math.floor(Math.random() * 99))
+    const storySlug = slugifyTitle(title)
+    const safeUrl = rawUrl || `[https://devkernelpulse.org/item/$](https://devkernelpulse.org/item/$){storySlug}`
     const vaultHash = notarizeSha256
       ? createHash('sha256')
           .update(`DKP-PULSE|${type}|${author}|${title}|${safeUrl}|${content}|${Date.now()}`)
@@ -88,40 +146,61 @@ export default defineEventHandler(async (event) => {
 
     const insertRes = await db.execute(sql`
       INSERT INTO hn_stories (
-        title, url, domain, type, content, author, author_id, points, comments_count, xp_awarded, vault_hash, created_at
+        hn_id, slug, title, url, original_url, domain, type, category,
+        content, author, hn_by, author_id, points, hn_points,
+        comments_count, xp_awarded, vault_hash, created_at
       )
       VALUES (
+        ${syntheticHnId},
+        ${storySlug},
         ${title},
+        ${safeUrl},
         ${safeUrl},
         ${domain},
         ${type},
+        ${type},
         ${content || null},
         ${author},
+        ${author},
         ${authorId},
+        1,
         1,
         0,
         ${xpBonus},
         ${vaultHash},
         NOW()
       )
-      RETURNING id, title, url, domain, type, content, author, author_id AS "authorId", points, comments_count AS "commentsCount", xp_awarded AS "xpAwarded", vault_hash AS "vaultHash", created_at AS "createdAt";
+      RETURNING
+        id,
+        slug,
+        title,
+        COALESCE(url, original_url) AS url,
+        domain,
+        COALESCE(type, category, 'news') AS type,
+        content,
+        COALESCE(author, hn_by) AS author,
+        author_id AS "authorId",
+        COALESCE(points, hn_points, 1) AS points,
+        comments_count AS "commentsCount",
+        xp_awarded AS "xpAwarded",
+        vault_hash AS "vaultHash",
+        created_at AS "createdAt";
     `)
 
     const createdStory = extractRows(insertRes)[0] || null
 
-    // Accreditamento XP atomico su users e ledger transazioni
     if (authorId && authorId > 0) {
-      await db.execute(sql`
-        UPDATE users
-        SET xp = COALESCE(xp, 0) + ${xpBonus}
-        WHERE id = ${authorId};
-      `).catch(() => null)
-
-      const actionDesc = `Pulse HN [${type.toUpperCase()}]: ${title.slice(0, 60)}`
-      await db.execute(sql`
-        INSERT INTO user_xp_transactions (user_id, action_type, description, amount, created_at)
-        VALUES (${authorId}, ${`PULSE_${type.toUpperCase()}`}, ${actionDesc}, ${xpBonus}, NOW());
-      `).catch(() => null)
+      await grantUserXp(db, {
+        userId: authorId,
+        points: xpBonus,
+        action: `Pulse HN [${type.toUpperCase()}]: ${title.slice(0, 60)}`,
+        sourceType: 'earned',
+        trackStreak: true
+      }).catch(async () => {
+        await db.execute(sql`
+          UPDATE users SET xp = COALESCE(xp, 0) + ${xpBonus} WHERE id = ${authorId};
+        `).catch(() => null)
+      })
 
       if (vaultHash && createdStory?.id) {
         await db.execute(sql`
@@ -129,6 +208,18 @@ export default defineEventHandler(async (event) => {
           VALUES (${authorId}, ${`PULSE_${type.toUpperCase()}`}, ${title}, ${vaultHash}, NOW());
         `).catch(() => null)
       }
+    }
+
+    if (createdStory?.id) {
+      void runSentinelPipeline({
+        targetType: 'post',
+        targetId: Number(createdStory.id),
+        postId: Number(createdStory.id),
+        sectionSlug: type,
+        authorId: authorId || 0,
+        authorUsername: author,
+        content: `${title}\n${content}`
+      }).catch(() => {})
     }
 
     return {
@@ -141,9 +232,9 @@ export default defineEventHandler(async (event) => {
   } catch (err: any) {
     console.error('[PULSE SUBMIT ERROR]', err)
     if (err?.statusCode) throw err
-    return {
-      success: false,
-      message: err?.message || 'Errore durante la pubblicazione nel Kernel DKP.'
-    }
+    throw createError({
+      statusCode: 500,
+      statusMessage: err?.message || 'Errore durante la pubblicazione nel Kernel DKP.'
+    })
   }
 })

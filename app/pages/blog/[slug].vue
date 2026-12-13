@@ -613,7 +613,7 @@ function handleLike() {
 
       <div v-if="pending" class="text-center py-20 text-emerald-400 font-mono bg-dkp-card border border-dkp-border rounded-2xl">
         <span class="text-3xl animate-pulse inline-block mb-4">⚡</span>
-        <p class="m-0">Caricamento articolo dal Vault v2.6-PURE-SQL...</p>
+        <p class="m-0">Caricamento articolo dal Vault v2.7.0-PURE-SQL-NEXT...</p>
       </div>
 
       <div v-else-if="error || !post" class="text-center py-20 text-rose-400 bg-dkp-card border border-dkp-border rounded-2xl">

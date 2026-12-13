@@ -1,5 +1,5 @@
-# 🧪 Guida al Testing: Vitest & Playwright (DKP Kernel v2.6-PURE-SQL)
-In **DevKernelPulse** (==DKP Kernel v2.6-PURE-SQL==) le suite di test unitarie, di componente ed **End-to-End** sono *isolate* e *integrat*e nei **Quality Gates CI/CD**.
+# 🧪 Guida al Testing: Vitest & Playwright (DKP Kernel v2.7.0-PURE-SQL-NEXT)
+In **DevKernelPulse** (==DKP Kernel v2.7.0-PURE-SQL-NEXT==) le suite di test unitarie, di componente ed **End-to-End** sono *isolate* e *integrat*e nei **Quality Gates CI/CD**.
 
 ## ⚡ 1. Unit & Component Tests (Vitest)
 La configurazione **Vitest** gestisce sia i test unitari trasversali (`tests/unit/`) sia i componenti **Nuxt** (`tests/nuxt/`).

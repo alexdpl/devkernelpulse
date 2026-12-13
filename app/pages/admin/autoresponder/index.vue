@@ -197,8 +197,8 @@ onMounted(() => {
   <DkpAdminShell
     title="Autoresponder Engine & Trigger SMTP"
     subtitle="Gestione euristiche di risposta automatica per caselle istituzionali DKP e trigger Brevo / Resend v3."
-    badge="v2.6-PURE-SQL • AUTORESPONDER"
-    seo-title="Autoresponder v2.6-PURE-SQL — DKP Admin Control Center"
+    badge="v2.7.0-PURE-SQL-NEXT • AUTORESPONDER"
+    seo-title="Autoresponder v2.7.0-PURE-SQL-NEXT — DKP Admin Control Center"
     seo-description="Gestione euristiche di risposta automatica e trigger SMTP Brevo v3."
   >
     <template #actions>

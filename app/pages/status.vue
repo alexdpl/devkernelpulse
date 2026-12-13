@@ -4,13 +4,13 @@ import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useHead({
-  title: 'API Status & Latency DevKernelPulse v2.6-PURE-SQL',
+  title: 'API Status & Latency DevKernelPulse v2.7.0-PURE-SQL-NEXT',
   meta: [
-    { name: 'description', content: 'Monitoraggio in tempo reale dello stato dei microservizi, latenza GCP europe-west4 e uptime dell\'infrastruttura DevKernelPulse v2.6-PURE-SQL.' }
+    { name: 'description', content: 'Monitoraggio in tempo reale dello stato dei microservizi, latenza GCP europe-west4 e uptime dell\'infrastruttura DevKernelPulse v2.7.0-PURE-SQL-NEXT.' }
   ]
 })
 
-// Metriche Allineate all'Architettura v2.6-PURE-SQL
+// Metriche Allineate all'Architettura v2.7.0-PURE-SQL-NEXT
 const services = ref([
   { name: 'DKP API Gateway v2.6', status: 'operational', baseLatency: 18, latency: '18ms', uptime: '99.99%', desc: 'Rate Limiting & PURE-SQL Auth' },
   { name: 'Pulse Sentinel AI WAF', status: 'operational', baseLatency: 8, latency: '8ms', uptime: '100.0%', desc: 'Heuristic Firewall & IP Ban' },
@@ -70,10 +70,10 @@ useDkpSeo({
 
     <div class="relative z-10 max-w-6xl mx-auto flex flex-col gap-8">
       
-      <!-- HERO & OPERATIONAL BANNER v2.6-PURE-SQL -->
+      <!-- HERO & OPERATIONAL BANNER v2.7.0-PURE-SQL-NEXT -->
       <header class="flex flex-col gap-4">
         <div class="flex items-center gap-3 text-sky-400 font-bold text-xs sm:text-sm tracking-wider uppercase font-mono">
-          <span class="bg-gradient-to-r from-amber-500 to-yellow-600 text-[#020412] px-2.5 py-0.5 rounded shadow-[0_0_10px_rgba(234,179,8,0.3)]">v2.6-PURE-SQL</span>
+          <span class="bg-gradient-to-r from-amber-500 to-yellow-600 text-[#020412] px-2.5 py-0.5 rounded shadow-[0_0_10px_rgba(234,179,8,0.3)]">v2.7.0-PURE-SQL-NEXT</span>
           System Health / Realtime Metrics
         </div>
         <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight flex items-center gap-3 font-sans">

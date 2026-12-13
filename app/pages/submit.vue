@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import DkpLayout from '~/components/DkpLayout.vue'
 
 useDkpSeo({
-  title: 'Invia Segnale HN — DevKernelPulse v2.6-PURE-SQL',
+  title: 'Invia Segnale HN — DevKernelPulse v2.7.0-PURE-SQL-NEXT',
   description: 'Pubblica notizie Tech Feed, domande Ask DKP, progetti Show DKP o offerte Tech Jobs nel Kernel Pure SQL di DevKernelPulse.'
 })
 
@@ -180,8 +180,8 @@ onMounted(() => {
 <template>
   <DkpLayout
     title="Condividi nel Kernel HN"
-    subtitle="Tech Feed, Ask DKP, Show DKP & Tech Jobs | v2.6 Pure SQL & SHA-256 Vault"
-    seo-title="Invia Segnale HN — DevKernelPulse v2.6-PURE-SQL"
+    subtitle="Tech Feed, Ask DKP, Show DKP & Tech Jobs | v2.7.0 Pure SQL & SHA-256 Vault"
+    seo-title="Invia Segnale HN — DevKernelPulse v2.7.0-PURE-SQL-NEXT"
     seo-description="Pubblica segnali tecnici su Tech Feed, Ask DKP, Show DKP o Tech Jobs con telemetria Kernel in tempo reale."
     :show-sidebar-ads="true"
   >
@@ -215,7 +215,7 @@ onMounted(() => {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-4">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
-              DKP KERNEL SUBMIT v2.6
+              DKP KERNEL SUBMIT v2.7.0
             </span>
             <span v-if="!isExternalRedirectType" class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-xs font-bold">
               +{{ estimatedXp }} XP

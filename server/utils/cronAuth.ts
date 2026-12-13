@@ -32,19 +32,18 @@ function matchesStoredHash(rawKey: string, storedHashValue: string): boolean {
 
 export async function verifyAdminOrCronAuth(event: H3Event, db: any) {
   const authHeader = getHeader(event, 'authorization') || ''
+  const xCronSecret = getHeader(event, 'x-cron-secret') || ''
   const xApiKey = getHeader(event, 'x-api-key') || ''
   const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim()
-  const token = bearerToken || xApiKey.trim()
+  const token = bearerToken || xCronSecret.trim() || xApiKey.trim()
 
   const envCron = String(process.env.CRON_SECRET || '').trim()
 
   if (token) {
-    // 1. Validazione prioritaria e diretta di CRON_SECRET (da process.env)
     if (envCron && safeStringEqual(token, envCron)) {
       return true
     }
 
-    // 2. Validazione API Key ADMIN attiva su Neon DB
     if (token.startsWith('dkp_live_') && db) {
       const prefix = token.slice(0, 9)
       const keyRes = await db.execute(sql`
@@ -69,7 +68,6 @@ export async function verifyAdminOrCronAuth(event: H3Event, db: any) {
     }
   }
 
-  // 3. Verifica sessione Admin firmata + riscontro ruolo su DB
   const sessionUser = extractDkpUserFromEvent(event)
   if (sessionUser?.id && Number(sessionUser.id) > 0 && db) {
     const userRes = await db.execute(sql`

@@ -68,7 +68,7 @@ useDkpSeo({
 
         <div class="mb-4 relative z-10">
           <span class="inline-flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/50 px-4 py-1.5 rounded-full text-xs font-mono font-extrabold tracking-wider shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-           DKP DEVELOPER DOCUMENTATION v2.6-PURE-SQL
+           DKP DEVELOPER DOCUMENTATION v2.7.0-PURE-SQL-NEXT
           </span>
         </div>
 
@@ -90,7 +90,7 @@ useDkpSeo({
             1. Prerequisiti &amp; Installazione Globale
           </h2>
           <p class="text-slate-400 text-sm sm:text-base leading-relaxed mb-4">
-            Il <strong class="text-white">DKP CLI Toolkit v2.6-PURE-SQL</strong> è progettato per Node.js (richiesta versione <strong class="text-emerald-400">20.x+</strong> o <strong class="text-emerald-400">22.x LTS</strong>). Ti permette di governare l'intero ecosistema Pulse Nexus senza aprire il browser.
+            Il <strong class="text-white">DKP CLI Toolkit v2.7.0-PURE-SQL-NEXT</strong> è progettato per Node.js (richiesta versione <strong class="text-emerald-400">20.x+</strong> o <strong class="text-emerald-400">22.x LTS</strong>). Ti permette di governare l'intero ecosistema Pulse Nexus senza aprire il browser.
           </p>
           <p class="text-slate-400 text-sm sm:text-base leading-relaxed mb-4">
             Installa il pacchetto globalmente tramite NPM, PNPM o Yarn per abilitare il comando <code class="text-sky-400 bg-[#020420] px-1.5 py-0.5 rounded font-mono text-xs">dkp</code> nel tuo terminale:
@@ -156,10 +156,10 @@ useDkpSeo({
           </ul>
         </section>
 
-        <!-- SEZIONE 3: COMANDI PRINCIPALI (FOCUS V2.6-PURE-SQL) -->
+        <!-- SEZIONE 3: COMANDI PRINCIPALI (FOCUS v2.7.0-PURE-SQL-NEXT) -->
         <section class="bg-[#090d16] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
           <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-4 pb-3 border-b border-slate-800">
-            3. Direttive Core &amp; Comandi v2.6-PURE-SQL
+            3. Direttive Core &amp; Comandi v2.7.0-PURE-SQL-NEXT
           </h2>
           <p class="text-slate-400 text-sm sm:text-base leading-relaxed mb-6">
             Tutte le direttive operative per gestire scansioni, database Pure SQL, pubblicazione editoriale e chiavi crittografiche.
@@ -290,7 +290,7 @@ useDkpSeo({
           Ritorna ai Developer Tools
         </NuxtLink>
         <NuxtLink to="/docs/api" class="text-emerald-400 hover:underline font-bold">
-          Esplora API Reference v2.6-PURE-SQL
+          Esplora API Reference v2.7.0-PURE-SQL-NEXT
         </NuxtLink>
       </div>
 	  

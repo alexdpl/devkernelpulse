@@ -1,4 +1,4 @@
-﻿// server/utils/mailer.ts
+// server/utils/mailer.ts
 import * as nodemailerModule from 'nodemailer'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
@@ -45,6 +45,21 @@ async function archiveInDkpMailEngine(opts: {
   try {
     const db = await getDb()
     if (!db) return null
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS pulse_mail_messages (
+        id SERIAL PRIMARY KEY,
+        sender VARCHAR(255) NOT NULL,
+        recipient VARCHAR(255) NOT NULL,
+        subject VARCHAR(300) NOT NULL,
+        body_text TEXT,
+        body_html TEXT,
+        direction VARCHAR(32) NOT NULL DEFAULT 'OUTBOUND',
+        status VARCHAR(64) NOT NULL DEFAULT 'INTERNAL_DELIVERED',
+        is_read BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `).catch(() => null)
+
     const res: any = await db.execute(sql`
       INSERT INTO pulse_mail_messages (
         sender, recipient, subject, body_text, body_html, direction, status, is_read
@@ -85,8 +100,8 @@ export async function sendKernelEmail(
 
   const resendKey = String(process.env.RESEND_API_KEY || process.env.NUXT_RESEND_API_KEY || '').trim()
   const brevoApiKey = String(process.env.BREVO_API_KEY || process.env.NUXT_BREVO_API_KEY || '').trim()
+  const transportErrors: string[] = []
 
-  // 1. CANALE PRIMARIO: Resend HTTPS API (Porta 443 - Zero blocchi IP su Cloud Run)
   if (resendKey) {
     try {
       const response = await fetch('https://api.resend.com/emails', {
@@ -120,12 +135,12 @@ export async function sendKernelEmail(
           })
       return { success: true, messageId: data?.id, internalId, transport: 'resend-https' }
     } catch (err: any) {
-      console.error('[DKP MAILER RESEND ERROR]:', err?.message)
-      return { success: false, error: err?.message || 'Errore Resend API', transport: 'resend-https' }
+      const msg = err?.message || 'Errore Resend API'
+      console.warn('[DKP MAILER RESEND FALLBACK]:', msg)
+      transportErrors.push(`Resend: ${msg}`)
     }
   }
 
-  // 2. CANALE SECONDARIO: Brevo HTTPS API v3 (Porta 443)
   if (brevoApiKey) {
     try {
       const senderMatch = fromAddress.match(/^(?:"?([^"<]+)"?\s*)?<?([^>]+)>?$/)
@@ -163,12 +178,12 @@ export async function sendKernelEmail(
           })
       return { success: true, messageId: data?.messageId, internalId, transport: 'brevo-https' }
     } catch (err: any) {
-      console.error('[DKP MAILER BREVO API ERROR]:', err?.message)
-      return { success: false, error: err?.message || 'Errore Brevo API', transport: 'brevo-https' }
+      const msg = err?.message || 'Errore Brevo API'
+      console.warn('[DKP MAILER BREVO FALLBACK]:', msg)
+      transportErrors.push(`Brevo: ${msg}`)
     }
   }
 
-  // 3. CANALE TERZIARIO: SMTP Relay classico (se configurato senza blocco IP)
   const host = String(process.env.SMTP_HOST || process.env.NUXT_SMTP_HOST || '').trim()
   const port = Number(process.env.SMTP_PORT || process.env.NUXT_SMTP_PORT || 587)
   const user = String(process.env.SMTP_USER || process.env.NUXT_SMTP_USER || '').trim()
@@ -202,27 +217,10 @@ export async function sendKernelEmail(
           })
       return { success: true, messageId: info?.messageId, internalId, transport: 'smtp' }
     } catch (err: any) {
-      const detail = err?.response || err?.message || 'Errore SMTP'
-      const internalId = opts.skipInternalArchive
-        ? null
-        : await archiveInDkpMailEngine({
-            from: fromAddress,
-            to: opts.to,
-            subject: opts.subject,
-            text: plainText,
-            html: htmlBody,
-            status: 'INTERNAL_ONLY'
-          })
-      return {
-        success: false,
-        internalId,
-        transport: 'smtp',
-        error: `${detail} (Messaggio comunque archiviato nel Motore Interno DKP ID #${internalId ?? 'n/a'})`
-      }
+      transportErrors.push(`SMTP: ${err?.response || err?.message || 'Errore SMTP'}`)
     }
   }
 
-  // 4. MODALITÀ SOLO MOTORE INTERNO DKP (quando nessun relay esterno è attivo)
   const internalId = opts.skipInternalArchive
     ? null
     : await archiveInDkpMailEngine({
@@ -231,7 +229,7 @@ export async function sendKernelEmail(
         subject: opts.subject,
         text: plainText,
         html: htmlBody,
-        status: 'INTERNAL_DELIVERED'
+        status: transportErrors.length > 0 ? 'INTERNAL_FALLBACK' : 'INTERNAL_DELIVERED'
       })
 
   return {
@@ -239,13 +237,13 @@ export async function sendKernelEmail(
     messageId: internalId ? `dkp-internal-${internalId}` : undefined,
     internalId,
     transport: 'dkp-internal-engine',
-    error: internalId ? undefined : 'Archiviazione interna fallita'
+    error: transportErrors.length > 0 ? transportErrors.join(' | ') : undefined
   }
 }
 
 export async function sendSentinelEmailDetailed(
   opts: SentinelMailOptions
-): Promise<{ success: boolean; error?: string; messageId?: string; transport?: string }> {
+): Promise<{ success: boolean; error?: string; messageId?: string; transport?: string; internalId?: number | null }> {
   const accentColor =
     opts.category === 'moderation_notice'
       ? '#ef4444'
@@ -272,7 +270,7 @@ export async function sendSentinelEmailDetailed(
       ${ctaHtml}
       <hr style="border:none;border-top:1px solid #1e293b;margin:24px 0 12px;" />
       <p style="font-size:11px;color:#64748b;font-family:monospace;">
-        Messaggio automatico generato dal DevKernelPulse Autonomous Core.
+        Messaggio automatico generato dal DevKernelPulse Autonomous Core v2.7.0.
       </p>
     </div>
   `

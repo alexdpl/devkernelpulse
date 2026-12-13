@@ -160,7 +160,7 @@ async function executeCheckout() {
       <header class="text-center flex flex-col items-center gap-4 py-4">
         <div class="flex flex-wrap items-center justify-center gap-2 font-mono">
           <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 px-3.5 py-1 rounded-full text-xs font-black uppercase">
-            DKP v2.6-PURE-SQL + STRIPE &amp; PAYPAL
+            DKP v2.7.0-PURE-SQL-NEXT + STRIPE &amp; PAYPAL
           </span>
           <NuxtLink
             to="/user/dashboard?tab=gamification"

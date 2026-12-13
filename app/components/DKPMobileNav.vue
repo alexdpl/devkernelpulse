@@ -87,7 +87,7 @@ onUnmounted(() => {
             <span class="brand-logo bg-emerald-500 text-slate-950 font-black text-xs px-1.5 py-0.5 rounded">DK</span>
             <span class="brand-name font-extrabold text-sm text-white">DevKernelPulse</span>
             <span class="version-badge text-[9px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded font-mono font-bold">
-              v2.6-PURE-SQL
+              v2.7.0-PURE-SQL-NEXT
             </span>
           </div>
           <button
@@ -312,7 +312,7 @@ onUnmounted(() => {
         <div class="drawer-footer mt-6 border-t border-slate-800 pt-3 flex flex-col gap-1">
           <div class="status-indicator flex items-center gap-2 text-xs text-emerald-400 font-mono font-bold">
             <span class="status-led w-2 h-2 bg-emerald-400 rounded-full shadow-[0_0_8px_#34d399]"></span>
-            <span>Kernel v2.6-PURE-SQL &bull; Sentinel Active</span>
+            <span>Kernel v2.7.0-PURE-SQL-NEXT &bull; Sentinel Active</span>
           </div>
           <span class="author-note text-[11px] text-slate-500">Built by Alessandro De Paola &amp; Gemini AI</span>
         </div>

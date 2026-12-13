@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useDkpTheme } from '~/composables/useDkpTheme'
+import { useDkpLevel } from '~/composables/useDkpLevel'
 import { getRoleMeta, isStaffRole, isSuperAdminRole } from '~/utils/rbac'
 
 const { currentUser, isAuthenticated, logout, openAuthModal } = useAuthCore()
@@ -17,9 +18,17 @@ const activeDropdown = ref<string | null>(null)
 const isMobileMenuOpen = ref(false)
 const isXpMenuOpen = ref(false)
 
-// Telemetria Gamification & Sentinel
-const globalXp = ref(0)
-const globalLevel = ref(1)
+// Telemetria Gamification & Sentinel unificata con DKPKernelBadge
+const {
+  xp: globalXp,
+  level: globalLevel,
+  rankTitle: globalRankTitle,
+  perkTitle: globalPerkTitle,
+  apiRateLimit: globalApiRateLimit,
+  progressPercent: globalProgressPercent,
+  xpToNextLevel: globalXpToNextLevel,
+  syncLevelState
+} = useDkpLevel()
 const isXpAnimating = ref(false)
 const sentinelStatus = ref<'ACTIVE' | 'ELEVATED'>('ACTIVE')
 const sentinelAlertBanner = ref<string | null>(null)
@@ -156,25 +165,14 @@ const playXpSound = () => {
 }
 
 const refreshXpData = async (force = false) => {
-  const now = Date.now()
-  if (!force && now - lastXpFetchAt < 15000) return
-  lastXpFetchAt = now
-  try {
-    const res: any = await $fetch('/api/user/gamification')
-    if (res?.success && res?.data) {
-      const newXp = res.data.xp ?? 0
-      if (newXp > globalXp.value && globalXp.value > 0) {
-        isXpAnimating.value = true
-        playXpSound()
-        window.setTimeout(() => {
-          isXpAnimating.value = false
-        }, 1500)
-      }
-      globalXp.value = newXp
-      globalLevel.value = res.data.level ? (typeof res.data.level === 'number' ? res.data.level : 2) : 1
-    }
-  } catch {
-    // Non-bloccante sul rendering della navbar
+  const prevXp = globalXp.value
+  await syncLevelState(force)
+  if (globalXp.value > prevXp && prevXp > 0) {
+    isXpAnimating.value = true
+    playXpSound()
+    window.setTimeout(() => {
+      isXpAnimating.value = false
+    }, 1500)
   }
 }
 
@@ -568,7 +566,19 @@ async function handleLogout() {
                   </span>
                 </div>
                 <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 w-[68%] rounded-full"></div>
+                  <div
+                    class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full transition-all duration-500"
+                    :style="{ width: `${globalProgressPercent}%` }"
+                  ></div>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400">
+                  <span class="text-cyan-300 font-bold">{{ globalRankTitle }}</span>
+                  <span v-if="globalXpToNextLevel > 0">-{{ globalXpToNextLevel }} XP al Lv.{{ globalLevel + 1 }}</span>
+                  <span v-else class="text-amber-300 font-bold">MAX TIER</span>
+                </div>
+                <div class="px-2 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[10px] text-slate-300 flex items-center justify-between">
+                  <span>🎁 {{ globalPerkTitle }}</span>
+                  <span class="text-emerald-400 font-bold">{{ globalApiRateLimit }}</span>
                 </div>
                 <NuxtLink
                   v-if="isUserLoggedIn"

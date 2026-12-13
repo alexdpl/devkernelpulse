@@ -11,8 +11,8 @@ import DKPnodesRichEditor from '~/components/DKPnodesRichEditor.vue'
 import { buildCategoryNodeTree } from '~/composables/useDkpNodes'
 
 useDkpSeo({
-  title: 'Pannello Riservato Utente — DevKernelPulse v2.6-PURE-SQL',
-  description: 'Gestisci il tuo profilo, gli articoli pubblicati, i certificati Proof of Code Vault e le tue API keys su DevKernelPulse v2.6-PURE-SQL.',
+  title: 'Pannello Riservato Utente — DevKernelPulse v2.7.0-PURE-SQL-NEXT',
+  description: 'Gestisci il tuo profilo, gli articoli pubblicati, i certificati Proof of Code Vault e le tue API keys su DevKernelPulse v2.7.0-PURE-SQL-NEXT.',
   noindex: true
 })
 
@@ -1042,7 +1042,7 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
       <!-- PANNELLO 1: PROFILO & SOCIAL -->
       <section v-if="activeTab === 'profile'" class="bg-dkp-card/95 border border-dkp-border card-glow rounded-2xl p-6 sm:p-8 shadow-2xl">
         <h2 class="text-xl font-bold text-white mb-1">Informazioni Developer</h2>
-        <p class="text-slate-400 text-xs sm:text-sm mb-6 font-mono">Personalizza l'aspetto del tuo profilo pubblico e collega i tuoi canali social su DKP v2.6-PURE-SQL.</p>
+        <p class="text-slate-400 text-xs sm:text-sm mb-6 font-mono">Personalizza l'aspetto del tuo profilo pubblico e collega i tuoi canali social su DKP v2.7.0-PURE-SQL-NEXT.</p>
 
         <form @submit.prevent="saveProfile" class="flex flex-col gap-5">
           <div class="flex flex-col gap-2">

@@ -9,11 +9,20 @@ function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
 }
 
+function computeUnifiedLevel(xp: number) {
+  const safeXp = Math.max(0, Math.floor(Number(xp) || 0))
+  if (safeXp >= 10000) return { level: 5, rankTitle: 'S-TIER SOVEREIGN', nextLevelXp: 10000 }
+  if (safeXp >= 5000) return { level: 4, rankTitle: 'PULSE ARCHITECT', nextLevelXp: 10000 }
+  if (safeXp >= 2000) return { level: 3, rankTitle: 'CORE PIONEER', nextLevelXp: 5000 }
+  if (safeXp >= 500) return { level: 2, rankTitle: 'VERIFIED BUILDER', nextLevelXp: 2000 }
+  return { level: 1, rankTitle: 'KERNEL INITIATE', nextLevelXp: 500 }
+}
+
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
   const db = await getDb()
   if (!db) {
-    return { success: true, data: { xp: 0, level: 'Kernel Initiate', badges: [] } }
+    return { success: true, data: { xp: 0, level: 1, rankTitle: 'KERNEL INITIATE', nextLevelXp: 500, badges: [] } }
   }
 
   try {
@@ -43,11 +52,12 @@ export default defineEventHandler(async (event) => {
     }
 
     if (!userRow?.id) {
-      return { success: true, data: { xp: 0, level: 'Kernel Initiate', badges: [] } }
+      return { success: true, data: { xp: 0, level: 1, rankTitle: 'KERNEL INITIATE', nextLevelXp: 500, badges: [] } }
     }
 
     const wallet = await ensureUserWallet(db, Number(userRow.id)).catch(() => null)
-    const totalXp = Number(wallet?.xp_balance ?? userRow.xp ?? 0)
+    const totalXp = Math.max(Number(wallet?.xp_balance ?? 0), Number(userRow.xp ?? 0))
+    const meta = computeUnifiedLevel(totalXp)
 
     const badgesRes = await db.execute(sql`
       SELECT b.name
@@ -58,23 +68,19 @@ export default defineEventHandler(async (event) => {
     `).catch(() => [])
     const badges = extractRows(badgesRes).map((b: any) => String(b.name)).filter(Boolean)
 
-    let level = 'COMMUNITY MEMBER'
-    if (totalXp >= 10000) level = 'S-TIER ARCHITECT'
-    else if (totalXp >= 5000) level = 'PULSE ARCHITECT'
-    else if (totalXp >= 2000) level = 'CORE PIONEER'
-    else if (totalXp >= 500) level = 'VERIFIED BUILDER'
-
     return {
       success: true,
       data: {
         xp: totalXp,
         pulseBalance: Number(wallet?.pulse_balance ?? userRow.pulse_balance ?? 0),
-        level,
+        level: meta.level,
+        rankTitle: meta.rankTitle,
+        nextLevelXp: meta.nextLevelXp,
         badges: badges.length > 0 ? badges : ['Developer Member']
       }
     }
   } catch (err: any) {
-    console.error('? Errore gamification:', err)
-    return { success: true, data: { xp: 0, level: 'COMMUNITY MEMBER', badges: [] } }
+    console.error('[DKP GAMIFICATION ERROR]:', err)
+    return { success: true, data: { xp: 0, level: 1, rankTitle: 'KERNEL INITIATE', nextLevelXp: 500, badges: [] } }
   }
 })

@@ -5,7 +5,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'AI Repository & Link Scanner v2.6 - DevKernelPulse',
-  description: 'Analisi repository, dipendenze, link tecnici e pattern architetturali con Sentinel AI su DevKernelPulse v2.6-PURE-SQL.',
+  description: 'Analisi repository, dipendenze, link tecnici e pattern architetturali con Sentinel AI su DevKernelPulse v2.7.0-PURE-SQL-NEXT.',
   type: 'website',
   canonicalPath: '/tools/ai-repo-scanner'
 })
@@ -77,7 +77,7 @@ async function notarizeToVault() {
             score: scanResult.value.overallScore,
             tier: scanResult.value.rankTier,
             stack: scanResult.value.detectedStack,
-            engine: 'DKP-v2.6-PURE-SQL'
+            engine: 'DKP-v2.7.0-PURE-SQL-NEXT'
           },
           null,
           2
@@ -123,7 +123,7 @@ function loadPreset(url: string) {
 
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6 relative z-10">
         <span class="inline-block bg-emerald-500/10 text-emerald-400 border border-emerald-500/50 px-4 py-1.5 rounded-full text-xs font-mono font-black tracking-widest shadow-[0_0_15px_rgba(16,185,129,0.15)]">
-          DKP AI CORE ENGINE v2.6-PURE-SQL
+          DKP AI CORE ENGINE v2.7.0-PURE-SQL-NEXT
         </span>
         <NuxtLink to="/tools" class="text-sky-400 text-xs sm:text-sm font-bold hover:text-sky-300 hover:underline transition-colors no-underline">
           &larr; Torna al Toolkit

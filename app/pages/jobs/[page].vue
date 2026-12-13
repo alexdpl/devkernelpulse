@@ -5,8 +5,8 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 useDkpSeo({
-  title: 'SDK Ufficiale @devkernelpulse/sdk v2.6-PURE-SQL  Integrazione TS/JS & CLI',
-  description: 'Documentazione e guida rapida v2.6-PURE-SQL per integrare il motore AI Trinity, il Vault, l\'Editorial Hub e la moderazione Sentinel tramite SDK e CLI Toolkit.'
+  title: 'SDK Ufficiale @devkernelpulse/sdk v2.7.0-PURE-SQL-NEXT  Integrazione TS/JS & CLI',
+  description: 'Documentazione e guida rapida v2.7.0-PURE-SQL-NEXT per integrare il motore AI Trinity, il Vault, l\'Editorial Hub e la moderazione Sentinel tramite SDK e CLI Toolkit.'
 })
 
 const activeLang = ref<'node' | 'python' | 'go' | 'cli'>('node')
@@ -17,7 +17,7 @@ const npmInstall = 'npm install @devkernelpulse/sdk@latest'
 
 const sdkMainExample = `import { DKPClient } from '@devkernelpulse/sdk'
 
-// 1. Inizializzazione del client unificato v2.6-PURE-SQL
+// 1. Inizializzazione del client unificato v2.7.0-PURE-SQL-NEXT
 const dkp = new DKPClient({
   apiKey: process.env.DKP_API_KEY, // Inizia con dkp_live_
   environment: 'production'
@@ -114,7 +114,7 @@ function copySnippet(key: string, text: string) {
 
         <div class="inline-flex items-center gap-3 mb-4 flex-wrap justify-center font-mono relative z-10">
           <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 text-xs font-extrabold px-3.5 py-1 rounded-full">
-            v2.6-PURE-SQL Specification
+            v2.7.0-PURE-SQL-NEXT Specification
           </span>
           <span class="bg-purple-500/15 text-purple-300 border border-purple-500/40 text-xs font-extrabold px-3.5 py-1 rounded-full">
              Sentinel AI v2.6 Active
@@ -173,7 +173,7 @@ function copySnippet(key: string, text: string) {
         <div class="text-3xl shrink-0"></div>
         <div>
           <h3 class="text-purple-300 text-base sm:text-lg font-extrabold mb-1.5">
-             Protezione Ecosistema: Pulse Sentinel AI v2.6-PURE-SQL
+             Protezione Ecosistema: Pulse Sentinel AI v2.7.0-PURE-SQL-NEXT
           </h3>
           <p class="text-slate-300 text-xs sm:text-sm leading-relaxed m-0">
             Ogni chiamata API, comando CLI e richiesta SDK e monitorata in tempo reale dal nostro <strong class="text-white">Firewall Euristico con analisi SAST/AST</strong> e query Pure SQL parametrizzate. Tentativi di <strong class="text-white">Prompt Injection</strong>, <strong class="text-white">Rate Limit Abuse</strong> o <strong class="text-white">Payload Maliziosi</strong> comportano il <strong class="text-rose-400">BAN PERMANENTE dell'IP</strong> e la revoca immediata delle chiavi API dall'Hub.
@@ -328,7 +328,7 @@ function copySnippet(key: string, text: string) {
             <div v-if="activeCliCmd === 'vault'">
               <h4 class="text-white font-bold text-base mb-1.5">Notarizzazione Crittografica nel Vault</h4>
               <p class="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">Genera la marcatura SHA-256 e ottieni il certificato immutabile di notarizzazione (+100 XP):</p>
-              <pre class="bg-[#050811] border border-slate-800 p-4 rounded-xl text-emerald-400 font-mono text-xs sm:text-sm m-0 overflow-x-auto"><code>dkp vault notarize ./dist/bundle.js --title "Release v2.6-PURE-SQL"</code></pre>
+              <pre class="bg-[#050811] border border-slate-800 p-4 rounded-xl text-emerald-400 font-mono text-xs sm:text-sm m-0 overflow-x-auto"><code>dkp vault notarize ./dist/bundle.js --title "Release v2.7.0-PURE-SQL-NEXT"</code></pre>
             </div>
 
             <div v-if="activeCliCmd === 'status'">

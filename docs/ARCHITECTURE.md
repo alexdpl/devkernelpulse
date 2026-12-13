@@ -25,7 +25,7 @@ devkernelpulse.org: Applicazione Web Principale (News, Editorial Blog, Community
 Plaintext
 ├── .github/              <-- Workflows CI/CD (CodeQL, Gitleaks, npm-audit, CI)
 ├── app/                  <-- Pagine Nuxt 4, componenti (DkpEditor, Nodes), composables
-├── docs/                 <-- Documentazione tecnica (STANDARDS_v.2.6.md, API-SPEC.md, ecc.)
+├── docs/                 <-- Documentazione tecnica (STANDARDS_v2.7.0.md, API-SPEC.md, ecc.)
 ├── drizzle/              <-- Migrazioni e schema SQL di riferimento
 ├── patches/              <-- Patch dipendenze (braces@3.0.3.patch)
 ├── sdk/                  <-- Pacchetto ufficiale @devkernelpulse/sdk (v1.1.0)

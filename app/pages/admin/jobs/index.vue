@@ -218,7 +218,7 @@ const filteredJobs = computed(() => {
   <DkpAdminShell
     title="Control Center Opportunità Tech"
     subtitle="Pubblica annunci di lavoro tech, gestisci la visibilità in piattaforma e sincronizza i feed in tempo reale da RemoteOK."
-    badge="DKP TECH JOBS HUB v2.6-PURE-SQL"
+    badge="DKP TECH JOBS HUB v2.7.0-PURE-SQL-NEXT"
     seo-title="Tech Jobs Hub v2.6 — DKP Admin Center"
     seo-description="Gestione offerte di lavoro tech, pubblicazione annunci e sincronizzazione automatica."
   >

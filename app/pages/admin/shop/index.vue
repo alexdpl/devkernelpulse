@@ -284,7 +284,7 @@ async function runRealStripeTest(plan: ApiPlanItem) {
   <DkpAdminShell
     title="Shop, DKP ADS & Dev Library"
     subtitle="Monitora in tempo reale impressioni, click e campagne sponsor su Neon DB, gestisci le licenze API v2.6 e verifica la libreria affiliata Amazon."
-    badge="DKP v2.6-PURE-SQL MONETIZATION"
+    badge="DKP v2.7.0-PURE-SQL-NEXT MONETIZATION"
     seo-title="Shop, DKP ADS & Affiliate Control Center v2.6 — DKP Admin"
     seo-description="Gestione centralizzata del circuito DKP ADS su Neon Pure-SQL, licenze API v2.6 e affiliazioni Amazon Dev Library."
   >

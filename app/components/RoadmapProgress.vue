@@ -28,9 +28,9 @@ const pct = computed(() => {
 </script>
 
 <template>
-  <section class="dkp-progress-widget font-sans" aria-label="Avanzamento ecosistema DKP v2.6-PURE-SQL">
+  <section class="dkp-progress-widget font-sans" aria-label="Avanzamento ecosistema DKP v2.7.0-PURE-SQL-NEXT">
     <div class="row">
-      <span class="label">🚀 Ecosistema DKP <span class="version-tag font-mono">v2.6-PURE-SQL</span></span>
+      <span class="label">🚀 Ecosistema DKP <span class="version-tag font-mono">v2.7.0-PURE-SQL-NEXT</span></span>
       <NuxtLink to="/roadmap" class="pct font-mono">{{ pct }}%</NuxtLink>
     </div>
     <div
