@@ -23,7 +23,7 @@ onMounted(() => {
   <div class="min-h-screen bg-[#020420] text-slate-300 py-14 px-4 sm:px-6 font-sans flex items-center justify-center">
     <div class="max-w-xl w-full bg-[#090d16] border border-emerald-500/40 rounded-2xl p-6 sm:p-10 shadow-2xl text-center space-y-6">
       <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-xs font-extrabold uppercase">
-        DKP v2.7.0-PURE-SQL-NEXT CHECKOUT
+        DKP v2.8.0-PURE-SQL-NEXT CHECKOUT
       </span>
 
       <h1 class="text-2xl sm:text-3xl font-black text-white m-0">

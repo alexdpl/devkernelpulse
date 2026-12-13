@@ -272,7 +272,7 @@ export const bountiesRelations = relations(dkp_bounties, ({ one }) => ({
 }))
 
 /* ------------------------------------------------------------- */
-/* 6. DKP SENTINEL AI - BLACKLIST IP (v2.7.0-PURE-SQL-NEXT)                 */
+/* 6. DKP SENTINEL AI - BLACKLIST IP (v2.8.0-PURE-SQL-NEXT)                 */
 /* ------------------------------------------------------------- */
 export const ipBlacklist = pgTable('ip_blacklist', {
   id: serial('id').primaryKey(),

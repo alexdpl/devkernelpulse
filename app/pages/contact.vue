@@ -132,7 +132,7 @@ async function handleSubmit() {
 onMounted(() => { generateCaptcha() })
 
 useDkpSeo({
-  title: 'Contatti - DevKernelPulse v2.7.0',
+  title: 'Contatti - DevKernelPulse v2.8.0',
   description: 'Contatta il team di DevKernelPulse per supporto tecnico, segnalazioni di sicurezza e collaborazioni.',
   type: 'website',
   canonicalPath: '/contact'
@@ -154,7 +154,7 @@ useDkpSeo({
           <div class="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 font-mono relative z-10">
             <span class="bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-400 border border-emerald-500/40 px-3 py-0.5 rounded-full text-xs font-black uppercase tracking-wider">
-              DKP KERNEL DISPATCH v2.7.0-PURE-SQL-NEXT
+              DKP KERNEL DISPATCH v2.8.0-PURE-SQL-NEXT
             </span>
             <span class="text-xs text-slate-400">Firewall: <strong class="text-purple-400">Pulse Sentinel AI Active</strong></span>
           </div>
@@ -272,10 +272,10 @@ useDkpSeo({
 
             <div class="bg-gradient-to-br from-[#080d1a] to-purple-500/10 border border-purple-500/35 rounded-3xl p-6 shadow-xl">
               <span class="inline-block text-[11px] font-mono font-extrabold text-purple-300 bg-purple-500/15 border border-purple-500/40 px-2.5 py-1 rounded-md mb-3">
-                GCP ARMOR &amp; SENTINEL v2.7.0
+                GCP ARMOR &amp; SENTINEL v2.8.0
               </span>
               <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
-                Tutti i messaggi inviati tramite questo modulo sono validati con tracciamento consenso GDPR e protetti dal firewall euristico <strong class="text-white">Pulse Sentinel AI v2.7.0-PURE-SQL-NEXT</strong>.
+                Tutti i messaggi inviati tramite questo modulo sono validati con tracciamento consenso GDPR e protetti dal firewall euristico <strong class="text-white">Pulse Sentinel AI v2.8.0-PURE-SQL-NEXT</strong>.
               </p>
             </div>
           </aside>

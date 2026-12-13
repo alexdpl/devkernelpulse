@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import { queryRows } from '~~/server/utils/pureSql'
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
   const method = event.method
 
   if (method === 'GET') {
@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
       FROM blog_categories
       ORDER BY name ASC
     `)
-    return { ok: true, version: 'v2.7.0-PURE-SQL-NEXT', categories }
+    return { ok: true, version: 'v2.8.0-PURE-SQL-NEXT', categories }
   }
 
   if (method === 'POST') {
@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
       SET name = EXCLUDED.name, description = EXCLUDED.description
       RETURNING id, name, slug, description
     `)
-    return { ok: true, version: 'v2.7.0-PURE-SQL-NEXT', category: rows[0] }
+    return { ok: true, version: 'v2.8.0-PURE-SQL-NEXT', category: rows[0] }
   }
 
   if (method === 'DELETE') {
@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
     if (!id) throw createError({ statusCode: 400, statusMessage: 'Category id required' })
 
     await queryRows(sql`DELETE FROM blog_categories WHERE id = ${id}`)
-    return { ok: true, version: 'v2.7.0-PURE-SQL-NEXT', deletedId: id }
+    return { ok: true, version: 'v2.8.0-PURE-SQL-NEXT', deletedId: id }
   }
 
   throw createError({ statusCode: 405, statusMessage: 'Method Not Allowed' })

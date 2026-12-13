@@ -4,7 +4,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Bounty Board & $PULSE Economy Hub — DevKernelPulse v2.7.0-PURE-SQL-NEXT',
+  title: 'Bounty Board & $PULSE Economy Hub — DevKernelPulse v2.8.0-PURE-SQL-NEXT',
   description: 'Guadagna token $PULSE e XP risolvendo issue open-source, notarizzando audit ed esplorando il Rewards Store ufficiale DKP.'
 })
 

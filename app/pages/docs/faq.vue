@@ -135,7 +135,7 @@ const filteredFaqData = computed(() => {
 })
 
 useDkpSeo({
-  title: 'Technical FAQ v2.7.0-PURE-SQL-NEXT - DevKernelPulse',
+  title: 'Technical FAQ v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
   description: 'FAQ tecniche complete su DevKernelPulse v2.6: Sentinel DocKeeper & ArchGuard, Blockchain Vault Ledger unificato, Albero Nodi e Pure SQL.',
   type: 'website',
   canonicalPath: '/docs/faq'
@@ -170,7 +170,7 @@ useDkpSeo({
         <!-- HERO + RICERCA -->
         <header class="bg-[#090d16] border border-slate-800 rounded-3xl p-6 sm:p-10 text-center shadow-2xl space-y-4">
           <span class="inline-block bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono text-xs font-extrabold px-3 py-1 rounded-full">
-            KNOWLEDGE BASE &bull; v2.7.0-PURE-SQL-NEXT
+            KNOWLEDGE BASE &bull; v2.8.0-PURE-SQL-NEXT
           </span>
           <h1 class="text-2xl sm:text-4xl font-black text-white m-0">
             Technical FAQ &amp; Architettura DKP

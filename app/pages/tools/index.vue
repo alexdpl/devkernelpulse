@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 useDkpSeo({
-  title: 'Developer Tools & Utility - DevKernelPulse Kernel v2.7-NEXT',
+  title: 'Developer Tools & Utility - DevKernelPulse Kernel v2.8-NEXT',
   description: 'Suite completa di strumenti per sviluppatori e ingegneri AI: Proof of Code Vault SHA-256, OpenUI Studio, AI Repo Scanner, Terminal Web Shell, AI Scanner e CLI Toolkit.',
   type: 'website',
   canonicalPath: '/tools'

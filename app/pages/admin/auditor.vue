@@ -25,8 +25,8 @@ onMounted(refreshAudit)
   <DkpAdminShell
     title="Area Security, Vault & Compliance Auditor"
     subtitle="Verifica telemetria NeonDB Pure SQL, latenza API Gateway, integrità SHA-256 Vault e log Sentinel."
-    badge="WORKSPACE AUDITOR • v2.7.0"
-    seo-title="Area Auditor — DKP v2.7"
+    badge="WORKSPACE AUDITOR • v2.8.0"
+    seo-title="Area Auditor — DKP v2.8"
   >
     <template #actions>
       <button type="button" @click="refreshAudit" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs font-mono cursor-pointer">

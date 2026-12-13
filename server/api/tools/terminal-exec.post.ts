@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     const db = await getDb()
 
     if (cmd === 'help' || cmd === 'dkp help') {
-      output = `DKP Terminal v2.7.0-PURE-SQL-NEXT - Comandi Supportati:
+      output = `DKP Terminal v2.8.0-PURE-SQL-NEXT - Comandi Supportati:
   dkp info       - Mostra dettagli architetturali del kernel
   dkp ping       - Verifica latenza API Gateway e Neon DB
   dkp stats      - Visualizza livello e XP totali del profilo
@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
 
 Suggerimento: prova "dkp hack" per sbloccare +50 XP bonus.`
     } else if (cmd === 'dkp info') {
-      output = `DevKernelPulse (DKP) OS v2.7.0-PURE-SQL-NEXT
+      output = `DevKernelPulse (DKP) OS v2.8.0-PURE-SQL-NEXT
 - Engine: Nuxt 4 Nitro Serverless
 - Database: PostgreSQL (Neon Pure SQL)
 - Security: Sentinel SAST + Proof-of-Code SHA-256 Vault

@@ -4,7 +4,7 @@ import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Docs: DKP Gamification System XP, Badges & Quests — v2.7.0-PURE-SQL-NEXT',
+  title: 'Docs: DKP Gamification System XP, Badges & Quests — v2.8.0-PURE-SQL-NEXT',
   description: 'Guida completa alla Gamification DKP: tabella XP, Founding Members #001-#100, Streak 7/30/100 giorni, Wallet XP e Shop.',
   type: 'article',
   canonicalPath: '/docs/gamification'

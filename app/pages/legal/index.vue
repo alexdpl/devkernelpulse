@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useDkpSeo({
-  title: 'Note Legali & Governance — DevKernelPulse v2.7.0',
-  description: 'Documenti legali e governance di DevKernelPulse v2.7.0 Pure SQL Next: Privacy Policy GDPR, Cookie Policy e Termini di Servizio.',
+  title: 'Note Legali & Governance — DevKernelPulse v2.8.0',
+  description: 'Documenti legali e governance di DevKernelPulse v2.8.0 Pure SQL Next: Privacy Policy GDPR, Cookie Policy e Termini di Servizio.',
   type: 'website',
   canonicalPath: '/legal'
 })
@@ -10,12 +10,12 @@ useDkpSeo({
 <template>
   <DkpLayout
     title="Note Legali, Governance & Policy"
-    subtitle="Privacy Policy GDPR, Cookie Policy, Termini di Servizio e Linee Guida (Kernel v2.7.0-PURE-SQL-NEXT)"
+    subtitle="Privacy Policy GDPR, Cookie Policy, Termini di Servizio e Linee Guida (Kernel v2.8.0-PURE-SQL-NEXT)"
     :show-sidebar-ads="true"
   >
     <div class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-6 sm:p-8 space-y-5 card-glow">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-xs font-bold">
-        KERNEL v2.7.0-PURE-SQL-NEXT • COMPLIANCE &amp; GOVERNANCE
+        KERNEL v2.8.0-PURE-SQL-NEXT • COMPLIANCE &amp; GOVERNANCE
       </div>
       <h2 class="text-2xl font-extrabold text-white m-0">Documenti Legali Ufficiali</h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">

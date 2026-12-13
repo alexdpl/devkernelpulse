@@ -10,7 +10,7 @@ function extractRows(res: any): any[] {
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
   const start = Date.now()
   const db = await getDb()
@@ -65,7 +65,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     success: true,
-    version: 'v2.7.0-PURE-SQL-NEXT',
+    version: 'v2.8.0-PURE-SQL-NEXT',
     checkedAt: new Date().toISOString(),
     latencyMs: Date.now() - start,
     dbStatus,

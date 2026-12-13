@@ -41,7 +41,7 @@ const endpoints: Endpoint[] = [
 }`,
     responseExample: `{
   "success": true,
-  "engine": "v2.7.0-PURE-SQL-NEXT",
+  "engine": "v2.8.0-PURE-SQL-NEXT",
   "audit": {
     "score": 42,
     "grade": "D",
@@ -67,7 +67,7 @@ const endpoints: Endpoint[] = [
     params: [{ name: 'limit', type: 'number', required: false, desc: 'Numero massimo di record restituiti (default: 50)' }],
     responseExample: `{
   "success": true,
-  "engine": "v2.7.0-PURE-SQL-NEXT",
+  "engine": "v2.8.0-PURE-SQL-NEXT",
   "entries": [
     {
       "vaultHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -123,7 +123,7 @@ const endpoints: Endpoint[] = [
     responseExample: `{
   "success": true,
   "node_id": "nd_992140",
-  "engine": "v2.7.0-PURE-SQL-NEXT",
+  "engine": "v2.8.0-PURE-SQL-NEXT",
   "moderation": {
     "status": "APPROVED",
     "sentinel_model": "google/gemini-2.0-flash-exp:free",
@@ -152,7 +152,7 @@ const endpoints: Endpoint[] = [
 }`,
     responseExample: `{
   "status": "notarized",
-  "engine": "v2.7.0-PURE-SQL-NEXT",
+  "engine": "v2.8.0-PURE-SQL-NEXT",
   "vault_id": "vlt_88120491",
   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "timestamp": "2026-11-28T07:50:00Z",
@@ -172,7 +172,7 @@ const endpoints: Endpoint[] = [
     params: [{ name: 'format', type: 'string', required: false, desc: 'Formato di output dei dati (json | xml, default: json)' }],
     responseExample: `{
   "success": true,
-  "message": "Accesso autorizzato alle API commerciali DevKernelPulse v2.7.0-PURE-SQL-NEXT",
+  "message": "Accesso autorizzato alle API commerciali DevKernelPulse v2.8.0-PURE-SQL-NEXT",
   "clientContext": {
     "keyId": 42,
     "keyName": "App Produzione Mobile",
@@ -232,12 +232,12 @@ const endpoints: Endpoint[] = [
     params: [],
     responseExample: `{
   "success": true,
-  "engine": "v2.7.0-PURE-SQL-NEXT",
+  "engine": "v2.8.0-PURE-SQL-NEXT",
   "data": [
     {
       "id": 88,
       "slug": "migrazione-dkp-v26-pure-sql",
-      "title": "Architettura DevKernelPulse v2.7.0-PURE-SQL-NEXT",
+      "title": "Architettura DevKernelPulse v2.8.0-PURE-SQL-NEXT",
       "categoryName": "System Architecture",
       "isVerified": true,
       "views": 340,
@@ -391,7 +391,7 @@ useDkpSeo({
             <div class="flex items-center gap-2.5">
               <h2 class="text-white font-extrabold text-base sm:text-lg m-0">DKP API Console</h2>
               <span class="text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 px-2.5 py-0.5 rounded-md font-black">
-                v2.7.0-PURE-SQL-NEXT
+                v2.8.0-PURE-SQL-NEXT
               </span>
             </div>
 

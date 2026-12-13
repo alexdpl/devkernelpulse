@@ -18,7 +18,7 @@ const isAuthenticated = auth.isAuthenticated || ref(true)
 const dkpApiKey = ref('')
 const selectedModel = ref('dkp-coder')
 const systemPrompt = ref(
-  'Sei il Kernel Architect di DevKernelPulse v2.7.0-PURE-SQL-NEXT ed esperto di OpenUI. Quando scrivi codice HTML o interfacce utente, avvolgile sempre in un blocco ```html ... ``` completo di Tailwind CSS in modo che possano essere renderizzate in tempo reale.'
+  'Sei il Kernel Architect di DevKernelPulse v2.8.0-PURE-SQL-NEXT ed esperto di OpenUI. Quando scrivi codice HTML o interfacce utente, avvolgile sempre in un blocco ```html ... ``` completo di Tailwind CSS in modo che possano essere renderizzate in tempo reale.'
 )
 const temperature = ref(0.7)
 const maxTokens = ref(8192)
@@ -317,7 +317,7 @@ async function notarizeToVault() {
       <div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="bg-purple-500/10 text-purple-400 border border-purple-500/30 px-3.5 py-1 rounded-full text-[11px] font-mono font-black tracking-widest uppercase">
-            DKP NEURAL ENGINE v2.7.0-PURE-SQL-NEXT + OPENUI
+            DKP NEURAL ENGINE v2.8.0-PURE-SQL-NEXT + OPENUI
           </span>
           <button
             type="button"

@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import { queryRows } from '~~/server/utils/pureSql'
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
   const start = performance.now()
   await queryRows(sql`SELECT 1`)
@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   return {
     ok: true,
     status: 'healthy',
-    version: 'v2.7.0-PURE-SQL-NEXT',
+    version: 'v2.8.0-PURE-SQL-NEXT',
     dbLatencyMs,
     timestamp: new Date().toISOString()
   }

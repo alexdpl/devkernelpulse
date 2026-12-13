@@ -1,6 +1,6 @@
-# DevKernelPulse — Engineering & Security Standards (`v2.7.0-PURE-SQL-NEXT`)
+# DevKernelPulse — Engineering & Security Standards (`v2.8.0-PURE-SQL-NEXT`)
 
-> **Canonical Specification:** `docs/STANDARDS_v2.7.0.md` (supersedes `docs/STANDARDS_v2.7.0.md`)
+> **Canonical Specification:** `docs/STANDARDS_v2.8.0.md` (supersedes `docs/STANDARDS_v2.8.0.md`)
 > **Lead Architect:** Alessandro De Paola (`@alexdpl`)
 > **Stack:** Nuxt 3 (Nitro Edge) &bull; Neon Serverless PostgreSQL (Pure SQL) &bull; GCP Cloud Run (`europe-west4`)
 
@@ -15,7 +15,7 @@
   - `HEAVY`: quarantena immediata (`guardian_bot`) su XSS/SQLi/Spam o audit `google/gemini-2.5-pro`.
 - Sweep schedulati deduplicati su `sentinel_logs` con esclusione automatica di payload di test.
 
-## 3. DKP Mail Nexus v2.7 & Unified XP (`useDkpLevel`)
+## 3. DKP Mail Nexus v2.8 & Unified XP (`useDkpLevel`)
 - Recapito resiliente in cascata: `Resend HTTPS -> Brevo HTTPS -> SMTP -> pulse_mail_messages`.
 - Livelli unificati `Lv.1`–`Lv.5` sincronizzati tra `wallet.xp_balance` e `users.xp`.
 - Notarizzazione SHA-256 su `vault_certs` e tracciamento consenso GDPR (`gdpr_accepted_at`).

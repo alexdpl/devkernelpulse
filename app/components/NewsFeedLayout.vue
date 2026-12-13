@@ -165,7 +165,7 @@ if (import.meta.client && !(window as any).__dkpNavXpBound) {
       <div class="title-group">
         <span class="feed-icon">{{ icon }}</span>
         <h1 class="feed-title">{{ title }}</h1>
-        <span class="gold-badge">v2.7.0-PURE-SQL-NEXT</span>
+        <span class="gold-badge">v2.8.0-PURE-SQL-NEXT</span>
       </div>
       
       <NuxtLink :to="`/submit?type=${section}`" class="btn-submit-xp">

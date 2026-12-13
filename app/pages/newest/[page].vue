@@ -92,7 +92,7 @@ function populateFallbackArticles() {
 }
 
 useHead({
-  title: `Blog Vault — Pagina ${currentPage.value} — DevKernelPulse v2.7.0-PURE-SQL-NEXT`,
+  title: `Blog Vault — Pagina ${currentPage.value} — DevKernelPulse v2.8.0-PURE-SQL-NEXT`,
   meta: [
     { name: 'description', content: `Pagina ${currentPage.value} degli articoli e approfondimenti editoriali del team DevKernelPulse.` }
   ]
@@ -109,7 +109,7 @@ useHead({
           <div class="inline-flex items-center gap-2 bg-[#020420] border border-emerald-500/30 px-3 py-1 rounded-full w-fit mb-2">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span class="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-widest">
-              ⚡ DKP BLOG VAULT • v2.7.0-PURE-SQL-NEXT
+              ⚡ DKP BLOG VAULT • v2.8.0-PURE-SQL-NEXT
             </span>
           </div>
           <h1 class="text-2xl font-bold text-white font-sans">📚 DKP Blog <span class="text-emerald-400">Vault</span></h1>

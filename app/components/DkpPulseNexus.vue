@@ -80,7 +80,7 @@ const modeOptions: Array<{ id: 'auto' | 'flash' | 'coder' | 'pro'; label: string
 ]
 
 const formatShortModel = (raw?: string): string => {
-  if (!raw) return 'trinity-v2.7'
+  if (!raw) return 'trinity-v2.8'
   return raw
     .replace(/^[^/]+\//, '')
     .replace(/:free$/i, '')
@@ -88,13 +88,13 @@ const formatShortModel = (raw?: string): string => {
 }
 
 const initWelcomeMessage = () => {
-  let welcomeText = 'Benvenuto su DKP Pulse Nexus v2.7-NEXT! Effettua il login per accedere al Kernel.'
+  let welcomeText = 'Benvenuto su DKP Pulse Nexus v2.8-NEXT! Effettua il login per accedere al Kernel.'
 
   if (isLogged.value) {
     if (userRole.value === 'ADMIN') {
-      welcomeText = `Bentornato, Amministratore ${userName.value}. Kernel Nexus v2.7-NEXT con Trinity Router attivo.`
+      welcomeText = `Bentornato, Amministratore ${userName.value}. Kernel Nexus v2.8-NEXT con Trinity Router attivo.`
     } else {
-      welcomeText = `Benvenuto nel Kernel v2.7-NEXT, ${userName.value}! Connessione neurale stabilita. Come posso assisterti?`
+      welcomeText = `Benvenuto nel Kernel v2.8-NEXT, ${userName.value}! Connessione neurale stabilita. Come posso assisterti?`
     }
   }
 
@@ -191,7 +191,7 @@ const handleSend = async () => {
 
     const aiResponse = res?.message?.text || 'Non riesco a connettermi al Kernel neurale in questo momento. Riprova tra poco.'
     const xpEarned = Number(res?.message?.xpEarned ?? 10)
-    const usedModel = res?.modelUsed || res?.message?.modelUsed || 'trinity-v2.7'
+    const usedModel = res?.modelUsed || res?.message?.modelUsed || 'trinity-v2.8'
     activeModelLabel.value = formatShortModel(usedModel)
 
     messages.value.push({
@@ -210,7 +210,7 @@ const handleSend = async () => {
           body: {
             amount: xpEarned,
             actionType: 'CHAT_NEXUS',
-            description: 'Interazione con Pulse Nexus v2.7-NEXT'
+            description: 'Interazione con Pulse Nexus v2.8-NEXT'
           }
         }).catch(() => {})
       }
@@ -222,7 +222,7 @@ const handleSend = async () => {
   } catch {
     messages.value.push({
       id: Date.now(),
-      text: '⚠️ Errore di connessione al DKP Nexus v2.7-NEXT.',
+      text: '⚠️ Errore di connessione al DKP Nexus v2.8-NEXT.',
       sender: 'nexus',
       time: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
       isSystem: true
@@ -254,7 +254,7 @@ const clearChat = () => {
               <div>
                 <h3 class="text-white font-extrabold text-sm flex items-center gap-2 m-0">
                   DKP Pulse Nexus
-                  <span class="bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] px-1.5 py-0.5 rounded font-mono tracking-wide">v2.7-NEXT</span>
+                  <span class="bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] px-1.5 py-0.5 rounded font-mono tracking-wide">v2.8-NEXT</span>
                 </h3>
                 <p class="text-sky-400 text-[10px] uppercase font-bold tracking-wider mt-0.5 m-0 font-mono">
                   Trinity Router &bull; {{ activeModelLabel }}
@@ -330,7 +330,7 @@ const clearChat = () => {
                     +{{ msg.xpEarned }} XP
                   </span>
                   <span class="text-[9px] font-bold text-sky-300 border border-sky-500/30 px-1.5 py-0.5 rounded">
-                    {{ msg.modelUsed || 'v2.7' }}
+                    {{ msg.modelUsed || 'v2.8' }}
                   </span>
                 </div>
               </div>
@@ -358,7 +358,7 @@ const clearChat = () => {
               <div class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce"></div>
               <div class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0.15s"></div>
               <div class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
-              <span class="text-xs font-mono text-emerald-400/80 ml-2">Trinity Engine v2.7...</span>
+              <span class="text-xs font-mono text-emerald-400/80 ml-2">Trinity Engine v2.8...</span>
             </div>
           </div>
         </div>
@@ -370,7 +370,7 @@ const clearChat = () => {
             <input
               v-model="inputQuery"
               type="text"
-              :placeholder="isLogged ? `Comunica col Kernel v2.7, ${userName}...` : 'Fai il login per interagire...'"
+              :placeholder="isLogged ? `Comunica col Kernel v2.8, ${userName}...` : 'Fai il login per interagire...'"
               :disabled="isTyping || !isLogged"
               class="flex-1 bg-[#020412] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 outline-none focus:border-emerald-500 focus:shadow-[0_0_15px_rgba(0,220,130,0.15)] transition-all disabled:opacity-50"
             />
@@ -391,7 +391,7 @@ const clearChat = () => {
       @click="isOpen = !isOpen"
       class="group flex items-center gap-3 bg-[#090d16]/90 backdrop-blur-md border border-slate-700 text-white px-5 py-3.5 rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.5),0_0_15px_rgba(0,220,130,0.1)] hover:border-emerald-500 hover:-translate-y-1 transition-all duration-300 relative z-50 cursor-pointer"
       :class="{ 'border-emerald-500 bg-[#020420] scale-95': isOpen }"
-      title="Apri DKP Pulse Nexus AI v2.7-NEXT"
+      title="Apri DKP Pulse Nexus AI v2.8-NEXT"
     >
       <div class="absolute inset-0 bg-emerald-500/10 rounded-full blur-md group-hover:bg-emerald-500/30 transition-all opacity-0 group-hover:opacity-100"></div>
 
@@ -402,7 +402,7 @@ const clearChat = () => {
 
       <span class="relative z-10 text-xl">🤖</span>
       <span class="relative z-10 font-extrabold text-sm tracking-wide text-slate-200 group-hover:text-emerald-400 transition-colors hidden sm:flex items-center gap-2">
-        Nexus <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0.5 rounded font-mono uppercase tracking-wider">v2.7</span>
+        Nexus <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0.5 rounded font-mono uppercase tracking-wider">v2.8</span>
       </span>
     </button>
   </div>

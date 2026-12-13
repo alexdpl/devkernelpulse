@@ -101,8 +101,8 @@ onMounted(fetchUsers)
   <DkpAdminShell
     title="Utenti & RBAC Access Control"
     subtitle="Gestisci i ruoli operativi (SUPERADMIN, REDAZIONE, MODERATORE, CURATOR, AUDITOR, BUILDER, USER) e la sicurezza account."
-    badge="IAM & RBAC v2.7"
-    seo-title="Utenti & RBAC — DKP Admin v2.7"
+    badge="IAM & RBAC v2.8"
+    seo-title="Utenti & RBAC — DKP Admin v2.8"
   >
     <template #actions>
       <button type="button" @click="fetchUsers" class="px-4 py-2.5 rounded-xl bg-dkp-bg border border-dkp-border text-cyan-400 font-bold cursor-pointer">

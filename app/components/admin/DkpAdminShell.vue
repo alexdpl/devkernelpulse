@@ -13,10 +13,10 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  subtitle: 'Cruscotto operativo v2.7.0 Pure SQL Next • Sentinel Network & SHA-256 Vault',
+  subtitle: 'Cruscotto operativo v2.8.0 Pure SQL Next • Sentinel Network & SHA-256 Vault',
   badge: 'DEVKERNELPULSE PRO V2.7.0 • PURE SQL NEXT & SHA-256 VAULT',
   seoTitle: 'Admin Control Panel — DevKernelPulse',
-  seoDescription: 'Pannello amministrativo DevKernelPulse v2.7.0 Pure SQL Next.'
+  seoDescription: 'Pannello amministrativo DevKernelPulse v2.8.0 Pure SQL Next.'
 })
 
 useDkpSeo({
@@ -87,7 +87,7 @@ function isNavActive(target: string) {
             KERNEL CONTROL PLANE
           </span>
           <span class="text-slate-600 hidden sm:inline">|</span>
-          <span class="text-slate-300 hidden sm:inline">ENGINE: <strong class="text-cyan-300">v2.7.0-PURE-SQL-NEXT</strong></span>
+          <span class="text-slate-300 hidden sm:inline">ENGINE: <strong class="text-cyan-300">v2.8.0-PURE-SQL-NEXT</strong></span>
           <span class="text-slate-600 hidden md:inline">|</span>
           <span class="text-amber-300 font-bold">
             {{ roleMeta.icon }} {{ roleMeta.badgeText }}

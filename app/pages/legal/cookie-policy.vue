@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useDkpSeo({
-  title: 'Cookie Policy — DevKernelPulse v2.7.0',
-  description: 'Cookie Policy di DevKernelPulse v2.7.0 Pure SQL Next: utilizzo di cookie tecnici essenziali, storage locale e filosofia zero-profilazione.',
+  title: 'Cookie Policy — DevKernelPulse v2.8.0',
+  description: 'Cookie Policy di DevKernelPulse v2.8.0 Pure SQL Next: utilizzo di cookie tecnici essenziali, storage locale e filosofia zero-profilazione.',
   type: 'website',
   canonicalPath: '/legal/cookie-policy'
 })
@@ -10,7 +10,7 @@ useDkpSeo({
 <template>
   <DkpLayout
     title="Cookie Policy"
-    subtitle="Gestione cookie tecnici, sessione e preferenze (Kernel v2.7.0-PURE-SQL-NEXT)"
+    subtitle="Gestione cookie tecnici, sessione e preferenze (Kernel v2.8.0-PURE-SQL-NEXT)"
     :show-sidebar-ads="true"
   >
     <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-10 pb-20 font-sans">
@@ -38,14 +38,14 @@ useDkpSeo({
             <div class="inline-flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-xs font-mono font-extrabold tracking-wider px-3.5 py-1.5 rounded-full mb-4 uppercase">
               <span>COOKIE &amp; STORAGE POLICY</span>
               <span class="text-slate-500">&bull;</span>
-              <span>v2.7.0-PURE-SQL-NEXT</span>
+              <span>v2.8.0-PURE-SQL-NEXT</span>
             </div>
 
             <h1 class="text-3xl sm:text-5xl font-black text-white mb-3 tracking-tight leading-tight">
               Cookie Policy &amp; <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-sky-400">Gestione Dati</span>
             </h1>
             <p class="text-xs sm:text-sm font-mono text-slate-400 m-0">
-              Ultimo aggiornamento: Dicembre 2026 | Versione Ecosistema v2.7.0-PURE-SQL-NEXT
+              Ultimo aggiornamento: Dicembre 2026 | Versione Ecosistema v2.8.0-PURE-SQL-NEXT
             </p>
           </header>
 
@@ -56,7 +56,7 @@ useDkpSeo({
                 <span>Filosofia Zero-Profilazione</span>
               </h2>
               <p class="m-0">
-                La tua privacy &egrave; un pilastro strutturale dell'architettura di <strong class="text-white">DevKernelPulse (DKP v2.7.0-PURE-SQL-NEXT)</strong>. Raccogliamo ed elaboriamo esclusivamente il minimo indispensabile dei dati tecnici necessari al corretto funzionamento della piattaforma, dell'autenticazione RBAC e dei servizi integrati nel <strong class="text-white">DKP Auth Core</strong>.
+                La tua privacy &egrave; un pilastro strutturale dell'architettura di <strong class="text-white">DevKernelPulse (DKP v2.8.0-PURE-SQL-NEXT)</strong>. Raccogliamo ed elaboriamo esclusivamente il minimo indispensabile dei dati tecnici necessari al corretto funzionamento della piattaforma, dell'autenticazione RBAC e dei servizi integrati nel <strong class="text-white">DKP Auth Core</strong>.
               </p>
             </section>
 

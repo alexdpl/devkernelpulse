@@ -9,7 +9,7 @@ function extractRows(res: any): any[] {
 }
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
   const currentAdmin = event.context.adminUser
   if (!isServerSuperAdmin(currentAdmin)) {
@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
   return {
     success: true,
     ok: true,
-    version: 'v2.7.0-PURE-SQL-NEXT',
+    version: 'v2.8.0-PURE-SQL-NEXT',
     message: `Ruolo RBAC di @${updatedUser.username} aggiornato a ${storedRole}.`,
     user: updatedUser
   }

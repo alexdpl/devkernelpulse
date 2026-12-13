@@ -28,7 +28,7 @@ export const DKP_ROLES_META: Record<string, RoleMeta> = {
     icon: '👑',
     homeRoute: '/admin',
     badgeClasses: 'bg-amber-500/20 text-amber-300 border-amber-400/60 shadow-[0_0_10px_rgba(245,158,11,0.2)]',
-    description: 'Controllo totale Kernel v2.7, RBAC, Sentinel Network, Mail, Shop e Infrastruttura.'
+    description: 'Controllo totale Kernel v2.8, RBAC, Sentinel Network, Mail, Shop e Infrastruttura.'
   },
   ADMIN: {
     code: 'ADMIN',

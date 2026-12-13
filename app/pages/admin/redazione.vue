@@ -31,8 +31,8 @@ onMounted(loadRedazioneData)
   <DkpAdminShell
     title="Area Redazione & Editorial Desk"
     subtitle="Gestione articoli DKP Editorial Hub, bozze tecniche, revisione contenuti e invio Newsletter."
-    badge="WORKSPACE REDAZIONE • v2.7.0"
-    seo-title="Area Redazione — DKP v2.7"
+    badge="WORKSPACE REDAZIONE • v2.8.0"
+    seo-title="Area Redazione — DKP v2.8"
   >
     <template #actions>
       <NuxtLink to="/admin/blog" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs font-mono no-underline">

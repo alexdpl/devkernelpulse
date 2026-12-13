@@ -1,4 +1,4 @@
-# Upgrade Guide — v2.5-GOLD to DKP Kernel v2.7.0-PURE-SQL-NEXT
+# Upgrade Guide — v2.5-GOLD to DKP Kernel v2.8.0-PURE-SQL-NEXT
 
 - **Pure SQL**: Migrated all endpoints to parameterized Neon PostgreSQL queries and removed \/api/v2/\.
 - **SDK v1.2.0**: Published \@devkernelpulse/sdk@1.2.0\ with \sentinel\, \openui\, \ault\, \i\, \log\.

@@ -270,7 +270,7 @@ export async function sendSentinelEmailDetailed(
       ${ctaHtml}
       <hr style="border:none;border-top:1px solid #1e293b;margin:24px 0 12px;" />
       <p style="font-size:11px;color:#64748b;font-family:monospace;">
-        Messaggio automatico generato dal DevKernelPulse Autonomous Core v2.7.0.
+        Messaggio automatico generato dal DevKernelPulse Autonomous Core v2.8.0.
       </p>
     </div>
   `

@@ -62,8 +62,8 @@ onUnmounted(() => {
   <DkpAdminShell
     title="Live Telemetry & Real-Time Pulse"
     subtitle="Monitoraggio in tempo reale di sessioni attive, latenza NeonDB Pure SQL, metriche dei 10 Macro-Nodi e chiavi API."
-    badge="LIVE TELEMETRY • KERNEL v2.7.0"
-    seo-title="Live Telemetry — DKP Admin v2.7"
+    badge="LIVE TELEMETRY • KERNEL v2.8.0"
+    seo-title="Live Telemetry — DKP Admin v2.8"
   >
     <template #actions>
       <span class="px-3 py-2 rounded-xl bg-[#050914] border border-slate-800 text-xs font-mono text-emerald-400 font-bold">

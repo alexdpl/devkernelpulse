@@ -17,8 +17,8 @@ onMounted(async () => {
   <DkpAdminShell
     title="Area Ecosystem Curator"
     subtitle="Cura delle opportunità Tech Jobs, sfide Bounty $PULSE, flussi Crawler AI e progetti della community."
-    badge="WORKSPACE CURATOR • v2.7.0"
-    seo-title="Area Curator — DKP v2.7"
+    badge="WORKSPACE CURATOR • v2.8.0"
+    seo-title="Area Curator — DKP v2.8"
   >
     <template #actions>
       <NuxtLink to="/admin/bounties" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs font-mono no-underline">

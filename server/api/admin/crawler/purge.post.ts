@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import { queryRows } from '~~/server/utils/pureSql'
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
   const deletedDuplicates = await queryRows<{ id: number }>(sql`
     DELETE FROM hn_stories a
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     ok: true,
-    version: 'v2.7.0-PURE-SQL-NEXT',
+    version: 'v2.8.0-PURE-SQL-NEXT',
     purgedDuplicates: deletedDuplicates.length,
     purgedOldLogs
   }

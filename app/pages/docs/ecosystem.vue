@@ -26,8 +26,8 @@ function scrollToSection(id: string) {
 }
 
 useDkpSeo({
-  title: 'Ecosystem Docs v2.7.0-PURE-SQL-NEXT - DevKernelPulse',
-  description: 'Documentazione tecnica completa sull\'ecosistema DevKernelPulse v2.7.0-PURE-SQL-NEXT: Sentinel DocKeeper, ArchGuard, DKP Ai Nexus Safe-Diff, Blockchain Vault Ledger e Albero Nodi Gerarchico.',
+  title: 'Ecosystem Docs v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
+  description: 'Documentazione tecnica completa sull\'ecosistema DevKernelPulse v2.8.0-PURE-SQL-NEXT: Sentinel DocKeeper, ArchGuard, DKP Ai Nexus Safe-Diff, Blockchain Vault Ledger e Albero Nodi Gerarchico.',
   type: 'website',
   canonicalPath: '/docs/ecosystem'
 })
@@ -36,7 +36,7 @@ useDkpSeo({
 <template>
   <DkpLayout
     title="Docs - Ecosistema & BEMYAGENT"
-    subtitle="Standard v2.7.0-PURE-SQL-NEXT, Knowledge Dependabot, Blockchain Vault unificato e Talks Tree"
+    subtitle="Standard v2.8.0-PURE-SQL-NEXT, Knowledge Dependabot, Blockchain Vault unificato e Talks Tree"
     :show-sidebar-ads="true"
   >
     <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-8 font-sans rounded-2xl">
@@ -50,7 +50,7 @@ useDkpSeo({
                 DKP DOCS
               </span>
               <h3 class="text-white font-bold text-base sm:text-lg m-0 font-sans">
-                Ecosistema v2.7.0-PURE-SQL-NEXT
+                Ecosistema v2.8.0-PURE-SQL-NEXT
               </h3>
             </div>
 
@@ -94,20 +94,20 @@ useDkpSeo({
           <!-- HERO DOCS -->
           <header class="bg-[#090d16] border border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col gap-3 shadow-xl">
             <div class="text-xs font-mono font-semibold text-sky-400">
-              Docs / Ecosistema, Knowledge Dependabot, Vault Unificato &amp; Architettura v2.7.0-PURE-SQL-NEXT
+              Docs / Ecosistema, Knowledge Dependabot, Vault Unificato &amp; Architettura v2.8.0-PURE-SQL-NEXT
             </div>
             <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-sans m-0">
               DevKernelPulse Knowledge Base
             </h1>
             <p class="text-xs sm:text-sm text-slate-400 leading-relaxed font-sans m-0">
-              Guida architetturale completa a <strong class="text-white">DKP Kernel v2.7.0-PURE-SQL-NEXT</strong>: design system unificato tra Home, User Dashboard e Admin Control Center, <strong class="text-purple-400">DKP Ai Nexus© Safe-Diff Engine</strong>, <strong class="text-sky-400">Albero Gerarchico Nodi &amp; Sub-Nodi</strong> e <strong class="text-emerald-400">Blockchain Vault Ledger</strong> unificato.
+              Guida architetturale completa a <strong class="text-white">DKP Kernel v2.8.0-PURE-SQL-NEXT</strong>: design system unificato tra Home, User Dashboard e Admin Control Center, <strong class="text-purple-400">DKP Ai Nexus© Safe-Diff Engine</strong>, <strong class="text-sky-400">Albero Gerarchico Nodi &amp; Sub-Nodi</strong> e <strong class="text-emerald-400">Blockchain Vault Ledger</strong> unificato.
             </p>
           </header>
 
           <!-- SEZIONE 1: ARCHITETTURA -->
           <section id="architettura" class="bg-[#090d16] border border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col gap-5 shadow-xl">
             <h2 class="text-xl font-bold text-white pb-3 border-b border-slate-800 font-sans m-0">
-              01. Architettura di Sistema DKP v2.7.0-PURE-SQL-NEXT
+              01. Architettura di Sistema DKP v2.8.0-PURE-SQL-NEXT
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">
               <strong class="text-white">DevKernelPulse (DKP)</strong> opera su un motore reattivo Pure SQL ad alte prestazioni alimentato da <strong class="text-emerald-400">Nuxt / Vue 3 + Nitro</strong>, database serverless <strong class="text-sky-400">Neon PostgreSQL</strong> con query SQL parametrizzate e container stateless su <strong class="text-white">GCP Cloud Run</strong>.

@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
   setResponseHeader(event, 'Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600')
 
   const fallback = {

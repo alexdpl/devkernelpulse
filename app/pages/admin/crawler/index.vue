@@ -6,7 +6,7 @@ import DkpAdminShell from '~/components/admin/DkpAdminShell.vue'
 
 const selectedSection = ref<'news' | 'ask' | 'show' | 'jobs'>('news')
 const selectedLimit = ref(20)
-const statusMessage = ref('Pannello Crawler SaaS v2.7.0-PURE-SQL-NEXT pronto all\'uso. Attendi input...')
+const statusMessage = ref('Pannello Crawler SaaS v2.8.0-PURE-SQL-NEXT pronto all\'uso. Attendi input...')
 const isRunning = ref(false)
 const isLoading = ref(false)
 const latestResult = ref<{ itemsFound: number; section: string; timestamp: string } | null>(null)
@@ -113,7 +113,7 @@ async function wipeDatabase() {
   <DkpAdminShell
     title="Control Center Ingestione Notizie (RSS/Atom & Round-Robin)"
     subtitle="Interroga i provider tech globali e italiani in parallelo (HackerNews, Reddit, GitHub, GitLab, Datapizza IT, TechCompenso), popola NeonDB ed elimina i duplicati."
-    badge="DKP KERNEL CRAWLER ENGINE v2.7.0-PURE-SQL-NEXT"
+    badge="DKP KERNEL CRAWLER ENGINE v2.8.0-PURE-SQL-NEXT"
     seo-title="Crawler Engine v2.6 — DKP Admin Center"
     seo-description="Ingestione notizie Pure SQL, scraping euristico multi-provider RSS/Atom e sincronizzazione NeonDB in tempo reale."
   >

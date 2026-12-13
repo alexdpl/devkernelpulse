@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     success: true,
-    circuit: 'DKP-ADS-v2.7.0-PURE-SQL-NEXT',
+    circuit: 'DKP-ADS-v2.8.0-PURE-SQL-NEXT',
     campaign
   }
 })

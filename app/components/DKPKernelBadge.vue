@@ -173,7 +173,7 @@ onUnmounted(() => {
               </svg>
               <span class="text-xs font-black text-white tracking-wider">DEV KERNEL PULSE</span>
               <span class="text-[9px] text-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 rounded font-extrabold border border-emerald-500/35">
-                v2.7.0-NEXT
+                v2.8.0-NEXT
               </span>
             </div>
 
@@ -283,7 +283,7 @@ onUnmounted(() => {
 
           <div class="mt-3 border-t border-slate-800/90 pt-2 text-center">
             <span class="text-[10px] text-slate-400 block">Built by <strong class="text-slate-200">Alessandro De Paola</strong> &amp; Gemini AI</span>
-            <span class="text-[9px] text-violet-400 block mt-0.5">Protected by Sentinel Network&copy; &amp; BEMYAGENT.md v2.7.0-PURE-SQL-NEXT</span>
+            <span class="text-[9px] text-violet-400 block mt-0.5">Protected by Sentinel Network&copy; &amp; BEMYAGENT.md v2.8.0-PURE-SQL-NEXT</span>
           </div>
         </div>
       </div>
@@ -310,7 +310,7 @@ onUnmounted(() => {
         class="overflow-hidden flex items-center transition-all duration-300 ease-out"
         :class="isExpanded ? 'max-w-[360px] opacity-100 ml-2.5 gap-2' : 'max-w-0 opacity-0 ml-0 gap-0'"
       >
-        <span class="text-[11px] font-black text-emerald-400 whitespace-nowrap">DKP v2.7.0</span>
+        <span class="text-[11px] font-black text-emerald-400 whitespace-nowrap">DKP v2.8.0</span>
         <span class="text-slate-700 text-xs">|</span>
         <span class="text-[11px] font-bold text-amber-300 whitespace-nowrap">Lv.{{ displayLevel }}</span>
         <span class="text-slate-700 text-xs">|</span>

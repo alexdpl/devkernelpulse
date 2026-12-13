@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    // Correzione v2.7.0-PURE-SQL-NEXT: getDb() è asincrono
+    // Correzione v2.8.0-PURE-SQL-NEXT: getDb() è asincrono
     const db = await getDb()
     if (!db) {
       throw new Error('Database non disponibile')
@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
       karma: Number(stats.karma || 0),
       created: createdTimestamp,
       created_time: createdTimestamp,
-      about: `Profilo ufficiale di ${id} su DevKernelPulse v2.7.0-PURE-SQL-NEXT.`
+      about: `Profilo ufficiale di ${id} su DevKernelPulse v2.8.0-PURE-SQL-NEXT.`
     }
   } catch (err: any) {
     console.error(`Errore nel recupero utente ${id} da Neon DB:`, err)

@@ -39,7 +39,7 @@ onMounted(async () => {
           <span class="text-cyan-400 font-extrabold tracking-wider uppercase">DKP LIVE TELEMETRY &amp; EDGE DEFENSE GRID</span>
         </div>
         <div class="flex items-center gap-3 text-slate-400">
-          <span>KERNEL: <strong class="text-emerald-400">v2.7.0-PURE-SQL-NEXT</strong></span>
+          <span>KERNEL: <strong class="text-emerald-400">v2.8.0-PURE-SQL-NEXT</strong></span>
           <span>PING: <strong class="text-cyan-300">{{ telemetry.latencyMs }}ms</strong></span>
         </div>
       </div>

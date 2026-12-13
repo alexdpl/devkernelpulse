@@ -235,7 +235,7 @@ onMounted(loadAllSentinelData)
   <DkpAdminShell
     title="Ruflo Swarm & Sentinel Network©"
     subtitle="Orchestrazione Multi-Agente Parallela (DocKeeper, ArchGuard, SecuritySentinel), Consenso Bizantino 3/3 e Knowledge Dependabot."
-    badge="DKP-RUFLO-BRIDGE v2.7 • PURE-SQL & SHA-256 VAULT"
+    badge="DKP-RUFLO-BRIDGE v2.8 • PURE-SQL & SHA-256 VAULT"
   >
     <template #actions>
       <button
@@ -301,7 +301,7 @@ onMounted(loadAllSentinelData)
         </div>
       </div>
 
-      <!-- 0. RUFLO v2.7 SWARM ORCHESTRATOR CONSOLE -->
+      <!-- 0. RUFLO v2.8 SWARM ORCHESTRATOR CONSOLE -->
       <section class="bg-dkp-card/95 border border-emerald-500/40 rounded-2xl p-6 card-glow space-y-5">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -310,7 +310,7 @@ onMounted(loadAllSentinelData)
               RUFLO MULTI-AGENT SWARM • QUORUM 3/3 • BEMYAGENT LOCKED
             </div>
             <h2 class="text-xl font-extrabold text-white font-display m-0">
-              0. DKP-Ruflo-Bridge v2.7 — Orchestrazione Swarm Live
+              0. DKP-Ruflo-Bridge v2.8 — Orchestrazione Swarm Live
             </h2>
             <p class="text-xs text-slate-400 font-sans m-0 mt-1">
               Esegue in parallelo i 3 nodi Sentinel (<code>DocKeeper</code>, <code>ArchGuard</code>, <code>SecuritySentinel</code>), verifica il consenso Bizantino e genera prove crittografiche SHA-256 pronte per il Vault Ledger.

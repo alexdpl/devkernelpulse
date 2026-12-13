@@ -389,7 +389,7 @@ onMounted(() => {
   <DkpAdminShell
     title="Gestione DKP Blog & Taxonomy"
     subtitle="Amministra categorie, sottocategorie sul Database Neon e pubblica articoli con scansione automatica DKP Vault & Sentinel AI."
-    badge="v2.7.0-PURE-SQL-NEXT • TAXONOMY & PUBLISHING"
+    badge="v2.8.0-PURE-SQL-NEXT • TAXONOMY & PUBLISHING"
     seo-title="Taxonomy & Publishing v2.6 — DKP Admin Center"
     seo-description="Gestione categorie, sottocategorie e pubblicazione diretta articoli nell'ecosistema DevKernelPulse con Vault AI."
   >

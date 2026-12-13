@@ -120,7 +120,7 @@ async function fetchMails() {
           sender: 'support@brevo.com',
           recipient: 'noreply@devkernelpulse.org',
           subject: 'Autenticazione SMTP Brevo API v3 & Pure SQL Attiva',
-          body_text: 'Sincronizzazione completata per il dominio devkernelpulse.org (SPF, DKIM, DMARC verificati) su DKP Kernel v2.7.0-PURE-SQL-NEXT.',
+          body_text: 'Sincronizzazione completata per il dominio devkernelpulse.org (SPF, DKIM, DMARC verificati) su DKP Kernel v2.8.0-PURE-SQL-NEXT.',
           direction: 'INBOUND',
           status: 'UNREAD',
           is_read: false,
@@ -252,7 +252,7 @@ onMounted(() => {
     title="DKP Mail Engine & Webmail Center"
     subtitle="Client Webmail istituzionale & Brevo SMTP v3 Ecosystem Control Center su Neon PostgreSQL."
     badge="BREVO SMTP v3 • PURE-SQL"
-    seo-title="Mail Center v2.7.0-PURE-SQL-NEXT — DKP Admin Control Center"
+    seo-title="Mail Center v2.8.0-PURE-SQL-NEXT — DKP Admin Control Center"
     seo-description="Client Webmail & Brevo v3 SMTP Ecosystem Control Center per DevKernelPulse."
   >
     <template #status-badges>

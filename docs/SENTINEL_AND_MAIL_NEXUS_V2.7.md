@@ -1,4 +1,4 @@
-# Sentinel Network & DKP Mail Nexus (`v2.7.0-PURE-SQL-NEXT`)
+# Sentinel Network & DKP Mail Nexus (`v2.8.0-PURE-SQL-NEXT`)
 
 - **Endpoint Cron:** `/api/sentinel/cron` (`POST` e `GET`)
 - **Autenticazione:** `Authorization: Bearer <CRON_SECRET | dkp_live_...>` oppure header `x-cron-secret`

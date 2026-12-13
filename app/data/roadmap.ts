@@ -79,7 +79,7 @@ export const roadmapMilestones: RoadmapMilestone[] = [
     id: 'q1-2027',
     quarter: 'Q1 2027',
     phaseTitle: 'DKP Kernel 2.7 Next: Ruflo Integration & Native AI Orchestration',
-    version: 'v2.7-NEXT',
+    version: 'v2.8-NEXT',
     status: 'in-progress',
     progress: 72,
     description: 'Evoluzione di DKP verso l\'Orchestrazione AI Nativa: integrazione del motore TypeScript Ruflo nel cuore del Sentinel Network© con coordinamento multi-agente e SDK v2.',

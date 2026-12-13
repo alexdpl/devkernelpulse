@@ -51,7 +51,7 @@ const primaryHeroCards = [
   {
     to: '/admin/sentinels',
     tag: 'SHIELD',
-    badge: 'RUFLO v2.7 + DEPENDABOT',
+    badge: 'RUFLO v2.8 + DEPENDABOT',
     badgeClass: 'bg-violet-500/15 text-violet-300 border-violet-500/35',
     title: 'Ruflo Swarm & Sentinel Network',
     desc: 'Parser semantico su code block, dipendenze obsolete, pattern architetturali e auto-commento DB'

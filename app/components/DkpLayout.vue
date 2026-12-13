@@ -45,7 +45,7 @@ const resolvedSeoTitle = computed(() =>
 const resolvedSeoDescription = computed(() =>
   props.seoDescription && props.seoDescription !== 'Notarizzazione crittografica del codice, strumenti di sicurezza e aggregatore tech ad alto segnale arricchito in tempo reale da Trinity AI.'
     ? props.seoDescription
-    : (props.subtitle || 'DevKernelPulse v2.7.0-PURE-SQL-NEXT')
+    : (props.subtitle || 'DevKernelPulse v2.8.0-PURE-SQL-NEXT')
 )
 
 useDkpSeo({

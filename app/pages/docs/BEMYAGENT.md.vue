@@ -10,7 +10,7 @@ useDkpSeo({
 </script>
 
 <template>
-  <DkpLayout title="BEMYAGENT.md" subtitle="Protocollo Sentinelle, Pulsebot &amp; Telemetria TTEV v2.7.0-PURE-SQL-NEXT">
+  <DkpLayout title="BEMYAGENT.md" subtitle="Protocollo Sentinelle, Pulsebot &amp; Telemetria TTEV v2.8.0-PURE-SQL-NEXT">
     <div class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-6 sm:p-8 space-y-6 font-mono text-xs sm:text-sm text-slate-200">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-dkp-border pb-4">
         <div>
@@ -30,7 +30,7 @@ useDkpSeo({
       </div>
 
       <p class="text-slate-300 leading-relaxed m-0 font-sans">
-        <strong>BEMYAGENT.md</strong> definisce le regole operative, di sicurezza e di tracciabilità per gli agenti AI e le sentinelle automatizzate dell'ecosistema <strong>DevKernelPulse v2.7.0-PURE-SQL-NEXT</strong> (inclusi audit statici, peer review tecnica, controllo integrità endpoint e telemetria TTEV).
+        <strong>BEMYAGENT.md</strong> definisce le regole operative, di sicurezza e di tracciabilità per gli agenti AI e le sentinelle automatizzate dell'ecosistema <strong>DevKernelPulse v2.8.0-PURE-SQL-NEXT</strong> (inclusi audit statici, peer review tecnica, controllo integrità endpoint e telemetria TTEV).
       </p>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

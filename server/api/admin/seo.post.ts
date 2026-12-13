@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
   const body = await readBody(event)
   const db = await getDb()
@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     success: true,
-    version: 'v2.7.0-PURE-SQL-NEXT',
+    version: 'v2.8.0-PURE-SQL-NEXT',
     message: 'Configurazione SEO & Meta Tags salvata su Neon Pure SQL!'
   }
 })

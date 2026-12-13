@@ -3,7 +3,7 @@ import DkpLayout from '~/components/DkpLayout.vue'
 import DkpVaultLedgerView from '~/components/vault/DkpVaultLedgerView.vue'
 
 useDkpSeo({
-  title: 'Blockchain Vault Ledger — DevKernelPulse v2.7.0-PURE-SQL-NEXT',
+  title: 'Blockchain Vault Ledger — DevKernelPulse v2.8.0-PURE-SQL-NEXT',
   description: 'Registro pubblico unificato di notarizzazione crittografica SHA-256 per Editorial Blog, Forum/Thread e Tool Ecosystem su DevKernelPulse.'
 })
 </script>
@@ -12,7 +12,7 @@ useDkpSeo({
   <DkpLayout
     title="Blockchain Vault Ledger"
     subtitle="Registro Pubblico Immutabile SHA-256 | Blog, Forum/Thread & Tool Ecosystem"
-    seo-title="Blockchain Vault Ledger — DevKernelPulse v2.7.0-PURE-SQL-NEXT"
+    seo-title="Blockchain Vault Ledger — DevKernelPulse v2.8.0-PURE-SQL-NEXT"
     seo-description="Registro pubblico unificato di notarizzazione crittografica SHA-256 per Editorial Blog, Forum/Thread e Tool Ecosystem su DevKernelPulse."
     :show-sidebar-ads="true"
   >

@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import { queryRows } from '~~/server/utils/pureSql'
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
   const body = await readBody<{ confirm?: string }>(event)
   if (body?.confirm !== 'RESET_DB_CONFIRMED') {
@@ -12,5 +12,5 @@ export default defineEventHandler(async (event) => {
 
   await queryRows(sql`DELETE FROM hn_stories`)
 
-  return { ok: true, version: 'v2.7.0-PURE-SQL-NEXT', cleared: 'hn_stories' }
+  return { ok: true, version: 'v2.8.0-PURE-SQL-NEXT', cleared: 'hn_stories' }
 })

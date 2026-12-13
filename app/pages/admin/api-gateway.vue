@@ -76,7 +76,7 @@ onMounted(fetchKeys)
   <DkpAdminShell
     title="API Gateway & Bearer Keys Control"
     subtitle="Emissione chiavi SHA-256, rate limiting RPM e stato degli endpoint pubblici e AI Sentinel v2.6."
-    badge="API GATEWAY v2.7.0-PURE-SQL-NEXT"
+    badge="API GATEWAY v2.8.0-PURE-SQL-NEXT"
     seo-title="API Gateway — DKP Admin v2.6"
   >
     <template #actions>

@@ -158,8 +158,8 @@ onMounted(() => {
   <DkpAdminShell
     title="Newsletter & Liste Distribuzione"
     subtitle="Gestione iscritti Double Opt-In, segmentazione audience e invii broadcast tramite Brevo SMTP v3."
-    badge="v2.7.0-PURE-SQL-NEXT • NEWSLETTER"
-    seo-title="Newsletter v2.7.0-PURE-SQL-NEXT — DKP Admin Control Center"
+    badge="v2.8.0-PURE-SQL-NEXT • NEWSLETTER"
+    seo-title="Newsletter v2.8.0-PURE-SQL-NEXT — DKP Admin Control Center"
     seo-description="Gestione iscritti Double Opt-In, liste di distribuzione Brevo v3 ed invii broadcast."
   >
     <template #actions>

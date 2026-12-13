@@ -6,7 +6,7 @@ import { canStaffAccessApiPath, isServerSuperAdmin } from '~~/server/utils/rbac'
 export default defineEventHandler(async (event) => {
   if (!event.path.startsWith('/api/admin')) return
 
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
   const config = useRuntimeConfig(event)
   const expectedSecret = (config.adminSecret || process.env.NUXT_ADMIN_SECRET || '').trim()

@@ -1,6 +1,6 @@
-# 🛰️ Specifiche API & AI Tools (DKP Kernel v2.7.0-PURE-SQL-NEXT)
+# 🛰️ Specifiche API & AI Tools (DKP Kernel v2.8.0-PURE-SQL-NEXT)
 
-Documentazione degli endpoint pubblici e autenticati dell'infrastruttura **DevKernelPulse (DKP Kernel v2.7.0-PURE-SQL-NEXT)** su **Neon PostgreSQL (Pure SQL)** e **Google Cloud Run**.
+Documentazione degli endpoint pubblici e autenticati dell'infrastruttura **DevKernelPulse (DKP Kernel v2.8.0-PURE-SQL-NEXT)** su **Neon PostgreSQL (Pure SQL)** e **Google Cloud Run**.
 
 > **Nota architetturale:** Tutti gli endpoint legacy `/api/v2/` sono stati dismessi. Le API v2.6 utilizzano esclusivamente query SQL parametrizzate e supportano l'accesso programmatico tramite **`@devkernelpulse/sdk@1.2.0`**.
 

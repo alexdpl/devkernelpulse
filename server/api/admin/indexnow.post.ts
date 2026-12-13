@@ -4,7 +4,7 @@ import { queryRows } from '~~/server/utils/pureSql'
 import { submitUrlsToIndexNow } from '~~/server/utils/indexnow'
 
 export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'X-DKP-Version', 'v2.7.0-PURE-SQL-NEXT')
+  setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
   const body = await readBody<{ urls?: string[]; syncRecent?: boolean }>(event).catch(() => ({}))
   const urlsToSubmit: string[] = Array.isArray(body?.urls) ? [...body.urls] : []
@@ -41,6 +41,6 @@ export default defineEventHandler(async (event) => {
   const result = await submitUrlsToIndexNow(urlsToSubmit)
   return {
     ...result,
-    version: 'v2.7.0-PURE-SQL-NEXT'
+    version: 'v2.8.0-PURE-SQL-NEXT'
   }
 })

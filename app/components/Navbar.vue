@@ -222,7 +222,7 @@ watch(isUserLoggedIn, (newVal) => {
 const newsCategories = [
   { name: 'Node Talks Forum Hub', description: 'Forum gerarchico e sub-nodi verticali', icon: '💬', route: '/nodes', tone: 'violet' },
   { name: 'Hacker News AI', description: 'Notizie HN analizzate da Trinity AI', icon: '🤖', route: '/news', tone: 'cyan' },
-  { name: 'Global Tech Feed', description: 'Ultime notizie dal Web (Crawler v2.7)', icon: '🌐', route: '/feed', tone: 'cyan' },
+  { name: 'Global Tech Feed', description: 'Ultime notizie dal Web (Crawler v2.8)', icon: '🌐', route: '/feed', tone: 'cyan' },
   { name: 'DKP Blog Editorial Hub', description: 'Approfondimenti tecnici & release', icon: '✍️', route: '/blog', tone: 'emerald' },
   { name: 'Blockchain Vault Ledger', description: 'Registro notarizzazioni SHA-256', icon: '🔐', route: '/nodes/n/blockchain-vault', tone: 'emerald' },
   { name: 'Show DKP (Maker Showcase)', description: 'Progetti e MVP della community', icon: '🚀', route: '/show', tone: 'amber' },
@@ -231,7 +231,7 @@ const newsCategories = [
 ]
 
 const dkpTools = [
-  { name: 'Nexus API Explorer', description: 'Playground live API v2.7, OpenAPI & Auto-Heal', icon: '⚡', route: '/tools/nexus-api-explorer', badge: 'NEW', tone: 'cyan' },
+  { name: 'Nexus API Explorer', description: 'Playground live API v2.8, OpenAPI & Auto-Heal', icon: '⚡', route: '/tools/nexus-api-explorer', badge: 'NEW', tone: 'cyan' },
   { name: 'Sentinel Scan (SAST)', description: 'Audit CWE & Proof of Safety SHA-256', icon: '🛡️', route: '/tools/sentinel-scan', badge: 'SAAS', tone: 'violet' },
   { name: 'OpenUI Studio AI', description: 'Generatore interfacce e preview live', icon: '🎨', route: '/tools/openui-studio', badge: 'AI', tone: 'violet' },
   { name: 'AI Repo Scanner', description: 'Analizza repository GitHub con IA', icon: '🤖', route: '/tools/ai-repo-scanner', tone: 'cyan' },
@@ -242,7 +242,7 @@ const dkpTools = [
 ]
 
 const apiLinks = [
-  { name: 'Documentazione API v2.7', description: 'Endpoint REST, payload e cURL live', icon: '📖', route: '/docs/api', tone: 'cyan' },
+  { name: 'Documentazione API v2.8', description: 'Endpoint REST, payload e cURL live', icon: '📖', route: '/docs/api', tone: 'cyan' },
   { name: 'Docs Ecosistema & BEMYAGENT', description: 'Architettura Pure SQL & Policy AI', icon: '📘', route: '/docs/ecosystem', tone: 'violet' },
   { name: 'SDK & Integrazione', description: 'Pacchetto @devkernelpulse/sdk v1.2.0', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
   { name: 'API & Ads Shop', description: 'Piani SaaS, chiavi dkp_live_ e Ads', icon: '💳', route: '/shop', tone: 'amber' },
@@ -289,7 +289,7 @@ async function handleLogout() {
     </div>
 
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
-      <!-- BRAND LOGO DKP v2.7-PURE-SQL -->
+      <!-- BRAND LOGO DKP v2.8-PURE-SQL -->
       <div class="flex items-center gap-2.5 shrink-0">
         <NuxtLink
           :to="getMainUrl('/')"
@@ -298,13 +298,13 @@ async function handleLogout() {
         >
           <img
             src="/dkp-logo.svg"
-            alt="DevKernelPulse v2.7 Pure SQL"
+            alt="DevKernelPulse v2.8 Pure SQL"
             class="w-8 h-8 object-contain rounded-lg shadow-[0_0_14px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform duration-200"
           />
           <span>DevKernel<span class="text-emerald-400">Pulse</span></span>
         </NuxtLink>
         <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-extrabold tracking-wider whitespace-nowrap">
-          v2.7
+          v2.8
         </span>
       </div>
 
@@ -931,7 +931,7 @@ async function handleLogout() {
         <!-- DKP TOOLS MOBILE -->
         <div class="flex flex-col gap-1.5">
           <span class="text-[10px] font-mono font-extrabold text-emerald-400 uppercase tracking-wider px-1">
-            🛠️ DKP Tools Suite v2.7
+            🛠️ DKP Tools Suite v2.8
           </span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             <NuxtLink

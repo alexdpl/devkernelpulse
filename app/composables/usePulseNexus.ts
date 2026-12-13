@@ -14,9 +14,9 @@ const messages = ref<ChatMessage[]>([
   {
     id: 'welcome-v27',
     sender: 'assistant',
-    text: '⚡ **DKP Pulse Nexus v2.7-NEXT Online**. Chiedimi qualsiasi cosa su Nuxt 4, Neon Pure SQL, Sentinel SAST o Blockchain Vault!',
+    text: '⚡ **DKP Pulse Nexus v2.8-NEXT Online**. Chiedimi qualsiasi cosa su Nuxt 4, Neon Pure SQL, Sentinel SAST o Blockchain Vault!',
     time: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
-    modelUsed: 'trinity-v2.7'
+    modelUsed: 'trinity-v2.8'
   }
 ])
 
@@ -54,7 +54,7 @@ export const usePulseNexus = () => {
       })
 
       if (res && res.message) {
-        const used = res.modelUsed || res.message.modelUsed || 'trinity-v2.7'
+        const used = res.modelUsed || res.message.modelUsed || 'trinity-v2.8'
         activeModel.value = used
 
         messages.value.push({
@@ -75,11 +75,11 @@ export const usePulseNexus = () => {
         }
       }
     } catch (err: any) {
-      console.error('[NEXUS v2.7 CLIENT ERROR]', err)
+      console.error('[NEXUS v2.8 CLIENT ERROR]', err)
       messages.value.push({
         id: Date.now().toString(),
         sender: 'assistant',
-        text: '⚡ Connessione ripristinata dal Kernel Nexus v2.7-NEXT. Puoi continuare a scrivere!',
+        text: '⚡ Connessione ripristinata dal Kernel Nexus v2.8-NEXT. Puoi continuare a scrivere!',
         time: now
       })
     } finally {
@@ -92,9 +92,9 @@ export const usePulseNexus = () => {
       {
         id: 'welcome-' + Date.now(),
         sender: 'assistant',
-        text: '⚡ **DKP Pulse Nexus v2.7-NEXT Online**. Conversazione resettata.',
+        text: '⚡ **DKP Pulse Nexus v2.8-NEXT Online**. Conversazione resettata.',
         time: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: 'trinity-v2.7'
+        modelUsed: 'trinity-v2.8'
       }
     ]
   }

@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Correzione v2.7.0-PURE-SQL-NEXT: getDb() è asincrono
+    // Correzione v2.8.0-PURE-SQL-NEXT: getDb() è asincrono
     const db = await getDb()
     if (!db) {
       throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })

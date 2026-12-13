@@ -7,7 +7,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpNodesHomeWidget from '~/components/DkpNodesHomeWidget.vue'
 
 useDkpSeo({
-  title: 'Show DKP — Pagina ${currentPage.value} — DevKernelPulse v2.7.0-PURE-SQL-NEXT',
+  title: 'Show DKP — Pagina ${currentPage.value} — DevKernelPulse v2.8.0-PURE-SQL-NEXT',
   description: 'Scopri la pagina ${currentPage.value} della vetrina dei migliori progetti Open Source su DKP.'
 })
 
@@ -147,7 +147,7 @@ function populateFallbackArticles() {
           <div class="inline-flex items-center gap-2 bg-[#020420] border border-emerald-500/30 px-3 py-1 rounded-full w-fit mb-2">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span class="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-widest">
-              ⚡ DKP SHOWCASE • v2.7.0-PURE-SQL-NEXT
+              ⚡ DKP SHOWCASE • v2.8.0-PURE-SQL-NEXT
             </span>
           </div>
           <h1 class="text-2xl font-bold text-white font-sans">🚀 Progetti &amp; Repo <span class="text-emerald-400">Open Source</span></h1>

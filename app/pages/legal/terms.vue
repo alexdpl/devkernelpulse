@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useDkpSeo({
-  title: 'Termini di Servizio & Copyright — DevKernelPulse v2.7.0',
-  description: 'Termini e condizioni di utilizzo della piattaforma DevKernelPulse v2.7.0 Pure SQL Next, API Gateway, Vault e Sentinel Network.',
+  title: 'Termini di Servizio & Copyright — DevKernelPulse v2.8.0',
+  description: 'Termini e condizioni di utilizzo della piattaforma DevKernelPulse v2.8.0 Pure SQL Next, API Gateway, Vault e Sentinel Network.',
   type: 'website',
   canonicalPath: '/legal/terms'
 })
@@ -10,7 +10,7 @@ useDkpSeo({
 <template>
   <DkpLayout
     title="Termini di Servizio"
-    subtitle="Condizioni generali di utilizzo di DevKernelPulse (Kernel v2.7.0-PURE-SQL-NEXT)"
+    subtitle="Condizioni generali di utilizzo di DevKernelPulse (Kernel v2.8.0-PURE-SQL-NEXT)"
     :show-sidebar-ads="true"
   >
     <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-10 pb-20 font-sans">
@@ -38,14 +38,14 @@ useDkpSeo({
             <div class="inline-flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-xs font-mono font-extrabold tracking-wider px-3.5 py-1.5 rounded-full mb-4 uppercase">
               <span>⚖️ LEGAL &amp; COMPLIANCE</span>
               <span class="text-slate-500">&bull;</span>
-              <span>v2.7.0-PURE-SQL-NEXT</span>
+              <span>v2.8.0-PURE-SQL-NEXT</span>
             </div>
 
             <h1 class="text-3xl sm:text-5xl font-black text-white mb-3 tracking-tight leading-tight">
               Termini di Servizio &amp; <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-sky-400">Copyright Proprietario</span>
             </h1>
             <p class="text-xs sm:text-sm font-mono text-slate-400 m-0">
-              Ultimo aggiornamento: Dicembre 2026 | Versione Ecosistema v2.7.0-PURE-SQL-NEXT
+              Ultimo aggiornamento: Dicembre 2026 | Versione Ecosistema v2.8.0-PURE-SQL-NEXT
             </p>
           </header>
 
@@ -55,7 +55,7 @@ useDkpSeo({
                 Art. 1 &mdash; Accettazione dei Termini e Ambito di Applicazione
               </h2>
               <p class="m-0">
-                Accedendo e utilizzando la piattaforma <strong class="text-white">DevKernelPulse (DKP)</strong>, inclusi il Tech Feed, il Talks Hub, l'Editorial Hub, la suite <strong class="text-white">DKP Tools v2.7.0</strong> (Nexus API Explorer, Sentinel Scan, OpenUI Studio, AI Code Scanner, Proof of Code Vault), l'API Gateway, l'SDK <code class="bg-[#020420] text-sky-400 px-1.5 py-0.5 rounded font-mono text-xs">@devkernelpulse/sdk</code> e il sistema <strong class="text-white">DKP Auth &amp; RBAC Core</strong>, l'utente dichiara di aver letto, compreso e accettato integralmente i presenti Termini di Servizio.
+                Accedendo e utilizzando la piattaforma <strong class="text-white">DevKernelPulse (DKP)</strong>, inclusi il Tech Feed, il Talks Hub, l'Editorial Hub, la suite <strong class="text-white">DKP Tools v2.8.0</strong> (Nexus API Explorer, Sentinel Scan, OpenUI Studio, AI Code Scanner, Proof of Code Vault), l'API Gateway, l'SDK <code class="bg-[#020420] text-sky-400 px-1.5 py-0.5 rounded font-mono text-xs">@devkernelpulse/sdk</code> e il sistema <strong class="text-white">DKP Auth &amp; RBAC Core</strong>, l'utente dichiara di aver letto, compreso e accettato integralmente i presenti Termini di Servizio.
               </p>
             </section>
 
@@ -128,10 +128,10 @@ useDkpSeo({
             <section class="bg-gradient-to-br from-rose-500/10 via-purple-500/10 to-[#020420] border border-rose-500/50 rounded-2xl p-6 shadow-[0_0_30px_rgba(244,63,94,0.1)]">
               <h2 class="text-base sm:text-lg font-black text-rose-400 mb-2.5 flex items-center gap-2 uppercase tracking-wide">
                 <span>🛡️</span>
-                <span>Art. 7 &mdash; Tutela Infrastrutturale &amp; Pulse Sentinel AI v2.7.0-PURE-SQL-NEXT</span>
+                <span>Art. 7 &mdash; Tutela Infrastrutturale &amp; Pulse Sentinel AI v2.8.0-PURE-SQL-NEXT</span>
               </h2>
               <p class="text-xs sm:text-sm text-slate-200 leading-relaxed m-0">
-                Per la totale tutela e integrit&agrave; dell'ecosistema <strong class="text-white">DevKernelPulse</strong>, ogni richiesta HTTP, query e payload API &egrave; sorvegliata in tempo reale dal firewall euristico <strong class="text-purple-300">Pulse Sentinel AI v2.7.0-PURE-SQL-NEXT</strong> integrato con Google Cloud Armor. Qualsiasi tentativo di scansione malevola non autorizzata, <strong class="text-white">Rate Limit Abuse</strong>, <strong class="text-white">Prompt Injection</strong> o invio di payload <strong class="text-white">XSS / SQLi</strong> comporter&agrave; l'immediato <strong class="text-rose-400">ban permanente dell'indirizzo IP</strong> e la revoca istantanea delle chiavi API associate.
+                Per la totale tutela e integrit&agrave; dell'ecosistema <strong class="text-white">DevKernelPulse</strong>, ogni richiesta HTTP, query e payload API &egrave; sorvegliata in tempo reale dal firewall euristico <strong class="text-purple-300">Pulse Sentinel AI v2.8.0-PURE-SQL-NEXT</strong> integrato con Google Cloud Armor. Qualsiasi tentativo di scansione malevola non autorizzata, <strong class="text-white">Rate Limit Abuse</strong>, <strong class="text-white">Prompt Injection</strong> o invio di payload <strong class="text-white">XSS / SQLi</strong> comporter&agrave; l'immediato <strong class="text-rose-400">ban permanente dell'indirizzo IP</strong> e la revoca istantanea delle chiavi API associate.
               </p>
             </section>
           </div>

@@ -29,7 +29,7 @@ const titlesMap: Record<string, string> = {
 const currentTitle = computed(() => titlesMap[resolvedType.value] || 'Latest Tech Feed')
 
 useDkpSeo({
-  title: `${currentTitle.value} - DevKernelPulse Kernel v2.7.0-PURE-SQL-NEXT`,
+  title: `${currentTitle.value} - DevKernelPulse Kernel v2.8.0-PURE-SQL-NEXT`,
   description: `${currentTitle.value} su DevKernelPulse: feed tech in tempo reale, discussioni e analisi Sentinel AI.`,
   type: 'website'
 })

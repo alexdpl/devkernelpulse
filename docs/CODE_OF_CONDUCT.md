@@ -1,9 +1,9 @@
-# DevKernelPulse (DKP) Ecosystem — Code of Conduct (v2.7.0-PURE-SQL-NEXT)
+# DevKernelPulse (DKP) Ecosystem — Code of Conduct (v2.8.0-PURE-SQL-NEXT)
 
 - Respectful, constructive technical collaboration across Nodes (\
 /\), Blog, and repositories.
 - No spam, sybil/botting on Karma/Bounties, doxxing, or sharing real API secrets.
-- Responsible disclosure for DKP Kernel v2.7.0-PURE-SQL-NEXT: **security@devkernelpulse.org**.
+- Responsible disclosure for DKP Kernel v2.8.0-PURE-SQL-NEXT: **security@devkernelpulse.org**.
 
 <!-- DKP-NEXUS-V265 -->
 ## ⚡ DKP Nexus API Explorer (Kernel v2.6.5-PURE-SQL)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useDkpSeo({
-  title: 'Privacy Policy (GDPR) — DevKernelPulse v2.7.0',
-  description: 'Informativa sulla Privacy di DevKernelPulse v2.7.0 Pure SQL Next: trattamento dati account, ruoli RBAC, newsletter e diritti GDPR.',
+  title: 'Privacy Policy (GDPR) — DevKernelPulse v2.8.0',
+  description: 'Informativa sulla Privacy di DevKernelPulse v2.8.0 Pure SQL Next: trattamento dati account, ruoli RBAC, newsletter e diritti GDPR.',
   type: 'website',
   canonicalPath: '/legal/privacy'
 })
@@ -10,13 +10,13 @@ useDkpSeo({
 <template>
   <DkpLayout
     title="Privacy Policy"
-    subtitle="Informativa sul trattamento dei dati personali (GDPR — Kernel v2.7.0)"
+    subtitle="Informativa sul trattamento dei dati personali (GDPR — Kernel v2.8.0)"
     :show-sidebar-ads="true"
   >
     <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-10 pb-20 font-sans">
       <div class="max-w-5xl mx-auto flex flex-col gap-8">
 
-        <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.7 -->
+        <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.8 -->
         <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-center font-mono bg-[#090d16] border border-slate-800 p-3 rounded-2xl shadow-lg">
           <NuxtLink to="/news" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-emerald-400 text-emerald-400 font-extrabold text-xs rounded-xl transition-all no-underline">
             DKP Tech Feed
@@ -40,14 +40,14 @@ useDkpSeo({
             <div class="inline-flex items-center gap-2 bg-sky-500/15 text-sky-400 border border-sky-500/35 text-xs font-mono font-extrabold tracking-wider px-3.5 py-1.5 rounded-full mb-4 uppercase">
               <span>DATA PROTECTION &amp; GDPR</span>
               <span class="text-slate-500">&bull;</span>
-              <span>v2.7.0-PURE-SQL-NEXT</span>
+              <span>v2.8.0-PURE-SQL-NEXT</span>
             </div>
 
             <h1 class="text-3xl sm:text-5xl font-black text-white mb-3 tracking-tight leading-tight">
               Informativa sulla <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-sky-400">Privacy &amp; Protezione Dati</span>
             </h1>
             <p class="text-xs sm:text-sm font-mono text-slate-400 m-0">
-              Conforme al Regolamento (UE) 2016/679 (GDPR) &amp; DKP Zero-Trust Core | Aggiornamento: Dicembre 2026 (v2.7.0-PURE-SQL-NEXT)
+              Conforme al Regolamento (UE) 2016/679 (GDPR) &amp; DKP Zero-Trust Core | Aggiornamento: Dicembre 2026 (v2.8.0-PURE-SQL-NEXT)
             </p>
           </header>
 
@@ -89,7 +89,7 @@ useDkpSeo({
                 </li>
                 <li class="relative pl-6">
                   <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
-                  <strong class="text-white">Chiavi API &amp; Telemetria Metering Pure SQL:</strong> Hash crittografico delle chiavi API (<code class="bg-[#020420] text-sky-400 px-1.5 py-0.5 rounded font-mono text-xs">key_hash</code>), conteggio delle richieste mensili e log tecnici di sicurezza elaborati da <strong class="text-white">Pulse Sentinel AI v2.7.0</strong> per prevenire abusi, DDoS o intrusioni (legittimo interesse ex Art. 6, par. 1, lett. f GDPR).
+                  <strong class="text-white">Chiavi API &amp; Telemetria Metering Pure SQL:</strong> Hash crittografico delle chiavi API (<code class="bg-[#020420] text-sky-400 px-1.5 py-0.5 rounded font-mono text-xs">key_hash</code>), conteggio delle richieste mensili e log tecnici di sicurezza elaborati da <strong class="text-white">Pulse Sentinel AI v2.8.0</strong> per prevenire abusi, DDoS o intrusioni (legittimo interesse ex Art. 6, par. 1, lett. f GDPR).
                 </li>
               </ul>
             </section>

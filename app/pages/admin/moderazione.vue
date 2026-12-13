@@ -25,8 +25,8 @@ onMounted(loadModData)
   <DkpAdminShell
     title="Area Moderazione & Community Trust"
     subtitle="Supervisione discussioni nei 10 Macro-Nodi, commenti tecnici, segnalazioni e Sentinel Network."
-    badge="WORKSPACE MODERATORE • v2.7.0"
-    seo-title="Area Moderazione — DKP v2.7"
+    badge="WORKSPACE MODERATORE • v2.8.0"
+    seo-title="Area Moderazione — DKP v2.8"
   >
     <template #actions>
       <NuxtLink to="/admin/nodes" class="px-4 py-2.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-extrabold text-xs font-mono no-underline">
