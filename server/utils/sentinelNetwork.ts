@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { sendSentinelEmail, sendSentinelEmailDetailed } from '~~/server/utils/mailer'
 import { callOpenRouterStructured } from '~~/server/utils/openrouterStructured'
+import { pruneContextForAgent } from '~~/server/agents/contextPruner'
 
 export type CdmTier = 'MICRO' | 'STANDARD' | 'HEAVY'
 export type ValidationVerdict = 'PASS' | 'PASS_WITH_CAVEATS' | 'FAIL'
@@ -296,7 +297,7 @@ export async function runSentinelPipeline(ctx: SentinelEventContext): Promise<vo
         temperature: 0.1,
         systemPrompt:
           'Sei snippet_master di DevKernelPulse. Analizza lo snippet di codice. Segnala SOLO bug reali, vulnerabilità di sicurezza o memory leak. Se il codice è pulito, imposta hasIssue: false.',
-        userPrompt: ctx.content.slice(0, 4000),
+        userPrompt: pruneContextForAgent(ctx.content, 3600).pruned,
         schema: {
           type: 'object',
           properties: {
