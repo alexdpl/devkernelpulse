@@ -7,7 +7,7 @@ import { sendSentinelEmailDetailed } from '~~/server/utils/mailer'
 
 function sanitizePlainText(raw: unknown, maxLen: number): string {
   return String(raw || '')
-    .replace(/<[^>]*>/g, '')
+    .replace(/[<>]/g, '')
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .trim()
     .slice(0, maxLen)
