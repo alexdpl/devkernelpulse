@@ -1,8 +1,8 @@
-name: Deploy to Google Cloud Run (v2.6.7-PURE-SQL)
+name: Deploy to Google Cloud Run (v2.7.0-PURE-SQL-NEXT)
 
 on:
   workflow_run:
-    workflows: ["DKP CI Pipeline (v2.6.7-PURE-SQL)"]
+    workflows: ["DKP CI Pipeline (v2.7.0-PURE-SQL-NEXT)"]
     types:
       - completed
     branches:
@@ -79,7 +79,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Deploy to Cloud Run (Native v2.6.7-PURE-SQL)
+      - name: Deploy to Cloud Run (Native v2.7.0-PURE-SQL-NEXT)
         id: deploy
         run: |
           SHA_TAG="${{ github.event.workflow_run.head_sha || github.sha }}"
@@ -88,7 +88,7 @@ jobs:
             --region=${{ env.REGION }} \
             --platform=managed \
             --allow-unauthenticated \
-            --labels=kernel=v2-6-7-pure-sql \
+            --labels=kernel=v2-7-0-pure-sql-next \
             --quiet
 
           SERVICE_URL=$(gcloud run services describe ${{ env.SERVICE_NAME }} --region=${{ env.REGION }} --format='value(status.url)')
@@ -113,4 +113,4 @@ jobs:
         run: |
           echo "Verifica servizio live su: ${{ steps.deploy.outputs.service_url }}"
           curl -fsSL --retry 3 --retry-delay 3 "https://devkernelpulse.org/" >/dev/null
-          echo "Cloud Run Revision v2.6.7-PURE-SQL attiva e funzionante!"
+          echo "Cloud Run Revision v2.7.0-PURE-SQL-NEXT attiva e funzionante!"

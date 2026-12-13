@@ -1,6 +1,6 @@
 {
   "name": "devkernelpulse",
-  "version": "2.6.0-PURE-SQL",
+  "version": "2.7.0-PURE-SQL-NEXT",
   "private": true,
   "type": "module",
   "description": "DevKernelPulse v2.6-PURE-SQL - Kernel Core Engine and Proprietary SaaS Modular Ecosystem",
@@ -59,10 +59,5 @@
   "engines": {
     "node": ">=18.0.0",
     "pnpm": ">=8.0.0"
-  },
-  "pnpm": {
-    "overrides": {
-      "css-what": ">=6.2.2"
-    }
   }
 }

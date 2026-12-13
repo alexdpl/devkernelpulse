@@ -1,4 +1,4 @@
-name: DKP CI Pipeline (v2.6.7-PURE-SQL)
+name: DKP CI Pipeline (v2.7.0-PURE-SQL-NEXT)
 
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
       - name: Setup PNPM Engine
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 12
 
       - name: Setup Node.js 22 LTS + PNPM Cache
         uses: actions/setup-node@v4
@@ -40,7 +40,7 @@ jobs:
       - name: Installazione Dipendenze
         run: pnpm install --frozen-lockfile
 
-      - name: Nuxt Prepare (Generazione Tipi v2.6.7)
+      - name: Nuxt Prepare (Generazione Tipi v2.7.0)
         run: pnpm nuxi prepare
 
       - name: Validazione Tipi TypeScript
@@ -75,7 +75,7 @@ jobs:
               console.error("Endpoint legacy trovati in:", hits.join(", "));
               process.exit(1);
             }
-            console.log("Architettura Pure-SQL v2.6.7 verificata (0 legacy endpoints).");
+            console.log("Architettura Pure-SQL v2.7.0 verificata (0 legacy endpoints).");
           '
 
       - name: Esecuzione Unit & Nuxt Tests (Vitest)
@@ -97,7 +97,7 @@ jobs:
       - name: Setup PNPM Engine
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 12
 
       - name: Setup Node.js 22 LTS + PNPM Cache
         uses: actions/setup-node@v4
@@ -108,7 +108,7 @@ jobs:
       - name: Installazione Dipendenze
         run: pnpm install --frozen-lockfile
 
-      - name: Build Produzione Nitro Engine (v2.6.7)
+      - name: Build Produzione Nitro Engine (v2.7.0)
         run: pnpm run build
 
       - name: Smoke Test Runtime Server Nitro
