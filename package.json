@@ -10,7 +10,8 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "build:sdk": "tsc -p sdk/tsconfig.json",
-    "dkp": "node cli/dkp.mjs"
+    "dkp": "node cli/dkp.mjs",
+    "evals": "vitest run tests/unit/sentinel-evals.test.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.104",

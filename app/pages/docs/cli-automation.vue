@@ -31,7 +31,7 @@ useDkpSeo({
 <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-10 pb-20 font-sans">
     <div class="max-w-5xl mx-auto flex flex-col gap-8">
 
-      <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.6 -->
+      <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.8 -->
       <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-center font-mono bg-[#090d16] border border-slate-800 p-3 rounded-2xl shadow-lg">
         <NuxtLink
           to="/news"
@@ -68,7 +68,7 @@ useDkpSeo({
 
         <div class="mb-4 relative z-10">
           <span class="inline-flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/50 px-4 py-1.5 rounded-full text-xs font-mono font-extrabold tracking-wider shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-           DKP DEVELOPER DOCUMENTATION v2.7.0-PURE-SQL-NEXT
+           DKP DEVELOPER DOCUMENTATION v2.8.0-PURE-SQL-NEXT
           </span>
         </div>
 
@@ -90,7 +90,7 @@ useDkpSeo({
             1. Prerequisiti &amp; Installazione Globale
           </h2>
           <p class="text-slate-400 text-sm sm:text-base leading-relaxed mb-4">
-            Il <strong class="text-white">DKP CLI Toolkit v2.7.0-PURE-SQL-NEXT</strong> è progettato per Node.js (richiesta versione <strong class="text-emerald-400">20.x+</strong> o <strong class="text-emerald-400">22.x LTS</strong>). Ti permette di governare l'intero ecosistema Pulse Nexus senza aprire il browser.
+            Il <strong class="text-white">DKP CLI Toolkit v2.8.0-PURE-SQL-NEXT</strong> è progettato per Node.js (richiesta versione <strong class="text-emerald-400">20.x+</strong> o <strong class="text-emerald-400">22.x LTS</strong>). Ti permette di governare l'intero ecosistema Pulse Nexus senza aprire il browser.
           </p>
           <p class="text-slate-400 text-sm sm:text-base leading-relaxed mb-4">
             Installa il pacchetto globalmente tramite NPM, PNPM o Yarn per abilitare il comando <code class="text-sky-400 bg-[#020420] px-1.5 py-0.5 rounded font-mono text-xs">dkp</code> nel tuo terminale:
@@ -111,11 +111,16 @@ useDkpSeo({
              npm install -g @devkernelpulse/cli@latest
 
              # Oppure con PNPM
-             pnpm add -g @devkernelpulse/cli@latest</code></pre>
+             pnpm add -g @devkernelpulse/cli@latest
+
+             # Esecuzione nativa nel repository (cli/dkp.mjs)
+             pnpm dkp status
+             pnpm dkp scan
+             pnpm dkp notarize docs/IP_DEFENSE_AND_ARCHITECTURE_V2.7.md --publish</code></pre>
           </div>
 
           <p class="text-xs sm:text-sm text-slate-400 italic m-0">
-           <strong class="text-slate-200 not-italic">Verifica:</strong> Esegui <code class="text-emerald-400 bg-[#020420] px-1.5 py-0.5 rounded font-mono not-italic">dkp --version</code> per verificare che il runtime <code class="text-emerald-400 font-mono not-italic">v2.6.5-pure-sql</code>sia attivo.
+           <strong class="text-slate-200 not-italic">Verifica:</strong> Esegui <code class="text-emerald-400 bg-[#020420] px-1.5 py-0.5 rounded font-mono not-italic">dkp --version</code> per verificare che il runtime <code class="text-emerald-400 font-mono not-italic">v2.8.0-pure-sql</code>sia attivo.
           </p>
         </section>
 
@@ -156,10 +161,10 @@ useDkpSeo({
           </ul>
         </section>
 
-        <!-- SEZIONE 3: COMANDI PRINCIPALI (FOCUS v2.7.0-PURE-SQL-NEXT) -->
+        <!-- SEZIONE 3: COMANDI PRINCIPALI (FOCUS v2.8.0-PURE-SQL-NEXT) -->
         <section class="bg-[#090d16] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
           <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-4 pb-3 border-b border-slate-800">
-            3. Direttive Core &amp; Comandi v2.7.0-PURE-SQL-NEXT
+            3. Direttive Core &amp; Comandi v2.8.0-PURE-SQL-NEXT
           </h2>
           <p class="text-slate-400 text-sm sm:text-base leading-relaxed mb-6">
             Tutte le direttive operative per gestire scansioni, database Pure SQL, pubblicazione editoriale e chiavi crittografiche.
@@ -171,7 +176,7 @@ useDkpSeo({
               <div class="flex justify-between items-center mb-2 flex-wrap gap-2">
                 <strong class="text-emerald-400 font-mono text-sm sm:text-base">dkp db:health --pure-sql</strong>
                 <span class="text-[10px] font-mono font-black px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase">
-                  NEW v2.6  PURE SQL
+                  NEW v2.8  PURE SQL
                 </span>
               </div>
               <p class="text-xs sm:text-sm text-slate-400 mb-3 leading-relaxed">
@@ -185,7 +190,7 @@ useDkpSeo({
               <div class="flex justify-between items-center mb-2 flex-wrap gap-2">
                 <strong class="text-emerald-400 font-mono text-sm sm:text-base">dkp blog:publish [file.md]</strong>
                 <span class="text-[10px] font-mono font-black px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase">
-                  NEW v2.6  EDITORIAL HUB
+                  NEW v2.8  EDITORIAL HUB
                 </span>
               </div>
               <p class="text-xs sm:text-sm text-slate-400 mb-3 leading-relaxed">
@@ -290,7 +295,7 @@ useDkpSeo({
           Ritorna ai Developer Tools
         </NuxtLink>
         <NuxtLink to="/docs/api" class="text-emerald-400 hover:underline font-bold">
-          Esplora API Reference v2.7.0-PURE-SQL-NEXT
+          Esplora API Reference v2.8.0-PURE-SQL-NEXT
         </NuxtLink>
       </div>
 	  

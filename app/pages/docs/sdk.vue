@@ -9,9 +9,12 @@ const copiedKey = ref<string | null>(null)
 
 const npmInstall = 'npm install @devkernelpulse/sdk@latest'
 
-const sdkMainExample = `import { DKPClient } from '@devkernelpulse/sdk'
+const sdkMainExample = `import { createDkpClient, DKPClient } from '@devkernelpulse/sdk'
 
-// 1. Inizializzazione del client unificato v2.7.0-PURE-SQL-NEXT
+// SDK Client v2.8.0 (sdk/index.ts): verifyKey(), runSentinelScan(), submitSignal()
+const dkpV28 = createDkpClient({ apiKey: process.env.DKP_LIVE_API_KEY })
+
+// 1. Inizializzazione del client unificato v2.8.0-PURE-SQL-NEXT
 const dkp = new DKPClient({
   apiKey: process.env.DKP_API_KEY, // Chiave SaaS DKP_live_... o dkp_live_...
   environment: 'production'
@@ -22,11 +25,11 @@ async function secureDeploy() {
   const scan = await dkp.sentinel.scan({ code: 'const key = "secret"', language: 'typescript', filename: 'auth.ts' })
   
   if (!scan.audit.passed || scan.audit.score < 75) {
-    throw new Error('Deploy bloccato da Pulse Sentinel AI v2.6!')
+    throw new Error('Deploy bloccato da Pulse Sentinel AI v2.8!')
   }
 
   const cert = await dkp.vault.notarize({ 
-    title: 'Deploy Pure SQL v2.6', 
+    title: 'Deploy Pure SQL v2.8', 
     content: 'Codice verificato e firmato...',
     language: 'typescript' 
   })
@@ -83,7 +86,7 @@ useDkpSeo({
 <div class="min-h-screen bg-[#020420] text-slate-200 px-4 sm:px-6 py-10 pb-20 font-sans">
     <div class="max-w-6xl mx-auto flex flex-col gap-10">
 
-      <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.6 -->
+      <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.8 -->
       <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-center font-mono bg-[#090d16] border border-slate-800 p-3 rounded-2xl shadow-lg">
         <NuxtLink
           to="/news"
@@ -120,10 +123,10 @@ useDkpSeo({
 
         <div class="inline-flex items-center gap-3 mb-4 flex-wrap justify-center font-mono relative z-10">
           <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 text-xs font-extrabold px-3.5 py-1 rounded-full">
-            @devkernelpulse/sdk v1.2.0 &bull; v2.7.0-PURE-SQL-NEXT
+            @devkernelpulse/sdk v2.8.0 &bull; v2.8.0-PURE-SQL-NEXT
           </span>
           <span class="bg-purple-500/15 text-purple-300 border border-purple-500/40 text-xs font-extrabold px-3.5 py-1 rounded-full">
-            Sentinel AI v2.6 Active
+            Sentinel AI v2.8 Active
           </span>
         </div>
 
@@ -179,7 +182,7 @@ useDkpSeo({
         <div class="text-3xl shrink-0"></div>
         <div>
           <h3 class="text-purple-300 text-base sm:text-lg font-extrabold mb-1.5">
-            Protezione Ecosistema: Pulse Sentinel AI v2.7.0-PURE-SQL-NEXT
+            Protezione Ecosistema: Pulse Sentinel AI v2.8.0-PURE-SQL-NEXT
           </h3>
           <p class="text-slate-300 text-xs sm:text-sm leading-relaxed m-0">
             Ogni chiamata API, comando CLI e richiesta SDK  monitorata in tempo reale dal nostro <strong class="text-white">Firewall Euristico con analisi SAST/AST</strong> e query Pure SQL parametrizzate. Tentativi di <strong class="text-white">Prompt Injection</strong>, <strong class="text-white">Rate Limit Abuse</strong> o <strong class="text-white">Payload Maliziosi</strong> comportano il <strong class="text-rose-400">BAN PERMANENTE dell'IP</strong> e la revoca immediata delle chiavi API dall'Hub.
@@ -227,7 +230,7 @@ useDkpSeo({
           <pre v-if="activeLang === 'node'" class="m-0"><code>npm install @devkernelpulse/sdk@latest  # Oppure pnpm add / yarn add @devkernelpulse/sdk</code></pre>
           <pre v-if="activeLang === 'python'" class="m-0"><code>pip install devkernelpulse-sdk</code></pre>
           <pre v-if="activeLang === 'go'" class="m-0"><code>go get github.com/devkernelpulse/dkp-go-sdk/v2</code></pre>
-          <pre v-if="activeLang === 'cli'" class="m-0"><code>npm install -g @devkernelpulse/cli@latest  # Installazione globale CLI Toolkit v2.6</code></pre>
+          <pre v-if="activeLang === 'cli'" class="m-0"><code>npm install -g @devkernelpulse/cli@latest  # Installazione globale CLI Toolkit v2.8</code></pre>
         </div>
       </section>
 
@@ -254,7 +257,7 @@ useDkpSeo({
       <!-- SEZIONE DEDICATA AL CLI TOOLKIT -->
       <section class="bg-[#090d16] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
         <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-3 pb-3 border-b border-slate-800">
-          3. Direttive &amp; Utilizzo da Riga di Comando (CLI v2.6)
+          3. Direttive &amp; Utilizzo da Riga di Comando (CLI v2.8)
         </h2>
         <p class="text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
           Il pacchetto <code class="text-sky-400 bg-[#020420] px-1.5 py-0.5 rounded font-mono">@devkernelpulse/cli</code> consente a developer e architetti di eseguire audit SAST, pubblicare articoli nell'Editorial Hub, verificare il DB Pure SQL e notarizzare release direttamente dal terminale.
@@ -327,14 +330,14 @@ useDkpSeo({
 
             <div v-if="activeCliCmd === 'scan'">
               <h4 class="text-white font-bold text-base mb-1.5">Scansione Vulnerabilit AI in Locale</h4>
-              <p class="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">Invia il codice sorgente all'engine Pulse Sentinel AI v2.6 per un report SAST/AST immediato:</p>
+              <p class="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">Invia il codice sorgente all'engine Pulse Sentinel AI v2.8 per un report SAST/AST immediato:</p>
               <pre class="bg-[#050811] border border-slate-800 p-4 rounded-xl text-emerald-400 font-mono text-xs sm:text-sm m-0 overflow-x-auto"><code>dkp ai scan ./server/api/auth.ts --format json</code></pre>
             </div>
 
             <div v-if="activeCliCmd === 'vault'">
               <h4 class="text-white font-bold text-base mb-1.5">Notarizzazione Crittografica nel Vault</h4>
               <p class="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">Genera la marcatura SHA-256 e ottieni il certificato immutabile di notarizzazione (+100 XP):</p>
-              <pre class="bg-[#050811] border border-slate-800 p-4 rounded-xl text-emerald-400 font-mono text-xs sm:text-sm m-0 overflow-x-auto"><code>dkp vault notarize ./dist/bundle.js --title "Release v2.7.0-PURE-SQL-NEXT"</code></pre>
+              <pre class="bg-[#050811] border border-slate-800 p-4 rounded-xl text-emerald-400 font-mono text-xs sm:text-sm m-0 overflow-x-auto"><code>dkp vault notarize ./dist/bundle.js --title "Release v2.8.0-PURE-SQL-NEXT"</code></pre>
             </div>
 
             <div v-if="activeCliCmd === 'status'">
@@ -415,7 +418,7 @@ console.log('Protocollo:', bemy.protocol, 'Milestones:', bemy.workMilestones)</c
           </NuxtLink>
           <NuxtLink to="/shop" class="px-6 py-3 bg-purple-500/15 border border-purple-500/40 hover:border-purple-400 text-purple-300 font-extrabold rounded-xl transition-all">Piani SaaS &amp; Crediti Shop</NuxtLink>
           <NuxtLink to="/docs/api" class="px-6 py-3 bg-[#020420] border border-slate-700 hover:border-sky-400 text-sky-400 font-extrabold rounded-xl transition-all">
-            API Reference v2.6
+            API Reference v2.8
           </NuxtLink>
           <NuxtLink to="/docs/cli-automation" class="px-6 py-3 bg-[#020420] border border-slate-700 hover:border-purple-400 text-purple-400 font-extrabold rounded-xl transition-all">
              Guida CLI Completa
