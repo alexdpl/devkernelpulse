@@ -3,21 +3,18 @@ title = "DKP Gitleaks Config v2.8.0"
 [extend]
 useDefault = true
 
-[[allowlists]]
+[allowlist]
 description = "Allowlist lockfiles, dist, historical _tmp_ruflo_eval fixtures and verified UI/example files"
 paths = [
-  '''(^|/)pnpm-lock\.yaml$''',
-  '''(^|/)sdk/dist/''',
-  '''(^|/)tests/unit/''',
-  '''(^|/)_tmp_ruflo_eval/''',
-  '''(^|/)\.env\.example$''',
-  '''(^|/)app/pages/(docs/api|tools/sentinel-scan|user/dashboard|api-console|shop/success)\.vue$''',
-  '''(^|/)app/composables/useDkpNodesTree\.ts$''',
-  '''(^|/)server/utils/dkpGamification\.ts$'''
+  "(^|/)pnpm-lock\\.yaml$",
+  "(^|/)sdk/dist/",
+  "(^|/)tests/unit/",
+  "(^|/)_tmp_ruflo_eval/",
+  "(^|/)\\.env\\.example$",
+  "(^|/)app/pages/(docs/api|tools/sentinel-scan|user/dashboard|api-console|shop/success)\\.vue$",
+  "(^|/)app/composables/useDkpNodesTree\\.ts$",
+  "(^|/)server/utils/dkpGamification\\.ts$"
 ]
-
-[[allowlists]]
-description = "Allowlist DKP mock and demo API keys across the repository"
 regexes = [
-  '''dkp_live_(demo|test_demo_00000000|example|placeholder|snt_[a-zA-Z0-9]+|ttev_[a-zA-Z0-9]+)'''
+  "dkp_live_(demo|test_demo_00000000|example|placeholder|snt_[a-zA-Z0-9]+|ttev_[a-zA-Z0-9]+)"
 ]
