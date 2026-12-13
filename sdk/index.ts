@@ -13,7 +13,7 @@ export class DkpClient {
 
   constructor(options: DkpClientOptions = {}) {
     const defaultUrl = options.environment === "local" ? "http://localhost:3000" : "https://devkernelpulse.org"
-    this.baseUrl = (options.baseUrl || defaultUrl).replace(/\/+$/, "")
+    let u = options.baseUrl || defaultUrl; while (u.endsWith("/")) u = u.slice(0, -1); this.baseUrl = u
     this.apiKey = (options.apiKey || "").trim()
     this.sentinel = {
       scan: (payload) => this.request("/api/tools/sentinel-scan", { method: "POST", body: JSON.stringify(payload) }),

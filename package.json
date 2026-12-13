@@ -28,7 +28,7 @@
     "drizzle-orm": "^0.45.4",
     "marked": "^18.1.2",
     "nodemailer": "^10.3.0",
-    "nuxt": "^4.6.4",
+    "nuxt": "^4.7.1",
     "ofetch": "^1.5.1",
     "postcss-selector-parser": "6.1.5",
     "postgres": "^3.4.9",

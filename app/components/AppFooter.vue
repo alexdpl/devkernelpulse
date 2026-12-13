@@ -86,7 +86,7 @@ async function submitFooterNewsletter() {
         <NuxtLink :to="getMainUrl('/')" class="flex items-center gap-2.5 group w-fit no-underline">
           <img
             src="/dkp-logo.svg"
-            alt="DevKernelPulse v2.6 Pure SQL"
+            alt="DevKernelPulse v2.8 Pure SQL NEXT"
             class="w-8 h-8 object-contain rounded-lg shadow-[0_0_12px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform"
           />
           <span class="text-white font-extrabold text-xl tracking-tight">
@@ -216,7 +216,7 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/docs/api')" external class="text-slate-300 hover:text-cyan-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>📖</span> Documentazione API v2.6
+              <span>📖</span> Documentazione API v2.8
             </NuxtLink>
           </li>
           <li>

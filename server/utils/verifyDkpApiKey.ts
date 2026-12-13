@@ -45,16 +45,9 @@ export function verifyStoredKeyHash(plainKey: string, storedHash: string): boole
   const cleanHash = String(storedHash || '').trim()
   if (!cleanKey || !cleanHash) return false
 
-  // 1. Supporto hash legacy SHA-256 hex (64 caratteri senza ':')
-  if (!cleanHash.includes(':')) {
-    if (!/^[a-f0-9]{64}$/i.test(cleanHash)) return false
-    const shaHex = crypto.createHash('sha256').update(cleanKey).digest('hex')
-    const a = Buffer.from(shaHex, 'hex')
-    const b = Buffer.from(cleanHash, 'hex')
-    return a.length === b.length && crypto.timingSafeEqual(a, b)
-  }
+  if (!cleanHash.includes(":")) return false
 
-  // 2. Supporto scrypt salt:hex (sia N=32768 che N=16384, keylen 32 o 64 byte)
+  // Supporto scrypt salt:hex (sia N=32768 che N=16384, keylen 32 o 64 byte)
   const parts = cleanHash.split(':')
   if (parts.length !== 2) return false
   const [salt, expectedHex] = parts

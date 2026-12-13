@@ -79,7 +79,21 @@ const MACRO_CATEGORIES: Omit<DkpCategoryGroup, 'nodes' | 'totalPosts' | 'totalSu
 
 function classifyNode(node: DkpSubNode): string {
   const rawCat = (node.category || '').toLowerCase()
-  const haystack = `${rawCat}${node.slug} ${node.name}`.toLowerCase()  if (/(dkp|devkernel|pulse|meta|announc|bount|feedback|talk)/.test(haystack)) return 'dkp-ecosystem' if (/(ai|llm|gpt|claude|neural|ml|machine|deep|agent|rag|pytorch|tensor|vision|nlp)/.test(haystack)) return 'ai-ml' if (/(linux|kernel|rust|cpp|c\+\+|zig|asm|os|embedded|wasm|compiler|hardware|riscv|arm)/.test(haystack)) return 'systems-kernel' if (/(web|nuxt|vue|react|ts|typescript|js|javascript|css|tailwind|html|node|deno|bun|frontend|backend|api)/.test(haystack)) return 'web-fullstack' if (/(cloud|gcp|aws|azure|docker|k8s|kubernetes|devops|sec|cyber|waf|sentinel|linux-sec|net|infra|ci|cd)/.test(haystack)) return 'cloud-devops-sec' if (/(sql|postgres|neon|db|data|redis|kafka|duckdb|clickhouse|analytics|etl|storage)/.test(haystack)) return 'data-databases'  return 'web3-crypto-oss' }  export function useDkpNodesTree(rawNodes: Ref<DkpSubNode[]>, searchFilter?: Ref<string>) { const categoryTree = computed<DkpCategoryGroup[]>(() => { const query = (searchFilter?.value || '').trim().toLowerCase() const buckets = new Map<string, DkpSubNode[]>()  for (const cat of MACRO_CATEGORIES) { buckets.set(cat.key, []) }  for (const node of rawNodes.value) { if (query) { const match = node.name.toLowerCase().includes(query) || node.slug.toLowerCase().includes(query) || (node.description || '').toLowerCase().includes(query) if (!match) continue }  const targetKey = classifyNode(node) buckets.get(targetKey)?.push(node) }  return MACRO_CATEGORIES.map((cat) => { const nodes = (buckets.get(cat.key) || []).sort( (a, b) => (b.postsCount || 0) - (a.postsCount || 0) ) return { ...cat, nodes, totalPosts: nodes.reduce((acc, n) => acc + (n.postsCount || 0), 0), totalSubscribers: nodes.reduce((acc, n) => acc + (n.subscribersCount || 0), 0) } }).filter((group) => !query || group.nodes.length > 0) })  return { macroCategories: MACRO_CATEGORIES, categoryTree } } ```  ---  ### 2. `app/components/nodes/DkpTalksComposer.vue`  ```vue <!-- app/components/nodes/DkpTalksComposer.vue --> <script setup lang="ts"> import { ref, computed, watch } from 'vue' import { useDkpNodesTree, type DkpSubNode } from '~/composables/useDkpNodesTree'  const props = defineProps<{ isOpen: boolean nodes: DkpSubNode[] defaultNodeSlug?: string }>()  const emit = defineEmits<{ (e: 'close'): void (e: 'published', post: any): void }>()  const nodesRef = computed(() => props.nodes || []) const { categoryTree } = useDkpNodesTree(nodesRef)  const selectedCategoryKey = ref<string>('dkp-ecosystem') const selectedNodeId = ref<number | null>(null) const title = ref<string>('') const content = ref<string>('') const tagsInput = ref<string>('') const enableProofOfCode = ref<boolean>(false) const editorMode = ref<'write' | 'preview'>('write') const codeLang = ref<string>('typescript')  const isSubmitting = ref<boolean>(false) const errorMsg = ref<string>('') const textareaRef = ref<HTMLTextAreaElement | null>(null)  const availableSubNodes = computed(() => { const group = categoryTree.value.find((c) => c.key === selectedCategoryKey.value) return group ? group.nodes : props.nodes })  watch( () => [props.isOpen, props.defaultNodeSlug, props.nodes], () => { if (!props.isOpen) return errorMsg.value = ''  if (props.defaultNodeSlug) { const found = props.nodes.find((n) => n.slug === props.defaultNodeSlug) if (found) { const parentGroup = categoryTree.value.find((g) => g.nodes.some((n) => n.id === found.id)) if (parentGroup) selectedCategoryKey.value = parentGroup.key selectedNodeId.value = found.id return } }  if (!selectedNodeId.value && availableSubNodes.value.length > 0) { selectedNodeId.value = availableSubNodes.value[0].id } }, { immediate: true } )  watch(selectedCategoryKey, () => { const first = availableSubNodes.value[0] selectedNodeId.value = first ? first.id : null })  function insertFormatting(prefix: string, suffix = '', placeholder = 'testo') { const el = textareaRef.value if (!el) { content.value += `${prefix}${placeholder}${suffix}`
+  const haystack = `${rawCat}${node.slug} ${node.name}`.toLowerCase()
+  if (/(dkp|devkernel|pulse|meta|announc|bount|feedback|talk)/.test(haystack)) return 'dkp-ecosystem'
+  if (/(ai|llm|gpt|claude|neural|ml|machine|deep|agent|rag|pytorch|tensor|vision|nlp)/.test(haystack)) return 'ai-ml'
+  if (/(linux|kernel|rust|cpp|c\+\+|zig|asm|os|embedded|wasm|compiler|hardware|riscv|arm)/.test(haystack)) return 'systems-kernel'
+  if (/(web|nuxt|vue|react|ts|typescript|js|javascript|css|tailwind|html|node|deno|bun|frontend|backend|api)/.test(haystack)) return 'web-fullstack'
+  if (/(cloud|gcp|aws|azure|docker|k8s|kubernetes|devops|sec|cyber|waf|sentinel|linux-sec|net|infra|ci|cd)/.test(haystack)) return 'cloud-devops-sec'
+  if (/(sql|postgres|neon|db|data|redis|kafka|duckdb|clickhouse|analytics|etl|storage)/.test(haystack)) return 'data-databases'  return 'web3-crypto-oss' }  export function useDkpNodesTree(rawNodes: Ref<DkpSubNode[]>, searchFilter?: Ref<string>) { const categoryTree = computed<DkpCategoryGroup[]>(() => { const query = (searchFilter?.value || '').trim().toLowerCase() const buckets = new Map<string, DkpSubNode[]>()  for (const cat of MACRO_CATEGORIES) { buckets.set(cat.key, []) }  for (const node of rawNodes.value) {
+  if (query) { const match = node.name.toLowerCase().includes(query) || node.slug.toLowerCase().includes(query) || (node.description || '').toLowerCase().includes(query)
+  if (!match) continue }  const targetKey = classifyNode(node) buckets.get(targetKey)?.push(node) }  return MACRO_CATEGORIES.map((cat) => { const nodes = (buckets.get(cat.key) || []).sort( (a, b) => (b.postsCount || 0) - (a.postsCount || 0) ) return { ...cat, nodes, totalPosts: nodes.reduce((acc, n) => acc + (n.postsCount || 0), 0), totalSubscribers: nodes.reduce((acc, n) => acc + (n.subscribersCount || 0), 0) } }).filter((group) => !query || group.nodes.length > 0) })  return { macroCategories: MACRO_CATEGORIES, categoryTree } } ```  ---  ### 2. `app/components/nodes/DkpTalksComposer.vue`  ```vue <!-- app/components/nodes/DkpTalksComposer.vue --> <script setup lang="ts"> import { ref, computed, watch } from 'vue' import { useDkpNodesTree, type DkpSubNode } from '~/composables/useDkpNodesTree'  const props = defineProps<{ isOpen: boolean nodes: DkpSubNode[] defaultNodeSlug?: string }>()  const emit = defineEmits<{ (e: 'close'): void (e: 'published', post: any): void }>()  const nodesRef = computed(() => props.nodes || []) const { categoryTree } = useDkpNodesTree(nodesRef)  const selectedCategoryKey = ref<string>('dkp-ecosystem') const selectedNodeId = ref<number | null>(null) const title = ref<string>('') const content = ref<string>('') const tagsInput = ref<string>('') const enableProofOfCode = ref<boolean>(false) const editorMode = ref<'write' | 'preview'>('write') const codeLang = ref<string>('typescript')  const isSubmitting = ref<boolean>(false) const errorMsg = ref<string>('') const textareaRef = ref<HTMLTextAreaElement | null>(null)  const availableSubNodes = computed(() => { const group = categoryTree.value.find((c) => c.key === selectedCategoryKey.value) return group ? group.nodes : props.nodes })  watch( () => [props.isOpen, props.defaultNodeSlug, props.nodes], () => {
+  if (!props.isOpen) return errorMsg.value = ''
+  if (props.defaultNodeSlug) { const found = props.nodes.find((n) => n.slug === props.defaultNodeSlug)
+  if (found) { const parentGroup = categoryTree.value.find((g) => g.nodes.some((n) => n.id === found.id))
+  if (parentGroup) selectedCategoryKey.value = parentGroup.key selectedNodeId.value = found.id return } }
+  if (!selectedNodeId.value && availableSubNodes.value.length > 0) { selectedNodeId.value = availableSubNodes.value[0].id } }, { immediate: true } )  watch(selectedCategoryKey, () => { const first = availableSubNodes.value[0] selectedNodeId.value = first ? first.id : null })  function insertFormatting(prefix: string, suffix = '', placeholder = 'testo') { const el = textareaRef.value
+  if (!el) { content.value += `${prefix}${placeholder}${suffix}`
     return
   }
 
@@ -117,14 +131,17 @@ const renderedPreview = computed(() => {
 })
 
 async function submitThread() {
+
   if (!selectedNodeId.value) {
     errorMsg.value = 'Seleziona una categoria principale e un sotto-nodo di destinazione.'
     return
   }
+
   if (title.value.trim().length < 5) {
     errorMsg.value = 'Il titolo della discussione deve contenere almeno 5 caratteri.'
     return
   }
+
   if (content.value.trim().length < 15) {
     errorMsg.value = 'Scrivi almeno 15 caratteri nel corpo della discussione.'
     return
@@ -145,7 +162,8 @@ async function submitThread() {
       }
     })
 
-    if (res?.success) {
+
+  if (res?.success) {
       const created = res.data
       title.value = ''
       content.value = ''
