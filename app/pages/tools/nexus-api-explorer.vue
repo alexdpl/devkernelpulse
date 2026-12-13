@@ -68,7 +68,6 @@ const reqMethod = ref<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'>('GET')
 const reqUrl = ref('{{BASE_URL}}/api/user/profile?username=alexdpl')
 const reqHeadersText = ref('{\n  "Accept": "application/json"\n}')
 const reqBodyText = ref('')
-const blockOnHighRisk = ref(true)
 
 // Environments & Client-Side Crypto
 const envVars = ref<Record<string, string>>({
@@ -207,19 +206,15 @@ async function executeRequest() {
     }
 
     const finalBody = interpolateVars(reqBodyText.value)
-
-    // __dkpExplorerClientAuthMerged
     const clientAuth = typeof getDkpClientAuthHeaders === 'function' ? getDkpClientAuthHeaders() : {}
-    const mergedOutboundHeaders = { ...clientAuth, ...parsedHeaders }
     const res: any = await $fetch('/api/nexus/execute', {
       headers: clientAuth,
-            method: 'POST',
+      method: 'POST',
       body: {
         method: reqMethod.value,
         url: finalUrl,
-        headers: mergedOutboundHeaders,
+        headers: parsedHeaders,
         body: finalBody,
-        blockOnHighRisk: blockOnHighRisk.value
       }
     })
 
@@ -482,10 +477,6 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
         </div>
 
         <div class="flex items-center gap-2.5 flex-wrap font-mono text-xs">
-          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-700/60 cursor-pointer select-none">
-            <input v-model="blockOnHighRisk" type="checkbox" class="accent-cyan-400" />
-            <span class="font-bold">Blocca SQLi/XSS/SSRF</span>
-          </label>
 
           <button
             type="button"

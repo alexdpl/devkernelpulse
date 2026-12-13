@@ -65,7 +65,6 @@ export function runSentinelApiInspection(params: {
   url: string
   headers: Record<string, string>
   body?: string
-  blockOnHighRisk?: boolean
 }): SentinelInspectionResult {
   const findings: SentinelFinding[] = []
   const rawCombined = `${params.url}\n${JSON.stringify(params.headers || {})}\n${params.body || ''}`
@@ -134,7 +133,7 @@ export function runSentinelApiInspection(params: {
 
   const riskScore = Math.max(0, 100 - penalty)
   const hasCriticalOrHigh = findings.some((f) => f.severity === 'CRITICAL' || f.severity === 'HIGH')
-  const blocked = Boolean(params.blockOnHighRisk !== false && hasCriticalOrHigh)
+  const blocked = hasCriticalOrHigh
 
   return {
     safe: !hasCriticalOrHigh,

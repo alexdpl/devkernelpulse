@@ -1,8 +1,13 @@
 // server/api/nexus/execute.post.ts
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineEventHandler, readBody, createError, getHeader } from 'h3'
+import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
+import type { LookupAddress } from 'node:dns'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
+import { createPinnedLookup, filterNexusRequestHeaders, redactNexusRequestHeaders, resolvePublicInternetAddress } from '~~/server/utils/nexusSsrfGuard'
 import {
   ensureDkpNexusSchema,
   runSentinelApiInspection,
@@ -15,34 +20,48 @@ function extractRows(res: any): any[] {
 }
 
 export default defineEventHandler(async (event) => {
+  const sessionUser = extractDkpUserFromEvent(event)
+  const db = await getDb()
+  let userId = sessionUser?.id || 0
 
-  // __dkpNexusAuthForward: inoltra gli header di sessione del browser verso le API DKP interne
-  const __dkpCallerAuthHeaders: Record<string, string> = {}
-  const __inCookie = getHeader(event, 'cookie')
-  const __inAuth = getHeader(event, 'authorization')
-  const __inToken = getHeader(event, 'x-dkp-token')
-  const __inUser = getHeader(event, 'x-dkp-user')
-  if (__inCookie) __dkpCallerAuthHeaders['cookie'] = String(__inCookie)
-  if (__inAuth) __dkpCallerAuthHeaders['authorization'] = String(__inAuth)
-  if (__inToken) __dkpCallerAuthHeaders['x-dkp-token'] = String(__inToken)
-  if (__inUser) __dkpCallerAuthHeaders['x-dkp-user'] = String(__inUser)
-
-  const forwardedCookie = getHeader(event, 'cookie') || '';
-  const forwardedAuth = getHeader(event, 'authorization') || '';
+  if (!sessionUser) {
+    const authorization = getHeader(event, 'authorization') || ''
+    const bearerKey = /^Bearer\s+(.+)$/i.exec(authorization)?.[1]?.trim() || ''
+    const apiKey = (getHeader(event, 'x-api-key') || bearerKey).trim()
+    const verifiedKey = db ? await verifyDkpApiKey(db, apiKey) : null
+    if (!verifiedKey) {
+      throw createError({ statusCode: 401, statusMessage: 'Autenticazione richiesta.' })
+    }
+    userId = verifiedKey.userId
+  }
   const body = await readBody(event)
   const method = String(body?.method || 'GET').toUpperCase()
   const rawUrl = String(body?.url || '').trim()
-  const headersInput: Record<string, string> = body?.headers && typeof body.headers === 'object' ? body.headers : {}
+  const headersInput: Record<string, unknown> =
+    body?.headers && typeof body.headers === 'object' && !Array.isArray(body.headers) ? body.headers : {}
   const requestBody = body?.body !== undefined && body?.body !== null ? String(body.body) : ''
-  const blockOnHighRisk = body?.blockOnHighRisk !== false
 
-  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+  let targetUrl: URL
+  try {
+    targetUrl = new URL(rawUrl)
+  } catch {
+    throw createError({ statusCode: 400, statusMessage: 'Inserisci un URL valido (http:// o https://).' })
+  }
+  if (!['http:', 'https:'].includes(targetUrl.protocol) || targetUrl.username || targetUrl.password) {
     throw createError({ statusCode: 400, statusMessage: 'Inserisci un URL valido (http:// o https://).' })
   }
 
-  const db = await getDb()
-  const sessionUser = extractDkpUserFromEvent(event)
-  const userId = Number(sessionUser?.id || 1)
+  let targetAddress: LookupAddress
+  try {
+    targetAddress = await resolvePublicInternetAddress(targetUrl.hostname)
+  } catch {
+    throw createError({ statusCode: 403, statusMessage: 'La destinazione non è un host pubblico consentito.' })
+  }
+
+  const allowedMethods = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'])
+  if (!allowedMethods.has(method)) {
+    throw createError({ statusCode: 400, statusMessage: 'Metodo HTTP non supportato.' })
+  }
 
   if (db) {
     await ensureDkpNexusSchema(db)
@@ -52,9 +71,8 @@ export default defineEventHandler(async (event) => {
   const sentinel = runSentinelApiInspection({
     method,
     url: rawUrl,
-    headers: { ...__dkpCallerAuthHeaders, ...(headersInput || {}) },
+    headers: filterNexusRequestHeaders(headersInput),
     body: requestBody,
-    blockOnHighRisk
   })
 
   if (sentinel.blocked) {
@@ -63,7 +81,7 @@ export default defineEventHandler(async (event) => {
         INSERT INTO nexus_request_history
           (user_id, method, url, request_headers_json, request_body, response_status, response_body, latency_ms, sentinel_score, sentinel_blocked, findings_json)
         VALUES
-          (${userId}, ${method}, ${rawUrl}, ${JSON.stringify(headersInput)}, ${requestBody}, 403, 'BLOCKED_BY_SENTINEL', 0, ${sentinel.riskScore}, TRUE, ${JSON.stringify(sentinel.findings)});
+          (${userId}, ${method}, ${rawUrl}, ${JSON.stringify(redactNexusRequestHeaders(filterNexusRequestHeaders(headersInput)))}, ${requestBody}, 403, 'BLOCKED_BY_SENTINEL', 0, ${sentinel.riskScore}, TRUE, ${JSON.stringify(sentinel.findings)});
       `).catch(() => null)
     }
 
@@ -75,9 +93,7 @@ export default defineEventHandler(async (event) => {
         status: 403,
         statusText: 'Blocked by DKP Sentinel Network',
         latencyMs: 0,
-        headers: {
-        ...(forwardedCookie ? { cookie: forwardedCookie } : {}),
-        ...(forwardedAuth ? { authorization: forwardedAuth } : {}), 'x-dkp-sentinel': 'BLOCKED' },
+        headers: { 'x-dkp-sentinel': 'BLOCKED' },
         body: JSON.stringify(
           {
             error: 'SENTINEL_SECURITY_BLOCK',
@@ -97,7 +113,7 @@ export default defineEventHandler(async (event) => {
   // 2. Esecuzione Proxy Server-Side (Zero CORS) + Misurazione Latenza
   const cleanHeaders: Record<string, string> = {
     'User-Agent': 'DKP-Nexus-Explorer/2.6.5-PURE-SQL',
-    ...headersInput
+    ...filterNexusRequestHeaders(headersInput)
   }
   if (['POST', 'PUT', 'PATCH'].includes(method) && requestBody && !cleanHeaders['Content-Type'] && !cleanHeaders['content-type']) {
     cleanHeaders['Content-Type'] = 'application/json'
@@ -110,24 +126,37 @@ export default defineEventHandler(async (event) => {
   let responseBodyText = ''
 
   try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 15000)
-
-    const fetchRes = await fetch(rawUrl, {
-      method,
-      headers: { ...__dkpCallerAuthHeaders, ...(cleanHeaders || {}) },
-      body: ['GET', 'HEAD'].includes(method) ? undefined : requestBody || undefined,
-      signal: controller.signal
+    const fetchRes = await new Promise<{ statusCode: number; statusMessage?: string; headers: Record<string, string | string[] | undefined>; body: string }>((resolve, reject) => {
+      const request = (targetUrl.protocol === 'https:' ? httpsRequest : httpRequest)(targetUrl, {
+        method,
+        headers: cleanHeaders,
+        lookup: createPinnedLookup(targetAddress)
+      }, async (response) => {
+        try {
+          const chunks: Buffer[] = []
+          for await (const chunk of response) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+          resolve({
+            statusCode: response.statusCode || 502,
+            statusMessage: response.statusMessage,
+            headers: response.headers,
+            body: Buffer.concat(chunks).toString('utf8')
+          })
+        } catch (error) {
+          reject(error)
+        }
+      })
+      request.setTimeout(15000, () => request.destroy(new Error('Upstream request timed out')))
+      request.on('error', reject)
+      request.end(['GET', 'HEAD'].includes(method) ? undefined : requestBody || undefined)
     })
-    clearTimeout(timeout)
 
-    responseStatus = fetchRes.status
-    responseStatusText = fetchRes.statusText || 'OK'
-    fetchRes.headers.forEach((val, key) => {
-      responseHeaders[key] = val
-    })
+    responseStatus = fetchRes.statusCode
+    responseStatusText = fetchRes.statusMessage || 'OK'
+    for (const [key, value] of Object.entries(fetchRes.headers)) {
+      if (value !== undefined) responseHeaders[key] = Array.isArray(value) ? value.join(', ') : value
+    }
 
-    const rawText = await fetchRes.text()
+    const rawText = fetchRes.body
     try {
       const parsed = JSON.parse(rawText)
       responseBodyText = JSON.stringify(parsed, null, 2)
@@ -167,7 +196,7 @@ export default defineEventHandler(async (event) => {
       INSERT INTO nexus_request_history
         (user_id, method, url, request_headers_json, request_body, response_status, response_body, latency_ms, sentinel_score, sentinel_blocked, findings_json)
       VALUES
-        (${userId}, ${method}, ${rawUrl}, ${JSON.stringify(cleanHeaders)}, ${requestBody}, ${responseStatus}, ${responseBodyText.slice(0, 30000)}, ${latencyMs}, ${sentinel.riskScore}, FALSE, ${JSON.stringify(sentinel.findings)});
+        (${userId}, ${method}, ${rawUrl}, ${JSON.stringify(redactNexusRequestHeaders(cleanHeaders))}, ${requestBody}, ${responseStatus}, ${responseBodyText.slice(0, 30000)}, ${latencyMs}, ${sentinel.riskScore}, FALSE, ${JSON.stringify(sentinel.findings)});
     `).catch(() => null)
   }
 
@@ -197,7 +226,7 @@ export default defineEventHandler(async (event) => {
       status: responseStatus,
       statusText: responseStatusText,
       latencyMs,
-      headers: { ...__dkpCallerAuthHeaders, ...(responseHeaders || {}) },
+      headers: responseHeaders,
       body: responseBodyText
     },
     openApiSpec,
