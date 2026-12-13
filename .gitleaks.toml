@@ -1,16 +1,15 @@
-title = "DevKernelPulse Gitleaks Security Policy"
+title = "DKP Gitleaks Config v2.8.0"
 
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Allowlist regex patterns inside Sentinel SAST detector and documented dummy key prefixes"
+[allowlist]
+description = "Allowlist lockfiles, compiled dist, unit tests and doc placeholder keys"
 paths = [
-  '''server/utils/rufloSentinelOrchestrator\.ts$''',
-  '''app/pages/docs/.*\.vue$'''
+  "pnpm-lock\\.yaml",
+  "sdk/dist/.*",
+  "tests/unit/.*"
 ]
 regexes = [
-  '''dkp_live_\.\.\.''',
-  '''dkp_live_test_[a-zA-Z0-9_]+''',
-  '''\(sk_live_\|ghp_'''
+  "dkp_live_(demo|test_demo_00000000|example|placeholder)"
 ]
