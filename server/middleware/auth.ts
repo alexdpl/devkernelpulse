@@ -21,6 +21,7 @@ export default defineEventHandler((event) => {
     '/api/auth/',
     '/api/nodes/',
     '/api/admin/',
+    '/api/sentinel/',
     '/api/user/',
     '/api/ai/',
     '/api/v1/',

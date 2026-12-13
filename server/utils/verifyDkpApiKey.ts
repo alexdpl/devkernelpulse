@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import { sql } from 'drizzle-orm'
 
 const SCRYPT_COST_N = 32768
+const SCRYPT_LEGACY_N = 16384
 const SCRYPT_BLOCK_R = 8
 const SCRYPT_PARALLEL_P = 1
 const SCRYPT_KEYLEN = 64
@@ -44,26 +45,48 @@ export function verifyStoredKeyHash(plainKey: string, storedHash: string): boole
   const cleanHash = String(storedHash || '').trim()
   if (!cleanKey || !cleanHash) return false
 
-  if (!cleanHash.includes(':')) return false
+  // 1. Supporto hash legacy SHA-256 hex (64 caratteri senza ':')
+  if (!cleanHash.includes(':')) {
+    if (!/^[a-f0-9]{64}$/i.test(cleanHash)) return false
+    const shaHex = crypto.createHash('sha256').update(cleanKey).digest('hex')
+    const a = Buffer.from(shaHex, 'hex')
+    const b = Buffer.from(cleanHash, 'hex')
+    return a.length === b.length && crypto.timingSafeEqual(a, b)
+  }
+
+  // 2. Supporto scrypt salt:hex (sia N=32768 che N=16384, keylen 32 o 64 byte)
   const parts = cleanHash.split(':')
   if (parts.length !== 2) return false
   const [salt, expectedHex] = parts
   if (!salt || !expectedHex || !/^[a-f0-9]+$/i.test(expectedHex)) return false
 
   const expectedBuf = Buffer.from(expectedHex, 'hex')
-  if (expectedBuf.length !== SCRYPT_KEYLEN) return false
+  const keyLen = expectedBuf.length
+  if (keyLen !== 32 && keyLen !== SCRYPT_KEYLEN) return false
 
-  try {
-    const derivedBuf = crypto.scryptSync(cleanKey, salt, SCRYPT_KEYLEN, {
-      N: SCRYPT_COST_N,
-      r: SCRYPT_BLOCK_R,
-      p: SCRYPT_PARALLEL_P,
-      maxmem: SCRYPT_MAXMEM
-    })
-    return derivedBuf.length === expectedBuf.length && crypto.timingSafeEqual(derivedBuf, expectedBuf)
-  } catch {
-    return false
+  for (const costN of [SCRYPT_COST_N, SCRYPT_LEGACY_N]) {
+    try {
+      const derivedBuf = crypto.scryptSync(cleanKey, salt, keyLen, {
+        N: costN,
+        r: SCRYPT_BLOCK_R,
+        p: SCRYPT_PARALLEL_P,
+        maxmem: SCRYPT_MAXMEM
+      })
+      if (derivedBuf.length === expectedBuf.length && crypto.timingSafeEqual(derivedBuf, expectedBuf)) {
+        return true
+      }
+    } catch {}
   }
+
+  return false
+}
+
+function prioritizeByPrefix(rows: any[], cleanKey: string): any[] {
+  return [...rows].sort((a, b) => {
+    const aMatch = a?.keyPrefix && cleanKey.startsWith(String(a.keyPrefix)) ? 0 : 1
+    const bMatch = b?.keyPrefix && cleanKey.startsWith(String(b.keyPrefix)) ? 0 : 1
+    return aMatch - bMatch
+  })
 }
 
 export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage = true): Promise<VerifiedDkpKey | null> {
@@ -74,14 +97,14 @@ export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage
 
   // 1. Tabella User/Developer api_keys
   const userKeysRes = await db.execute(sql`
-    SELECT id, user_id AS "userId", name, role, status, key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount"
+    SELECT id, user_id AS "userId", name, role, status, key_prefix AS "keyPrefix", key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount"
     FROM api_keys
     WHERE UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
     ORDER BY id DESC
     LIMIT 500;
   `).catch(() => [])
 
-  const matchedUserKey = extractRows(userKeysRes).find((row) =>
+  const matchedUserKey = prioritizeByPrefix(extractRows(userKeysRes), cleanKey).find((row) =>
     verifyStoredKeyHash(cleanKey, String(row.keyHash || ''))
   )
 
@@ -114,14 +137,14 @@ export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage
 
   // 2. Tabella Admin Gateway dkp_api_keys
   const gatewayKeysRes = await db.execute(sql`
-    SELECT id, label, tier, rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount"
+    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount"
     FROM dkp_api_keys
     WHERE is_active = TRUE
     ORDER BY id DESC
     LIMIT 500;
   `).catch(() => [])
 
-  for (const row of extractRows(gatewayKeysRes)) {
+  for (const row of prioritizeByPrefix(extractRows(gatewayKeysRes), cleanKey)) {
     const storedHash = String(row.keyHash || '').trim()
     const keyId = Number(row.id)
     if (verifyStoredKeyHash(cleanKey, storedHash)) {

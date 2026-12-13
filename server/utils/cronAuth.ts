@@ -1,8 +1,9 @@
 // server/utils/cronAuth.ts
 import { type H3Event, getHeader, createError } from 'h3'
 import { sql } from 'drizzle-orm'
-import { scryptSync, timingSafeEqual } from 'node:crypto'
+import { timingSafeEqual } from 'node:crypto'
 import { extractDkpUserFromEvent } from './session'
+import { verifyDkpApiKey } from './verifyDkpApiKey'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -16,53 +17,44 @@ function safeStringEqual(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB)
 }
 
-function matchesStoredHash(rawKey: string, storedHashValue: string): boolean {
-  const cleanKey = rawKey.trim()
-  const [salt, storedHash] = String(storedHashValue || '').split(':')
-  if (!salt || !storedHash || !/^[a-f0-9]+$/i.test(storedHash)) return false
-  try {
-    const derivedBuf = scryptSync(cleanKey, salt, 64)
-    const storedBuf = Buffer.from(storedHash, 'hex')
-    if (derivedBuf.length !== storedBuf.length) return false
-    return timingSafeEqual(derivedBuf, storedBuf)
-  } catch {
-    return false
-  }
-}
-
 export async function verifyAdminOrCronAuth(event: H3Event, db: any) {
+  if (event.context?.isAdmin) return true
+
+  const preVerified = event.context?.apiKey
+  if (
+    preVerified &&
+    (preVerified.source === 'dkp_api_keys' ||
+      ['ADMIN', 'ENTERPRISE'].includes(String(preVerified.role || '').toUpperCase()))
+  ) {
+    return true
+  }
+
   const authHeader = getHeader(event, 'authorization') || ''
   const xCronSecret = getHeader(event, 'x-cron-secret') || ''
   const xApiKey = getHeader(event, 'x-api-key') || ''
   const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim()
   const token = bearerToken || xCronSecret.trim() || xApiKey.trim()
 
-  const envCron = String(process.env.CRON_SECRET || '').trim()
+  const systemSecrets = [
+    process.env.CRON_SECRET,
+    process.env.NUXT_CRON_SECRET,
+    process.env.DKP_MASTER_KEY
+  ]
+    .map((s) => String(s || '').trim())
+    .filter(Boolean)
 
   if (token) {
-    if (envCron && safeStringEqual(token, envCron)) {
+    if (systemSecrets.some((sec) => safeStringEqual(token, sec))) {
       return true
     }
 
-    if (token.startsWith('dkp_live_') && db) {
-      const prefix = token.slice(0, 9)
-      const keyRes = await db.execute(sql`
-        SELECT id, role, key_hash
-        FROM api_keys
-        WHERE status = 'ACTIVE'
-          AND UPPER(COALESCE(role, '')) = 'ADMIN'
-          AND (key_prefix = ${prefix} OR key_prefix IS NULL);
-      `).catch(() => [])
-
-      const rows = extractRows(keyRes)
-      const matchedRow = rows.find((r: any) => r.key_hash && matchesStoredHash(token, r.key_hash))
-      if (matchedRow) {
-        await db.execute(sql`
-          UPDATE api_keys
-          SET usage_count = COALESCE(usage_count, 0) + 1,
-              last_used_at = NOW()
-          WHERE id = ${Number(matchedRow.id)};
-        `).catch(() => {})
+    if (/^dkp_live_/i.test(token) && db) {
+      const matched = await verifyDkpApiKey(db, token, true)
+      if (
+        matched &&
+        (matched.source === 'dkp_api_keys' ||
+          ['ADMIN', 'ENTERPRISE'].includes(String(matched.role || '').toUpperCase()))
+      ) {
         return true
       }
     }
