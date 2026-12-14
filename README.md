@@ -1,10 +1,10 @@
-![DevKernelPulse v2.6-PURE-SQL](docs/cover-dkp-v.2.6/cover.svg)
+![DevKernelPulse v2.8.0 Pure SQL Next](docs/cover-dkp-v.2.6/cover.svg)
 
-# DevKernelPulse — DKP Kernel v2.6-PURE-SQL
+# DevKernelPulse — DKP Kernel v2.8.0 Pure SQL Next
 
-**DevKernelPulse** ([https://devkernelpulse.org](https://devkernelpulse.org)) is an engineering community platform, editorial hub, and SaaS ecosystem running on **DKP Kernel v2.6-PURE-SQL** on **Google Cloud Run** (\europe-west4\) and **Neon PostgreSQL (Pure SQL)**.
+**DevKernelPulse** ([https://devkernelpulse.org](https://devkernelpulse.org)) is an engineering community platform, editorial hub, and SaaS ecosystem running on **DKP Kernel v2.8.0 Pure SQL Next** on **Google Cloud Run** (\europe-west4\) and **Neon PostgreSQL (Pure SQL)**.
 
-## Core Architecture (v2.6-PURE-SQL)
+## Core Architecture (v2.8.0 Pure SQL Next)
 - **Pure SQL Engine**: Direct parameterized SQL queries on Neon PostgreSQL; zero legacy \/api/v2.5/\ routes.
 - **Official SDK**: \@devkernelpulse/sdk@1.2.0\ (see \sdk/README.md\).
 - **Sentinel SAST & Grammar**: Passive real-time grammar/code auditing in \DkpEditor.vue\ and \/api/tools/sentinel-scan\.
@@ -19,7 +19,7 @@ pnpm run build:sdk
 ```
 
 <!-- DKP-NEXUS-V265 -->
-## ⚡ DKP Nexus API Explorer (Kernel v2.6.5-PURE-SQL)
+## ⚡ DKP Nexus API Explorer (Kernel v2.8.0 Pure SQL Next)
 
 Il **DKP Nexus API Explorer** (/tools/nexus-api-explorer) è il quarto pilastro SaaS di **DevKernelPulse**, affiancato a **Sentinel Scan**, **Proof-of-Code Vault SHA-256**, **OpenUI Studio** e **Mail Nexus**:
 

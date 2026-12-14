@@ -18,7 +18,7 @@ function escapeHtml(raw: string): string {
 
 const formattedHtml = computed(() => {
   let text = String(props.content || '').trim()
-  if (!text); return ''
+  if (!text) return ''
 
   // 1. Normalizza CRLF e decodifica \n escapati solo se su singola riga (prima di estrarre il codice)
   text = text.replace(/\r\n/g, '\n')
@@ -48,7 +48,7 @@ const formattedHtml = computed(() => {
 
   // 4. Inline code `...` (protetto prima di grassetto/corsivo/link)
   const inlineCodes: string[] = []
-  text = text.replace(/`([^`\n]+)`/g, (_, code) => {
+  text = text.replace(/``([^\n]+?)``|`([^`\n]+)`/g, (_, dCode, sCode) => { const code = (dCode !== undefined ? dCode : sCode).trim();
     const idx = inlineCodes.length
     inlineCodes.push(
       `<code class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700/80 text-cyan-300 font-mono text-[11px]">${code}</code>`

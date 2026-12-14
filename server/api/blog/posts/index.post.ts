@@ -287,7 +287,7 @@ export default defineEventHandler(async (event) => {
 
     // 6B. Sentinel Network — Knowledge Dependabot su articolo Blog
     if (newPost?.id) {
-      void KnowledgeDependabotService.inspectAndAutoComment({
+      await KnowledgeDependabotService.inspectAndAutoComment({
         entityType: 'blog',
         entityId: Number(newPost.id),
         entitySlug: String(newPost.slug || ''),

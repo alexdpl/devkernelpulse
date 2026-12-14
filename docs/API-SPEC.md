@@ -2,7 +2,7 @@
 
 Documentazione degli endpoint pubblici e autenticati dell'infrastruttura **DevKernelPulse (DKP Kernel v2.8.0-PURE-SQL-NEXT)** su **Neon PostgreSQL (Pure SQL)** e **Google Cloud Run**.
 
-> **Nota architetturale:** Tutti gli endpoint legacy `/api/v2/` sono stati dismessi. Le API v2.6 utilizzano esclusivamente query SQL parametrizzate e supportano l'accesso programmatico tramite **`@devkernelpulse/sdk@1.2.0`**.
+> **Nota architetturale:** Tutti gli endpoint legacy `/api/v2/` sono stati dismessi. Le API v2.8.0 utilizzano esclusivamente query SQL parametrizzate e supportano l'accesso programmatico tramite **`@devkernelpulse/sdk@1.2.0`**.
 
 ---
 
@@ -59,7 +59,7 @@ Analizza un repository GitHub pubblico o uno snippet di codice combinando analis
 
 - POST /api/openui/notarize: Registra l'artefatto generato nel Vault rilasciando un certificato ProofOfSafetyCertificate.
 
-## 🔗 Endpoint Core Pure SQL (v2.6)
+## 🔗 Endpoint Core Pure SQL (v2.8.0)
 
 | Metodo | Endpoint | Descrizione |
 |---|---|---|
@@ -72,7 +72,7 @@ Analizza un repository GitHub pubblico o uno snippet di codice combinando analis
 ---
 
 <!-- DKP-NEXUS-V265 -->
-### 🔌 Nexus API Explorer Endpoints (2.6.5-PURE-SQL)
+### 🔌 Nexus API Explorer Endpoints (2.8.0 Pure SQL Next)
 
 - **POST /api/nexus/execute**: Proxy HTTP server-side (zero CORS) con analisi preventiva **Sentinel Network©**, calcolo latenza in ms, salvataggio telemetria su 
 exus_request_history, inferenza openApiSpec (3.1.0) e suggerimenti utoHealing.

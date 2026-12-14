@@ -379,7 +379,7 @@ Risultato scansione statica locale: ${staticSastStatus} (Problemi trovati: ${tot
   }
 
   if (savedPostRecord?.id || finalSlug) {
-    void KnowledgeDependabotService.inspectAndAutoComment({
+    await KnowledgeDependabotService.inspectAndAutoComment({
       entityType: 'blog',
       entityId: Number(savedPostRecord?.id || 0),
       entitySlug: String(savedPostRecord?.slug || finalSlug || ''),

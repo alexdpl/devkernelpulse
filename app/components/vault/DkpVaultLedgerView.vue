@@ -257,7 +257,7 @@ onMounted(fetchLedger)
         <div class="space-y-2">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold">
-              BLOCKCHAIN VAULT LEDGER v2.6
+              BLOCKCHAIN VAULT LEDGER v2.8
             </span>
             <span class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold">
               {{ telemetry.network }}
@@ -309,7 +309,7 @@ onMounted(fetchLedger)
           <input
             v-model="quickTitle"
             type="text"
-            placeholder="Titolo artefatto (es. release-v2.6)"
+            placeholder="Titolo artefatto (es. release-v2.8)"
             class="bg-[#050914] border border-slate-800 text-white px-3 py-2 rounded-xl outline-none focus:border-emerald-400"
           />
           <select

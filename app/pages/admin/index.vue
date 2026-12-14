@@ -94,7 +94,7 @@ const operationalModules = [
   {
     to: '/admin/api-gateway',
     title: 'API Gateway & Keys',
-    desc: 'Chiavi Bearer, rate-limit e telemetria endpoint v2.6 Pure SQL',
+    desc: 'Chiavi Bearer, rate-limit e telemetria endpoint v2.8 Pure SQL',
     badge: 'CORE',
     badgeClass: 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
   },
@@ -226,8 +226,8 @@ onMounted(loadOverview)
   <DkpAdminShell
     title="DKP Master Control Center"
     subtitle="Notarizzazione crittografica SHA-256, Knowledge Dependabot (DocKeeper + ArchGuard) e telemetria Pure SQL su Neon PostgreSQL."
-    badge="DEVKERNELPULSE PRO V2.6 • MASTER KERNEL OVERVIEW"
-    seo-title="DKP Admin Dashboard Main v2.6 — DevKernelPulse"
+    badge="DEVKERNELPULSE PRO V2.8.0 • MASTER KERNEL OVERVIEW"
+    seo-title="DKP Admin Dashboard Main v2.8 — DevKernelPulse"
   >
     <template #actions>
   <div class="flex flex-col sm:items-end gap-2.5">

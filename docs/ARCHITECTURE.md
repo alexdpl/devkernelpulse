@@ -44,7 +44,7 @@ Plaintext
 ```
 
 <!-- DKP-NEXUS-V265 -->
-## ⚡ DKP Nexus API Explorer (Kernel v2.6.5-PURE-SQL)
+## ⚡ DKP Nexus API Explorer (Kernel v2.8.0 Pure SQL Next)
 
 Il **DKP Nexus API Explorer** (/tools/nexus-api-explorer) è il quarto pilastro SaaS di **DevKernelPulse**, affiancato a **Sentinel Scan**, **Proof-of-Code Vault SHA-256**, **OpenUI Studio** e **Mail Nexus**:
 

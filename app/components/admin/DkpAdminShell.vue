@@ -14,7 +14,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   subtitle: 'Cruscotto operativo v2.8.0 Pure SQL Next • Sentinel Network & SHA-256 Vault',
-  badge: 'DEVKERNELPULSE PRO V2.7.0 • PURE SQL NEXT & SHA-256 VAULT',
+  badge: 'DEVKERNELPULSE PRO V2.8.0 • PURE SQL NEXT & SHA-256 VAULT',
   seoTitle: 'Admin Control Panel — DevKernelPulse',
   seoDescription: 'Pannello amministrativo DevKernelPulse v2.8.0 Pure SQL Next.'
 })

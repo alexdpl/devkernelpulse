@@ -10,7 +10,7 @@
 export DKP_LIVE_API_KEY="dkp_live_..."
 pnpm dkp status
 pnpm dkp scan
-pnpm dkp notarize docs/IP_DEFENSE_AND_ARCHITECTURE_V2.7.md --publish
+pnpm dkp notarize docs/IP_DEFENSE_AND_ARCHITECTURE_V2.8.0.md --publish
 ```
 
 ## 2. Utilizzo Programmatico (`@devkernelpulse/sdk`)

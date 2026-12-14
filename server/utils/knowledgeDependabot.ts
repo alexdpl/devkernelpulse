@@ -467,7 +467,7 @@ export class KnowledgeDependabotService {
       findings.forEach((f, idx) => {
         lines.push(`**${idx + 1}. [${f.severity}] ${f.title}**`)
         lines.push(`- **Analisi:** ${f.recommendation}`)
-        lines.push(`- **Suggerimento moderno:** \`${f.modernReplacement.replace(/\n/g, ' ')}\``)
+        lines.push(`- **Suggerimento moderno:** \`\` ${f.modernReplacement.replace(/\n/g, ' ')} \`\``)
         lines.push(`- **Doc ufficiale:** ${f.docReference}`)
         lines.push(``)
       })
@@ -483,7 +483,7 @@ export class KnowledgeDependabotService {
     findings.forEach((f, idx) => {
       lines.push(`**${idx + 1}. [${f.severity}] ${f.title}**`)
       lines.push(`- **Pattern consigliato:** ${f.recommendation}`)
-      lines.push(`- **Esempio consigliato:** \`${f.modernReplacement.replace(/\n/g, ' ')}\``)
+      lines.push(`- **Esempio consigliato:** \`\` ${f.modernReplacement.replace(/\n/g, ' ')} \`\``)
       lines.push(`- **Riferimento doc:** ${f.docReference}`)
       lines.push(``)
     })

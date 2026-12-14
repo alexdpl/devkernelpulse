@@ -85,7 +85,7 @@ const developerToolsCatalog = [
     badge: 'WEB SHELL',
     badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
     title: 'Terminal Web Shell',
-    desc: 'Console diagnostica per ispezionare comandi, payload, token e flussi del Kernel v2.6 in tempo reale.'
+    desc: 'Console diagnostica per ispezionare comandi, payload, token e flussi del Kernel v2.8 in tempo reale.'
   },
   {
     to: '/tools/ai-scanner',
@@ -116,7 +116,7 @@ const developerToolsCatalog = [
     <!-- HERO SECTION VETRINA + 4 CARD + 3 METRICHE KPI -->
     <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-4 text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dkp-card border border-dkp-border font-mono text-xs text-dkp-accent font-bold mb-6 card-glow">
-        <span>DEVKERNELPULSE PRO V2.7 | Ruflo Swarm &amp; BEMYAGENT.md | PURE SQL &amp; SHA-256 VAULT</span>
+        <span>DEVKERNELPULSE PRO V2.8.0 | Ruflo Swarm &amp; BEMYAGENT.md | PURE SQL &amp; SHA-256 VAULT</span>
       </div>
 
       <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-tight m-0 mb-5">
@@ -234,12 +234,12 @@ const developerToolsCatalog = [
           </NuxtLink>
         </div>
       </section>
-<!-- DKP NEXUS API EXPLORER (v2.6.5) -->
+<!-- DKP NEXUS API EXPLORER (v2.8.0) -->
       <section class="mt-8 rounded-2xl bg-gradient-to-br from-[#071124] via-[#050914] to-[#04131c] border border-cyan-500/35 p-6 sm:p-8 shadow-xl">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div class="space-y-2.5 max-w-3xl">
             <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-              <span class="px-2.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 font-extrabold">PILASTRO SAAS #4 &bull; v2.6.5</span>
+              <span class="px-2.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 font-extrabold">PILASTRO SAAS #4 &bull; v2.8.0</span>
               <span class="px-2.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-bold">🛡️ SENTINEL GUARD</span>
               <span class="px-2.5 py-0.5 rounded bg-violet-500/15 border border-violet-400/40 text-violet-300 font-bold">🤖 BEMYAGENT.md</span>
             </div>

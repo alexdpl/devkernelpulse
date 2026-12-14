@@ -468,7 +468,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
       >
         <div class="flex items-center gap-3.5 flex-wrap">
           <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/60 text-cyan-400 font-mono text-xs font-extrabold">
-            DKP KERNEL v2.6.5-PURE-SQL
+            DKP KERNEL v2.8.0-PURE-SQL-NEXT
           </span>
           <h1 class="text-xl sm:text-2xl font-extrabold m-0 tracking-tight">
             ⚡ DKP Nexus API Explorer

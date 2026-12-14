@@ -239,7 +239,7 @@ export function buildSmartOpenApiSpec(params: {
     openapi: '3.1.0',
     info: {
       title: `DKP Nexus Smart Spec — ${parsedUrl.hostname}`,
-      version: '2.6.5-PURE-SQL',
+      version: '2.8.0-PURE-SQL-NEXT',
       'x-bemyagent-manifest': '/BEMYAGENT.md'
     },
     servers: [{ url: `${parsedUrl.protocol}//${parsedUrl.host}` }],

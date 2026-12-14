@@ -23,7 +23,7 @@ export interface RufloAgentFinding {
 }
 
 export interface RufloSwarmExecutionReport {
-  orchestrator: 'DKP-Ruflo-Bridge/2.7-alpha'
+  orchestrator: 'DKP-Ruflo-Bridge/2.8.0-pure-sql'
   taskId: string
   authenticatedViaLiveKey: boolean
   agentsExecuted: DkpSentinelAgentRole[]
@@ -71,7 +71,7 @@ async function runArchGuardNode(task: RufloSwarmTask): Promise<RufloAgentFinding
       ? 'Possibile interpolazione diretta in query SQL rilevata.'
       : hasLegacyEndpoint
         ? 'Rilevato riferimento ad endpoint deprecato v2.5.'
-        : 'Conforme all\'architettura DKP Kernel v2.6.7 Pure SQL.',
+        : 'Conforme all\'architettura DKP Kernel v2.8.0 Pure SQL.',
     recommendation: hasRawSqlConcat
       ? 'Utilizzare esclusivamente query parametrizzate ($1, $2) su Neon PostgreSQL.'
       : 'Architettura conforme al contratto BEMYAGENT.md (can_modify_core_db = FALSE).',
@@ -114,7 +114,7 @@ export async function executeRufloSentinelSwarm(task: RufloSwarmTask): Promise<R
   const consensusPassed = findings.every((f) => f.severity !== 'critical' && f.bemyAgentCompliant)
 
   return {
-    orchestrator: 'DKP-Ruflo-Bridge/2.7-alpha',
+    orchestrator: 'DKP-Ruflo-Bridge/2.8.0-pure-sql',
     taskId: task.taskId,
     authenticatedViaLiveKey: Boolean(task.dkpLiveApiKey && task.dkpLiveApiKey.startsWith('dkp_live_')),
     agentsExecuted: ['DocKeeper', 'ArchGuard', 'SecuritySentinel'],

@@ -8,7 +8,7 @@ const activeSection = ref('architettura')
 const sections = [
   { id: 'architettura', title: '01. Architettura Pure SQL' },
   { id: 'ai-nexus', title: '02. Sentinel & Safe-Diff AI' },
-  { id: 'mail-nexus', title: '03. DKP Mail Nexus 2.6' },
+  { id: 'mail-nexus', title: '03. DKP Mail Nexus 2.8' },
   { id: 'blockchain-vault', title: '04. Blockchain Vault Ledger' },
   { id: 'moduli', title: '05. Albero Gerarchico Nodi' },
   { id: 'cli-toolkit', title: '06. Admin Control Center & Audit' },
@@ -171,12 +171,12 @@ useDkpSeo({
           <!-- GRIGLIA ORIZZONTALE CARD SEZIONI 03 -> 06 -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6 auto-rows-fr">
 
-            <!-- SEZIONE 3: DKP MAIL NEXUS 2.6 -->
+            <!-- SEZIONE 3: DKP Mail Nexus 2.8 -->
             <section id="mail-nexus" class="h-full bg-[#090d16] border border-sky-500/35 rounded-2xl p-6 flex flex-col justify-between gap-4 shadow-xl">
               <div class="flex flex-col gap-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
                   <h2 class="text-lg font-bold text-white font-sans m-0">
-                    03. DKP Mail Nexus 2.6 (Resend + Brevo)
+                    03. DKP Mail Nexus 2.8 (Resend + Brevo)
                   </h2>
                   <span class="bg-sky-500/15 text-sky-300 border border-sky-500/40 font-mono text-[10px] font-black px-2.5 py-1 rounded-full">
                     ASYNC FAILOVER
@@ -196,7 +196,7 @@ useDkpSeo({
                     04. DKP Blockchain Vault Ledger Unificato
                   </h2>
                   <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 font-mono text-[10px] font-black px-2.5 py-1 rounded-full">
-                    MAINNET-v2.6
+                    MAINNET-v2.8
                   </span>
                 </div>
                 <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">
@@ -251,7 +251,7 @@ useDkpSeo({
                   08. @devkernelpulse/sdk v1.2.0, Sentinel Scan &amp; Shop Stripe
                 </h2>
                 <span class="bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 font-mono text-[10px] font-black px-2.5 py-1 rounded-full">
-                  SDK v1.2.0 + STRIPE v2.6
+                  SDK v1.2.0 + STRIPE v2.8
                 </span>
               </div>
               <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">

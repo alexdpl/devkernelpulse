@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
+    inputs:
+      triggerSource:
+        description: 'Sorgente esecuzione manuale'
+        required: false
+        default: 'github-actions-manual'
 concurrency:
   group: dkp-sentinel-sweep
   cancel-in-progress: true
@@ -20,15 +25,35 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           DKP_LIVE_API_KEY: ${{ secrets.DKP_LIVE_API_KEY }}
+          TRIGGER_SOURCE: ${{ github.event.inputs.triggerSource || 'github-actions-cron' }}
         run: |
-          TOKEN="${CRON_SECRET:-$DKP_LIVE_API_KEY}"
-          if [ -z "$TOKEN" ]; then
-            echo "::warning::CRON_SECRET non configurato nei Secrets."
-            exit 0
+          if [ -z "$CRON_SECRET" ] && [ -z "$DKP_LIVE_API_KEY" ]; then
+            echo "::error::Nessun secret configurato (CRON_SECRET o DKP_LIVE_API_KEY)."
+            exit 1
           fi
-          CODE=$(curl -sS -o /tmp/res.json -w "%{http_code}" -X POST --max-time 110 \
-            -H "Authorization: Bearer ${TOKEN}" -H "x-cron-secret: ${TOKEN}" \
-            -H "Content-Type: application/json" -d '{"triggerSource":"github-actions-cron"}' \
-            "https://devkernelpulse.org/api/sentinel/cron")
+
+          call_sweep() {
+            local tok="$1"
+            curl -sS -o /tmp/res.json -w "%{http_code}" -X POST --max-time 110 \
+              -H "Authorization: Bearer ${tok}" \
+              -H "x-cron-secret: ${tok}" \
+              -H "x-api-key: ${tok}" \
+              -H "Content-Type: application/json" \
+              -d "{\"triggerSource\":\"${TRIGGER_SOURCE}\"}" \
+              "https://devkernelpulse.org/api/sentinel/cron"
+          }
+
+          CODE="000"
+          if [ -n "$CRON_SECRET" ]; then
+            CODE=$(call_sweep "$CRON_SECRET")
+          fi
+
+          if [ "$CODE" = "401" ] || [ "$CODE" = "403" ] || [ "$CODE" = "000" ]; then
+            if [ -n "$DKP_LIVE_API_KEY" ]; then
+              echo "Fallback su DKP_LIVE_API_KEY dopo HTTP ${CODE}..."
+              CODE=$(call_sweep "$DKP_LIVE_API_KEY")
+            fi
+          fi
+
           echo "HTTP ${CODE}: $(cat /tmp/res.json)"
           [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]

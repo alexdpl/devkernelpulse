@@ -5,7 +5,7 @@ export interface AdminSettings {
   siteTitle: string
   maintenanceMode: boolean
 
-  // Feature Flags Ecosistema DKP v2.6-PURE-SQL
+  // Feature Flags Ecosistema DKP v2.8.0-PURE-SQL-NEXT
   enableBlog: boolean
   enableNodes: boolean
   enableJobs: boolean
@@ -28,7 +28,7 @@ export interface AdminSettings {
 
 export function useAdminSettings() {
   const settings = useState<AdminSettings>('dkp_admin_settings_v26', () => ({
-    siteTitle: 'DevKernelPulse v2.6-PURE-SQL',
+    siteTitle: 'DevKernelPulse v2.8.0-PURE-SQL-NEXT',
     maintenanceMode: false,
 
     // Feature Flags Predefiniti
@@ -49,7 +49,7 @@ export function useAdminSettings() {
 
     // Ecosistema & Annunci
     githubOrgRepo: 'alexdpl/hackernews',
-    announcementBanner: '🚀 DKP v2.6-PURE-SQL Online: Esplora OpenUI Studio AI, Node Talks Hub e Proof of Code Vault!'
+    announcementBanner: '🚀 DKP v2.8.0-PURE-SQL-NEXT Online: Esplora OpenUI Studio AI, Node Talks Hub e Proof of Code Vault!'
   }))
 
   const loading = useState<boolean>('dkp_admin_settings_loading', () => false)

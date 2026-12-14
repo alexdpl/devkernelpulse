@@ -29,7 +29,7 @@ const rufloMode = ref<'sandbox' | 'live_thread' | 'live_blog'>('sandbox')
 const rufloTargetType = ref<'repository' | 'thread' | 'blog' | 'api_endpoint'>('repository')
 const rufloApiKey = ref('')
 const rufloPayload = ref(
-  "import { executePureSql } from './server/utils/db'\n// Verifica compatibilita DKP Kernel v2.6.7 Pure SQL + BEMYAGENT.md\nconst query = sql`SELECT id, title FROM node_posts WHERE status = 'published' LIMIT 10`;"
+  "import { executePureSql } from './server/utils/db'\n// Verifica compatibilita DKP Kernel v2.8.0 Pure SQL + BEMYAGENT.md\nconst query = sql`SELECT id, title FROM node_posts WHERE status = 'published' LIMIT 10`;"
 )
 const isRufloRunning = ref(false)
 const rufloReport = ref<any>(null)
@@ -363,7 +363,7 @@ onMounted(loadAllSentinelData)
               <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px]">ONLINE</span>
             </div>
             <p class="text-[11px] text-slate-400 font-sans m-0 mt-1">
-              Enforcement DKP Kernel v2.6.7 Pure SQL, prevenzione SQL concatenation ed endpoint legacy.
+              Enforcement DKP Kernel v2.8.0 Pure SQL, prevenzione SQL concatenation ed endpoint legacy.
             </p>
           </div>
 

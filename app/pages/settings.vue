@@ -4,9 +4,9 @@ import { ref, computed, onMounted } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Impostazioni Kernel, API Keys & Sentinel Network — DevKernelPulse v2.6.7',
+  title: 'Impostazioni Kernel, API Keys & Sentinel Network — DevKernelPulse v2.8.0',
   description:
-    'Gestisci le tue chiavi API dkp_live_..., verifica lo stato del Sentinel Network (DocKeeper, ArchGuard, Ruflo Ready), accedi alla SDK v1.2.0 e configura le preferenze del Kernel v2.6.7.',
+    'Gestisci le tue chiavi API dkp_live_..., verifica lo stato del Sentinel Network (DocKeeper, ArchGuard, Ruflo Ready), accedi alla SDK v1.2.0 e configura le preferenze del Kernel v2.8.0.',
   noindex: true,
   canonicalPath: '/settings'
 })
@@ -62,7 +62,7 @@ function savePreferences() {
   if (import.meta.client) {
     localStorage.setItem('dkp_kernel_prefs_v267', JSON.stringify(prefs.value))
   }
-  feedbackMsg.value = 'Preferenze Kernel v2.6.7 sincronizzate con successo.'
+  feedbackMsg.value = 'Preferenze Kernel v2.8.0 sincronizzate con successo.'
   setTimeout(() => { feedbackMsg.value = '' }, 3200)
 }
 
@@ -90,7 +90,7 @@ onMounted(() => {
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-xs font-extrabold">
-              KERNEL v2.6.7-PURE-SQL
+              KERNEL v2.8.0-PURE-SQL-NEXT
             </span>
             <span class="px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/35 text-violet-300 font-mono text-xs font-extrabold">
               SENTINEL NETWORK© ONLINE
@@ -275,7 +275,7 @@ onMounted(() => {
           </NuxtLink>
           <NuxtLink to="/docs/api" class="bg-[#020420] border border-cyan-500/35 hover:border-cyan-400 rounded-xl p-4 no-underline flex flex-col gap-1 transition-all">
             <span class="text-cyan-300 font-extrabold">REST API Reference &rarr;</span>
-            <span class="text-slate-400 text-[11px]">Endpoint v2.6.7 &amp; Nexus Explorer</span>
+            <span class="text-slate-400 text-[11px]">Endpoint v2.8.0 &amp; Nexus Explorer</span>
           </NuxtLink>
           <NuxtLink to="/docs/BEMYAGENT.md" class="bg-[#020420] border border-violet-500/35 hover:border-violet-400 rounded-xl p-4 no-underline flex flex-col gap-1 transition-all">
             <span class="text-violet-300 font-extrabold">BEMYAGENT.md &rarr;</span>

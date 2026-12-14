@@ -268,7 +268,7 @@ onUnmounted(() => {
               <span class="text-cyan-300 font-extrabold">{{ dbLatency }}ms &bull; {{ dbStatus }}</span>
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-slate-400">📧 DKP Mail Nexus 2.7:</span>
+              <span class="text-slate-400">📧 DKP Mail Nexus 2.8:</span>
               <span class="text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[10px] font-bold">
                 RESEND &rarr; BREVO
               </span>

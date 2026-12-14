@@ -17,7 +17,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   feedType: 'top',
   pageTitle: 'Latest Tech Feed',
-  pageSubtitle: 'DKP PRO v2.6 \u2022 BEMYAGENT.md \u2022 Real-Time Tech Intelligence',
+  pageSubtitle: 'DKP PRO v2.8 \u2022 BEMYAGENT.md \u2022 Real-Time Tech Intelligence',
   icon: '\uD83C\uDF0D',
   seoTitle: 'DevKernelPulse \u2014 Tech Feed',
   seoDescription: 'Aggregatore tecnico in tempo reale filtrato da AI Sentinels e notarizzato su Pure SQL.'

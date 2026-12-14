@@ -211,7 +211,7 @@ async function logNexusDispatch(entry: {
 }
 
 /**
- * Dispatcher unificato DKP Mail Nexus© 2.6:
+ * Dispatcher unificato DKP Mail Nexus© 2.8:
  * - Resend gestisce Sentinel Network, Chat Pulse Nexus, Security Alert e Transazionali critiche
  * - Brevo gestisce Newsletter, Autoresponder e Posta Ordinaria Community
  * - Failover automatico reciproco in caso di quota/errore

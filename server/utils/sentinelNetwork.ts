@@ -177,12 +177,18 @@ async function postSentinelReply(
     await db.execute(sql`
       UPDATE node_posts SET comments_count = COALESCE(comments_count, 0) + 1 WHERE id = ${ctx.postId};
     `).catch(() => {})
-  } else {
-    const commentTargetType = ctx.sectionSlug === 'blog' ? 'blog' : 'post'
+  } else if (ctx.sectionSlug === 'blog') {
+    const slugRes = await db.execute(sql`SELECT slug FROM blog_posts WHERE id = ${ctx.postId} LIMIT 1;`).catch(() => null)
+    const blogSlug = String(extractRows(slugRes)[0]?.slug || '').trim()
+    if (blogSlug) {
+      await db.execute(sql`
+        INSERT INTO blog_comments (blog_slug, author, content, points)
+        VALUES (${blogSlug}, ${bot.username}, ${replyText}, 3);
+      `)
+    }
     await db.execute(sql`
-      INSERT INTO comments (post_id, user_id, target_type, author, text, content, created_at)
-      VALUES (${ctx.postId}, ${bot.id}, ${commentTargetType}, ${bot.username}, ${replyText}, ${replyText}, NOW());
-    `)
+      UPDATE blog_posts SET comments_count = COALESCE(comments_count, 0) + 1 WHERE id = ${ctx.postId};
+    `).catch(() => {})
     await db.execute(sql`
       UPDATE posts SET comments_count = COALESCE(comments_count, 0) + 1 WHERE id = ${ctx.postId};
     `).catch(() => {})
@@ -210,8 +216,8 @@ export async function runSentinelPipeline(ctx: SentinelEventContext): Promise<vo
   const authorRole = String(authorRow?.role || 'user').toLowerCase()
   const threadUrl =
     ctx.targetType === 'node_post' || ctx.targetType === 'node_comment'
-      ? `[https://devkernelpulse.org/nodes/thread/$](https://devkernelpulse.org/nodes/thread/$){ctx.postId}`
-      : `[https://devkernelpulse.org/post/$](https://devkernelpulse.org/post/$){ctx.postId}`
+      ? `https://devkernelpulse.org/nodes/thread/${ctx.postId}`
+      : `https://devkernelpulse.org/post/${ctx.postId}`
 
   let resolvedSlug = String(ctx.sectionSlug || '').toLowerCase()
   if (!resolvedSlug && ctx.nodeId) {
@@ -545,7 +551,7 @@ export async function runSentinelSweep(options?: { recipientEmail?: string; trig
     sentinelName: 'sentinel_ai',
     headline: findings.length > 0 ? 'Report Sentinel: Rilevate Anomalie da Verificare' : 'Report Sentinel: Perimetro Sicuro',
     bodyMarkdown: reportLines,
-    actionUrl: '[https://devkernelpulse.org/admin/mail](https://devkernelpulse.org/admin/mail)'
+    actionUrl: 'https://devkernelpulse.org/admin/mail'
   }).catch((err: any) => ({
     success: false,
     error: err?.message || 'Errore dispatch mail',

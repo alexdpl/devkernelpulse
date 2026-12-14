@@ -24,7 +24,7 @@ interface SidebarNavItem {
 
 const props = withDefaults(defineProps<Props>(), {
   title: 'Sentinel Network Control Panel',
-  subtitle: 'DKP PRO v2.6 \u2022 BEMYAGENT.md \u2022 Pure SQL & SHA-256 Vault',
+  subtitle: 'DKP PRO v2.8 \u2022 BEMYAGENT.md \u2022 Pure SQL & SHA-256 Vault',
   icon: '\u26A1',
   seoTitle: 'DevKernelPulse \u2014 Piattaforma per Sviluppatori & Sentinel AI',
   seoDescription: 'Notarizzazione crittografica del codice, strumenti di sicurezza e aggregatore tech ad alto segnale arricchito in tempo reale da Trinity AI.',
@@ -70,7 +70,7 @@ const newsHubSections: SidebarNavItem[] = [
 const toolsVaultSections: SidebarNavItem[] = [
   { to: '/tools/nexus-api-explorer', label: '\u26A1 Nexus API Explorer', badge: 'NEW', badgeTone: 'cyan' },
   { to: '/tools/sentinel-scan', label: '\uD83D\uDEE1\uFE0F Sentinel Scan', badge: 'SAST', badgeTone: 'violet' },
-  { to: '/tools/openui-studio', label: '\uD83C\uDFA8 OpenUI Studio AI', badge: 'v2.6', badgeTone: 'violet' },
+  { to: '/tools/openui-studio', label: '\uD83C\uDFA8 OpenUI Studio AI', badge: 'v2.8', badgeTone: 'violet' },
   { to: '/nodes/n/blockchain-vault', label: '\uD83D\uDD10 Blockchain Vault', badge: 'SHA-256', badgeTone: 'emerald' },
   { to: '/tools', label: '\uD83D\uDEE0\uFE0F Tutti i DKP Tools' },
   { to: '/tools/ai-repo-scanner', label: '\uD83E\uDD16 AI Repo Scanner' },

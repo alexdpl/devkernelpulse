@@ -155,7 +155,7 @@ export class BlockchainService {
 
     return {
       blockNumber,
-      chainNetwork: 'DKP-VAULT-MAINNET-v2.6',
+      chainNetwork: 'DKP-VAULT-MAINNET-v2.8',
       entityType,
       entityId,
       postId: entityId,
@@ -207,7 +207,7 @@ export class BlockchainService {
         postTitle: foundTitle,
         proof: {
           blockNumber: Number(ledger.block_number),
-          chainNetwork: 'DKP-VAULT-MAINNET-v2.6',
+          chainNetwork: 'DKP-VAULT-MAINNET-v2.8',
           entityType: ledger.entity_type as VaultEntityType,
           entityId: entId,
           postId: entId,
@@ -296,7 +296,7 @@ export class BlockchainService {
       postTitle: liveTitle,
       proof: {
         blockNumber: Number(ledger.block_number),
-        chainNetwork: 'DKP-VAULT-MAINNET-v2.6',
+        chainNetwork: 'DKP-VAULT-MAINNET-v2.8',
         entityType,
         entityId: targetId,
         postId: targetId,
