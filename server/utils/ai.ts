@@ -1,5 +1,7 @@
 // server/utils/ai.ts
 
+export type OpenRouterRoutingMode = 'realtime' | 'balanced' | 'batch'
+
 export const AI_MODELS = {
   SENTINEL: 'nvidia/nemotron-3.5-lightning:free',
   MODERATOR: 'google/gemma-4-26b-a4b-it:free',
@@ -18,12 +20,44 @@ export const OPENROUTER_MODEL_MAP: Record<string, string> = {
   'dkp-pro': AI_MODELS.PRO
 }
 
+export function buildOpenRouterProviderConfig(
+  routing: OpenRouterRoutingMode = 'balanced',
+  requireParameters = false
+) {
+  const base = {
+    allow_fallbacks: true,
+    ...(requireParameters ? { require_parameters: true } : {})
+  }
+
+  if (routing === 'realtime') {
+    return {
+      ...base,
+      preferred_max_latency: { p90: 4 },
+      sort: 'throughput'
+    }
+  }
+
+  if (routing === 'batch') {
+    return {
+      ...base,
+      sort: 'price'
+    }
+  }
+
+  return {
+    ...base,
+    preferred_max_latency: { p90: 6 },
+    sort: 'price'
+  }
+}
+
 interface CallAiOptions {
   model?: string
   prompt: string
   systemPrompt?: string
   temperature?: number
   maxTokens?: number
+  routing?: OpenRouterRoutingMode
 }
 
 export async function callOpenRouterAI(options: CallAiOptions) {
@@ -39,6 +73,9 @@ export async function callOpenRouterAI(options: CallAiOptions) {
 
   const requestedModel = options.model?.toLowerCase() || 'sentinel'
   const resolvedModel = OPENROUTER_MODEL_MAP[requestedModel] || options.model || AI_MODELS.SENTINEL
+  const fallbackModels = Array.from(
+    new Set([resolvedModel, AI_MODELS.MODERATOR, AI_MODELS.FLASH])
+  )
 
   const messages: Array<{ role: string; content: string }> = []
   if (options.systemPrompt) {
@@ -56,15 +93,17 @@ export async function callOpenRouterAI(options: CallAiOptions) {
     },
     body: {
       model: resolvedModel,
+      models: fallbackModels,
       messages,
       temperature: options.temperature ?? 0.3,
-      max_tokens: options.maxTokens ?? 4096
+      max_tokens: options.maxTokens ?? 4096,
+      provider: buildOpenRouterProviderConfig(options.routing ?? 'realtime', false)
     }
   })
 
   return {
     content: response.choices?.[0]?.message?.content || '',
-    modelUsed: resolvedModel,
+    modelUsed: response.model || resolvedModel,
     usage: response.usage || null
   }
 }

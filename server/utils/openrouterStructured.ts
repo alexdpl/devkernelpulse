@@ -1,4 +1,6 @@
 // server/utils/openrouterStructured.ts
+import { buildOpenRouterProviderConfig, type OpenRouterRoutingMode } from './ai'
+
 export interface StructuredSchemaConfig<T> {
   schemaName: string
   schema: Record<string, any>
@@ -6,14 +8,25 @@ export interface StructuredSchemaConfig<T> {
   userPrompt: string
   model?: string
   temperature?: number
+  routing?: OpenRouterRoutingMode
   fallback: T
+}
+
+function applyVariantSuffix(model: string, routing: OpenRouterRoutingMode): string {
+  // Evita di alterare modelli che hanno già un suffisso (:free, :nitro, :floor, :exacto)
+  if (model.includes(':')) return model
+  if (routing === 'realtime') return `${model}:nitro`
+  if (routing === 'batch') return `${model}:floor`
+  return model
 }
 
 export async function callOpenRouterStructured<T>(
   config: StructuredSchemaConfig<T>
 ): Promise<{ data: T; providerModel: string; fallbackUsed: boolean }> {
   const apiKey = process.env.OPENROUTER_API_KEY || process.env.PROVIDER_API_KEY || process.env.DKP_PROVIDER_API_KEY
-  const model = config.model || process.env.OPENROUTER_SENTINEL_MODEL || 'google/gemini-2.0-flash-001'
+  const baseModel = config.model || process.env.OPENROUTER_SENTINEL_MODEL || 'google/gemini-2.0-flash-001'
+  const routing: OpenRouterRoutingMode = config.routing || 'balanced'
+  const model = applyVariantSuffix(baseModel, routing)
 
   if (!apiKey) {
     return {
@@ -39,10 +52,7 @@ export async function callOpenRouterStructured<T>(
           { role: 'system', content: config.systemPrompt },
           { role: 'user', content: config.userPrompt }
         ],
-        // Instrada solo su provider che supportano Structured Outputs + ripara eventuali imperfezioni JSON
-        provider: {
-          require_parameters: true
-        },
+        provider: buildOpenRouterProviderConfig(routing, true),
         plugins: [{ id: 'response-healing' }],
         response_format: {
           type: 'json_schema',
