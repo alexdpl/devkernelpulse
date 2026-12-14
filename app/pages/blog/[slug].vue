@@ -301,7 +301,7 @@ const authorRank = computed<AuthorRank>(() => {
   }
 })
 
-// --- DKP SEO v2.6 UNIFICATO + RICH RESULTS SCHEMA.ORG ---
+// --- DKP SEO v2.8 UNIFICATO + RICH RESULTS SCHEMA.ORG ---
 const resolvedSlug = computed(() => post.value?.slug || slug.value)
 const canonicalPath = computed(() => `/blog/${encodeURIComponent(resolvedSlug.value)}`)
 const canonicalUrl = computed(() => `https://devkernelpulse.org${canonicalPath.value}`)
@@ -691,7 +691,7 @@ function handleLike() {
               </span>
 
               <span v-if="post.isVerified" class="flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-                🛡️ DKP Verified v2.6
+                🛡️ DKP Verified v2.8
               </span>
 
               <VaultTrustBadge
@@ -791,7 +791,7 @@ function handleLike() {
               <div class="flex items-center gap-2.5 flex-wrap">
                 <span class="text-lg">⛓️</span>
                 <h3 class="text-emerald-400 font-black text-sm sm:text-base tracking-wide uppercase m-0">
-                  Proof-of-Code On-Chain Vault v2.6
+                  Proof-of-Code On-Chain Vault v2.8
                 </h3>
                 <span
                   v-if="vaultProof"
@@ -845,7 +845,7 @@ function handleLike() {
                 </div>
                 <div class="bg-[#090d16] border border-slate-800/80 rounded-lg p-2.5 truncate">
                   <span class="text-slate-500">Network:</span>
-                  <span class="text-sky-400 font-bold ml-1">{{ vaultProof?.chainNetwork || 'DKP-VAULT-MAINNET-v2.6' }}</span>
+                  <span class="text-sky-400 font-bold ml-1">{{ vaultProof?.chainNetwork || 'DKP-VAULT-MAINNET-v2.8' }}</span>
                 </div>
                 <div class="bg-[#090d16] border border-slate-800/80 rounded-lg p-2.5 truncate">
                   <span class="text-slate-500">Merkle Root:</span>

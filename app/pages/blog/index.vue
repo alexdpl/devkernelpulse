@@ -91,7 +91,7 @@ const FALLBACK_CATEGORIES = [
   {
     name: 'DKP Ecosystem & Releases',
     icon: '\uD83D\uDE80',
-    subcategories: ['Kernel v2.6 Pure SQL', 'BEMYAGENT.md', 'DKP SDK & CLI', 'Sentinel AI Updates']
+    subcategories: ['Kernel v2.8.0 Pure SQL Next', 'BEMYAGENT.md', 'DKP SDK & CLI', 'Sentinel AI Updates']
   },
   {
     name: 'Databases & Data Pipeline',
