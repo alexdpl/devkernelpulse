@@ -14,6 +14,13 @@ const footerNewsletterLoading = ref(false)
 const footerNewsletterMsg = ref('')
 const footerNewsletterError = ref(false)
 
+const socialLinks = [
+  { label: 'Instagram', href: 'https://www.instagram.com/il.turkino/?hl=it', icon: '📸' },
+  { label: 'Facebook', href: 'https://www.facebook.com/alessandro.depaola/', icon: '📘' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/alexdpl/', icon: '💼' },
+  { label: 'GitHub', href: 'https://github.com/alexdpl/', icon: '🐙' }
+]
+
 async function submitFooterNewsletter() {
   const email = footerNewsletterEmail.value.trim()
   if (!email || footerNewsletterLoading.value) return
@@ -81,7 +88,7 @@ async function submitFooterNewsletter() {
     </div>
 
     <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-      <!-- SEZIONE 1: BRAND & ECOSISTEMA (VERDE NEON) -->
+      <!-- SEZIONE 1: BRAND, SOCIAL & ECOSISTEMA -->
       <section aria-label="Brand ed Ecosistema" class="flex flex-col gap-4">
         <NuxtLink :to="getMainUrl('/')" class="flex items-center gap-2.5 group w-fit no-underline">
           <img
@@ -95,8 +102,24 @@ async function submitFooterNewsletter() {
         </NuxtLink>
 
         <p class="text-xs leading-relaxed text-slate-400 m-0">
-          Ecosistema SaaS modulare Pure SQL e suite di strumenti crittografici e IA proprietari per developer, security researcher e software architect.
+          API di sicurezza Sentinel Scan, OpenUI Studio, Proof-of-Code Vault e gamification XP per developer, team DevOps e agenzie software.
         </p>
+
+        <!-- PROFILI SOCIAL UFFICIALI -->
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            v-for="soc in socialLinks"
+            :key="soc.label"
+            :href="soc.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            :aria-label="soc.label"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#090d16] border border-slate-800 hover:border-emerald-400/60 text-slate-300 hover:text-emerald-300 font-mono text-[11px] font-bold no-underline transition-colors"
+          >
+            <span>{{ soc.icon }}</span>
+            <span>{{ soc.label }}</span>
+          </a>
+        </div>
 
         <nav aria-label="Navigazione Ecosistema">
           <ul class="flex flex-col gap-2.5 list-none p-0 m-0">
@@ -126,20 +149,15 @@ async function submitFooterNewsletter() {
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink :to="getMainUrl('/jobs')" external class="text-slate-300 hover:text-emerald-400 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-                <span>💼</span> Tech Jobs Hub
-              </NuxtLink>
-            </li>
-            <li>
               <NuxtLink :to="getMainUrl('/shop')" external class="text-amber-300 hover:text-amber-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-                <span>💳</span> API, XP &amp; Ads Shop
+                <span>💳</span> Piani Free, API, XP &amp; Ads Shop
               </NuxtLink>
             </li>
           </ul>
         </nav>
       </section>
 
-      <!-- SEZIONE 2: DKP TOOLS SUITE (VIOLET AI) -->
+      <!-- SEZIONE 2: DKP TOOLS SUITE -->
       <nav aria-label="DKP Tools Suite" class="flex flex-col gap-4">
         <h4 class="text-violet-300 text-xs font-mono font-extrabold tracking-widest uppercase m-0">
           🛠️ DKP TOOLS SUITE
@@ -193,7 +211,7 @@ async function submitFooterNewsletter() {
         </ul>
       </nav>
 
-      <!-- SEZIONE 3: DEVELOPERS, API & GAMIFICATION (CYAN) -->
+      <!-- SEZIONE 3: DEVELOPERS, API & GAMIFICATION -->
       <nav aria-label="Developers e API" class="flex flex-col gap-4">
         <h4 class="text-cyan-300 text-xs font-mono font-extrabold tracking-widest uppercase m-0">
           🔌 DEVELOPERS &amp; API
@@ -206,7 +224,7 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/docs/gamification')" external class="text-emerald-300 hover:text-emerald-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>🏆</span> Gamification XP &amp; Badges
+              <span>🏆</span> Gamification XP &amp; Riscatto
             </NuxtLink>
           </li>
           <li>
@@ -217,11 +235,6 @@ async function submitFooterNewsletter() {
           <li>
             <NuxtLink :to="getMainUrl('/docs/api')" external class="text-slate-300 hover:text-cyan-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
               <span>📖</span> Documentazione API v2.8
-            </NuxtLink>
-          </li>
-          <li>
-            <NuxtLink :to="getMainUrl('/docs/ecosystem')" external class="text-slate-300 hover:text-cyan-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>📘</span> Documentazione Ecosistema
             </NuxtLink>
           </li>
           <li>
@@ -246,13 +259,13 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <a href="https://github.com/alexdpl/devkernelpulse" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:text-cyan-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>🐙</span> GitHub Repository ↗
+              <span>🐙</span> GitHub Repository &nearr;
             </a>
           </li>
         </ul>
       </nav>
 
-      <!-- SEZIONE 4: RISORSE & LEGALE (ORO) -->
+      <!-- SEZIONE 4: RISORSE & LEGALE -->
       <nav aria-label="Risorse e Informazioni Legali" class="flex flex-col gap-4">
         <h4 class="text-amber-300 text-xs font-mono font-extrabold tracking-widest uppercase m-0">
           📜 RISORSE &amp; LEGALE
@@ -280,7 +293,7 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/legal/terms')" external class="text-slate-300 hover:text-amber-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>⚖️</span> Termini d'Uso &amp; Copyright
+              <span>⚖️</span> Termini, Rinnovi &amp; Rimborsi
             </NuxtLink>
           </li>
           <li>
@@ -302,11 +315,11 @@ async function submitFooterNewsletter() {
       </nav>
     </div>
 
-    <!-- BOTTOM BAR UNIFICATA CON SAFE-ZONE PER "TORNA SU" (SX) E "NEXUS CHAT" (DX) -->
+    <!-- BOTTOM BAR UNIFICATA -->
     <div class="border-t border-slate-800/80 mt-12 pt-6 pb-24 lg:pb-14 bg-[#010410]">
       <div class="max-w-7xl mx-auto px-6 lg:pl-44 lg:pr-64 flex flex-col xl:flex-row justify-between items-center gap-3 text-center xl:text-left">
         <p class="text-xs text-slate-400 leading-relaxed m-0">
-          &copy; {{ currentYear }} <span class="text-emerald-400 font-bold">DevKernelPulse</span> &mdash; Built by Alessandro De Paola &amp; Gemini AI.
+          &copy; {{ currentYear }} <span class="text-emerald-400 font-bold">DevKernelPulse</span> &mdash; Alessandro De Paola &bull; Torino (TO), Italia &bull; C.F. DPLLSN76A03E020X &bull; <a href="mailto:support@devkernelpulse.org" class="text-slate-300 hover:text-emerald-400 underline">support@devkernelpulse.org</a>
         </p>
 
         <div id="footer-secret-quest" class="flex flex-wrap items-center justify-center xl:justify-end gap-2 text-[11px] font-mono text-slate-400">

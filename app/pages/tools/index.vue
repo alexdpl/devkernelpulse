@@ -161,7 +161,7 @@ const developerToolsCatalog = [
             SHA
           </div>
           <div>
-            <div class="text-2xl sm:text-3xl font-extrabold text-white font-mono">1.2M+</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-white font-mono">SHA-256</div>
             <div class="text-[11px] font-mono text-slate-300 uppercase tracking-wider">LINEE CODICE NOTARIZZATE</div>
           </div>
         </div>
@@ -171,7 +171,7 @@ const developerToolsCatalog = [
             XP
           </div>
           <div>
-            <div class="text-2xl sm:text-3xl font-extrabold text-white font-mono">48K+</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-white font-mono">1.000 Free</div>
             <div class="text-[11px] font-mono text-slate-300 uppercase tracking-wider">BOUNTIES RISOLTE ($PULSE)</div>
           </div>
         </div>

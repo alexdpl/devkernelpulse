@@ -28,11 +28,12 @@ export default defineNuxtRouteMiddleware((to) => {
       }).catch(() => null)
     }
 
+    const wantsApi = to.fullPath.includes('tab=api')
     return navigateTo({
       path: '/login',
       query: {
         redirect: to.fullPath,
-        sentinel: 'blocked_unauthenticated'
+        ...(wantsApi ? { mode: 'register', plan: 'free' } : {})
       }
     })
   }

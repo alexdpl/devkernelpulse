@@ -117,7 +117,7 @@ export default defineEventHandler(async (event) => {
 
     return {
       success: true,
-      message: 'Account creato con successo! Benvenuto nel Kernel DKP v2.6.',
+      message: 'Account creato con successo! Benvenuto nel Kernel DKP v2.8.0.',
       user: sessionUser,
       token: signedToken
     }

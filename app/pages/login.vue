@@ -16,23 +16,36 @@ const router = useRouter()
 const authCore = useAuthCore() as any
 
 useSeoMeta({
-  title: 'Accedi o Registrati — DevKernelPulse v2.6',
-  description: 'Autenticati nel Kernel DevKernelPulse tramite credenziali sicure o provider OAuth per sviluppatori.',
+  title: 'Crea Account o Accedi — DevKernelPulse v2.8.0',
+  description: 'Crea il tuo account gratuito per ricevere la chiave API dkp_live_... con 1.000 richieste/mese incluse.',
   robots: 'noindex, nofollow'
 })
 
-const authMode = ref<'login' | 'register'>('login')
+const initialRegister =
+  String(route.query.mode || '').toLowerCase() === 'register' ||
+  String(route.query.plan || '').toLowerCase() === 'free' ||
+  String(route.query.redirect || '').includes('tab=api')
+
+const authMode = ref<'login' | 'register'>(initialRegister ? 'register' : 'login')
 const identifier = ref('')
 const registerUsername = ref('')
 const registerEmail = ref('')
 const password = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
+const acceptedLegal = ref(true)
 
 const errorMessage = ref('')
 const successMessage = ref('')
 const isLoading = ref(false)
 const activeOAuthProvider = ref<string | null>(null)
+const registrationCompleted = ref(false)
+const copiedQuickstart = ref(false)
+
+const quickstartCurl = `curl -X POST https://devkernelpulse.org/api/tools/sentinel-scan \\
+  -H "Authorization: Bearer dkp_live_la_tua_chiave" \\
+  -H "Content-Type: application/json" \\
+  -d '{"code":"const q = \\"SELECT * FROM users WHERE id=\\" + req.query.id;","language":"typescript"}'`
 
 const oauthProviders: OAuthProviderItem[] = [
   { id: 'github', label: 'GitHub', className: 'github-btn' },
@@ -100,6 +113,20 @@ function syncClientUserState(userPayload: any) {
   } catch {}
 }
 
+async function copyQuickstart() {
+  if (!import.meta.client) return
+  try {
+    await navigator.clipboard.writeText(quickstartCurl)
+    copiedQuickstart.value = true
+    setTimeout(() => { copiedQuickstart.value = false }, 2200)
+  } catch {}
+}
+
+async function goToApiConsole() {
+  const target = safeRedirectPath.value || '/user/dashboard?tab=api'
+  await router.push(target)
+}
+
 async function handleSubmit() {
   if (isLoading.value) return
   errorMessage.value = ''
@@ -147,7 +174,7 @@ async function handleSubmit() {
     return
   }
 
-  // Modalità Registrazione (DKP v2.6 Pure SQL)
+  // Modalità Registrazione (DKP v2.8.0 Pure SQL)
   const cleanUser = registerUsername.value.trim()
   const cleanEmail = registerEmail.value.trim().toLowerCase()
 
@@ -168,6 +195,11 @@ async function handleSubmit() {
 
   if (password.value !== confirmPassword.value) {
     errorMessage.value = 'Le due password non coincidono.'
+    return
+  }
+
+  if (!acceptedLegal.value) {
+    errorMessage.value = 'Accetta i Termini di servizio e l’Informativa privacy per creare l’account.'
     return
   }
 
@@ -192,9 +224,8 @@ async function handleSubmit() {
       await authCore.fetchUser().catch(() => {})
     }
 
-    successMessage.value = 'Account creato! Accesso al Kernel in corso...'
-    const destination = safeRedirectPath.value || getRoleHomeRoute(res?.user?.role, res?.user?.username)
-    await router.push(destination)
+    registrationCompleted.value = true
+    successMessage.value = 'Account creato! Il tuo Piano Free (1.000 richieste/mese + 100 XP di benvenuto) è pronto.'
   } catch (e: any) {
     errorMessage.value =
       e?.data?.statusMessage ||
@@ -211,8 +242,9 @@ function handleSocialLogin(providerId: string) {
   isLoading.value = true
   activeOAuthProvider.value = providerId
 
-  const target = safeRedirectPath.value
-    ? `/api/auth/${encodeURIComponent(providerId)}?redirect=${encodeURIComponent(safeRedirectPath.value)}`
+  const fallbackDest = safeRedirectPath.value || (authMode.value === 'register' ? '/user/dashboard?tab=api' : '')
+  const target = fallbackDest
+    ? `/api/auth/${encodeURIComponent(providerId)}?redirect=${encodeURIComponent(fallbackDest)}`
     : `/api/auth/${encodeURIComponent(providerId)}`
 
   window.location.href = target
@@ -222,183 +254,241 @@ function handleSocialLogin(providerId: string) {
 <template>
   <div class="login-container">
     <div class="login-card">
-      <!-- Logo Brand & Intestazione Cyber-Dark -->
+      <!-- Logo Brand & Intestazione -->
       <div class="brand-header">
         <span class="dk-badge">DK</span>
         <h1>
-          {{ authMode === 'login' ? 'Accedi a' : 'Unisciti a' }}
+          {{ authMode === 'login' ? 'Accedi a' : 'Crea il tuo account' }}
           <span class="brand-text">DevKernel<span class="pulse-text">Pulse</span></span>
         </h1>
       </div>
+
       <p class="subtitle">
         {{
           authMode === 'login'
-            ? 'Autenticazione firmata HMAC-SHA256 o accesso rapido con i 5 provider developer.'
-            : 'Crea il tuo profilo sviluppatore verificato nel Kernel DKP v2.6.'
+            ? 'Accedi alla tua API Console, al Wallet XP e alle tue campagne.'
+            : 'Crea il tuo account per ricevere la chiave API gratuita (1.000 richieste/mese, nessuna carta richiesta).'
         }}
       </p>
 
-      <!-- Tab Switcher Accedi / Registrati -->
-      <div class="mode-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="authMode === 'login'"
-          :class="['mode-tab', { active: authMode === 'login' }]"
-          @click="switchMode('login')"
-        >
-          🔐 Accedi
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="authMode === 'register'"
-          :class="['mode-tab', { active: authMode === 'register' }]"
-          @click="switchMode('register')"
-        >
-          🚀 Registrati
-        </button>
-      </div>
+      <!-- SCHERMATA POST-REGISTRAZIONE CON SNIPPET CURL COPIABILE -->
+      <div v-if="registrationCompleted" class="quickstart-box">
+        <div class="qs-badge">✅ PIANO FREE ATTIVO • 1.000 RICHIESTE/MESE</div>
+        <h2 class="qs-title">Benvenuto! Ora genera la tua chiave <code class="qs-code">dkp_live_...</code></h2>
+        <p class="qs-desc">
+          Apri la <strong>API Console</strong> per generare in 1 clic la tua chiave gratuita ed eseguire subito la prima chiamata Sentinel Scan:
+        </p>
 
-      <div v-if="errorMessage" class="error-banner" role="alert">
-        ⚠️ {{ errorMessage }}
-      </div>
-
-      <div v-if="successMessage" class="success-banner" role="status">
-        ✅ {{ successMessage }}
-      </div>
-
-      <!-- Form Credentials -->
-      <form @submit.prevent="handleSubmit" class="login-form" novalidate>
-        <template v-if="authMode === 'login'">
-          <div class="form-group">
-            <label for="identifier">Username o Email</label>
-            <input
-              id="identifier"
-              v-model="identifier"
-              type="text"
-              autocomplete="username"
-              placeholder="es. alexdpl o nome@dominio.dev"
-              :disabled="isLoading"
-              required
-            />
-          </div>
-        </template>
-
-        <template v-else>
-          <div class="form-group">
-            <label for="reg-username">Username Sviluppatore</label>
-            <input
-              id="reg-username"
-              v-model="registerUsername"
-              type="text"
-              autocomplete="username"
-              placeholder="es. kernel_hacker (3-30 caratteri)"
-              :disabled="isLoading"
-              required
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="reg-email">Email</label>
-            <input
-              id="reg-email"
-              v-model="registerEmail"
-              type="email"
-              autocomplete="email"
-              placeholder="tuo@indirizzo.dev"
-              :disabled="isLoading"
-              required
-            />
-          </div>
-        </template>
-
-        <div class="form-group">
-          <label for="password">Password</label>
-          <div class="password-wrapper">
-            <input
-              id="password"
-              v-model="password"
-              :type="showPassword ? 'text' : 'password'"
-              :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'"
-              placeholder=""
-              :disabled="isLoading"
-              required
-            />
-            <button
-              type="button"
-              class="toggle-pwd-btn"
-              :aria-label="showPassword ? 'Nascondi password' : 'Mostra password'"
-              @click="showPassword = !showPassword"
-            >
-              {{ showPassword ? '🙈' : '👁️' }}
+        <div class="qs-curl-wrap">
+          <div class="qs-curl-head">
+            <span>POST /api/tools/sentinel-scan</span>
+            <button type="button" class="qs-copy-btn" @click="copyQuickstart">
+              {{ copiedQuickstart ? '✓ Copiato' : 'Copia cURL' }}
             </button>
           </div>
+          <pre class="qs-pre"><code>{{ quickstartCurl }}</code></pre>
         </div>
 
-        <div v-if="authMode === 'register'" class="form-group">
-          <label for="confirm-password">Conferma Password</label>
-          <input
-            id="confirm-password"
-            v-model="confirmPassword"
-            :type="showPassword ? 'text' : 'password'"
-            autocomplete="new-password"
-            placeholder="Ripeti la password"
+        <button type="button" class="submit-btn" @click="goToApiConsole">
+          🔑 Apri API Console e Genera Chiave Gratuita &rarr;
+        </button>
+
+        <p class="qs-links">
+          <NuxtLink to="/docs/api" class="legal-link">Leggi la Documentazione API</NuxtLink>
+          <span> &middot; </span>
+          <NuxtLink to="/shop" class="legal-link">Confronta i piani</NuxtLink>
+        </p>
+      </div>
+
+      <template v-else>
+        <!-- Tab Switcher Accedi / Registrati -->
+        <div class="mode-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="authMode === 'login'"
+            :class="['mode-tab', { active: authMode === 'login' }]"
+            @click="switchMode('login')"
+          >
+            🔐 Accedi
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="authMode === 'register'"
+            :class="['mode-tab', { active: authMode === 'register' }]"
+            @click="switchMode('register')"
+          >
+            🚀 Registrati Gratis
+          </button>
+        </div>
+
+        <!-- Promemoria Beneficio in Registrazione -->
+        <div v-if="authMode === 'register'" class="benefit-box">
+          <strong>Subito dopo la registrazione:</strong> accedi alla <strong>API Console</strong> per generare la tua chiave <code class="qs-code">dkp_live_...</code> con <strong>1.000 richieste/mese gratuite</strong> e <strong>+100 XP</strong> di benvenuto.
+        </div>
+
+        <div v-if="errorMessage" class="error-banner" role="alert">
+          ⚠️ {{ errorMessage }}
+        </div>
+
+        <div v-if="successMessage" class="success-banner" role="status">
+          ✅ {{ successMessage }}
+        </div>
+
+        <!-- Form Credentials -->
+        <form @submit.prevent="handleSubmit" class="login-form" novalidate>
+          <template v-if="authMode === 'login'">
+            <div class="form-group">
+              <label for="identifier">Username o Email</label>
+              <input
+                id="identifier"
+                v-model="identifier"
+                type="text"
+                autocomplete="username"
+                placeholder="es. alexdpl o nome@dominio.dev"
+                :disabled="isLoading"
+                required
+              />
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="form-group">
+              <label for="reg-username">Username Sviluppatore</label>
+              <input
+                id="reg-username"
+                v-model="registerUsername"
+                type="text"
+                autocomplete="username"
+                placeholder="es. kernel_hacker (3-30 caratteri)"
+                :disabled="isLoading"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="reg-email">Email</label>
+              <input
+                id="reg-email"
+                v-model="registerEmail"
+                type="email"
+                autocomplete="email"
+                placeholder="tuo@indirizzo.dev"
+                :disabled="isLoading"
+                required
+              />
+            </div>
+          </template>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="password">Password</label>
+              <a
+                v-if="authMode === 'login'"
+                href="mailto:support@devkernelpulse.org?subject=Recupero%20Password%20DevKernelPulse"
+                class="forgot-link"
+              >
+                Password dimenticata?
+              </a>
+            </div>
+            <div class="password-wrapper">
+              <input
+                id="password"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'"
+                placeholder="Minimo 8 caratteri (lettere e numeri)"
+                :disabled="isLoading"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-pwd-btn"
+                :aria-label="showPassword ? 'Nascondi password' : 'Mostra password'"
+                @click="showPassword = !showPassword"
+              >
+                {{ showPassword ? '🙈' : '👁️' }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="authMode === 'register'" class="form-group">
+            <label for="confirm-password">Conferma Password</label>
+            <input
+              id="confirm-password"
+              v-model="confirmPassword"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="new-password"
+              placeholder="Ripeti la password"
+              :disabled="isLoading"
+              required
+            />
+          </div>
+
+          <label v-if="authMode === 'register'" class="legal-check">
+            <input v-model="acceptedLegal" type="checkbox" required />
+            <span>
+              Accetto i
+              <NuxtLink to="/legal/terms" target="_blank" class="legal-link">Termini di servizio</NuxtLink>
+              e l'
+              <NuxtLink to="/legal/privacy" target="_blank" class="legal-link">Informativa privacy</NuxtLink>.
+            </span>
+          </label>
+
+          <button type="submit" class="submit-btn" :disabled="isLoading">
+            <span v-if="isLoading && !activeOAuthProvider">⚡ Creazione sessione sicura...</span>
+            <span v-else-if="authMode === 'login'">Accedi alla Console DKP</span>
+            <span v-else>Crea Account e Ottieni 1.000 Req Gratuite</span>
+          </button>
+        </form>
+
+        <!-- Divisore Sezione Social -->
+        <div class="divider">
+          <span>OPPURE CONTINUA CON OAUTH 2.0</span>
+        </div>
+
+        <!-- Griglia 5 Provider OAuth Attivi -->
+        <div class="social-grid">
+          <button
+            v-for="prov in oauthProviders"
+            :key="prov.id"
+            type="button"
             :disabled="isLoading"
-            required
-          />
+            :class="['social-btn', prov.className, { 'full-span': prov.fullWidth }]"
+            @click="handleSocialLogin(prov.id)"
+          >
+            <svg v-if="prov.id === 'github'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+            </svg>
+
+            <svg v-else-if="prov.id === 'google'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.24-.92 2.29-1.96 2.99v2.48h3.17c1.86-1.71 2.93-4.23 2.93-7.21 0-.69-.06-1.36-.23-1.24ZM12.17 22c2.65 0 4.88-.88 6.5-2.38l-3.17-2.48c-.88.59-2 .94-3.33.94-2.56 0-4.73-1.73-5.51-4.05H3.39v2.55A9.82 9.82 0 0 0 12.17 22ZM6.66 14.03a5.88 5.88 0 0 1 0-3.76V7.72H3.39a9.82 9.82 0 0 0 0 8.86l3.27-2.55Zm5.51-7.95c1.44 0 2.74.5 3.76 1.47l2.82-2.82C17.04 3.14 14.82 2.3 12.17 2.3a9.82 9.82 0 0 0-8.78 5.42l3.27 2.55c.78-2.32 2.95-4.19 5.51-4.19Z" />
+            </svg>
+
+            <svg v-else-if="prov.id === 'gitlab'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="m22.65 14.39-1.27-3.92-2.52-7.75a.65.65 0 0 0-1.24 0l-2.52 7.75H8.9L6.38 2.72a.65.65 0 0 0-1.24 0L2.62 10.47 1.35 14.39a1.3 1.3 0 0 0 .47 1.45L12 23.22l10.18-7.38a1.3 1.3 0 0 0 .47-1.45Z" />
+            </svg>
+
+            <svg v-else-if="prov.id === 'bitbucket'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M2.65 3C2.3 3 2 3.3 2 3.65c0 .06.01.13.02.19l2.73 16.5c.07.42.43.73.85.73h13.05c.31 0 .59-.22.64-.53L21.98 3.84a.65.65 0 0 0-.53-.75.5.5 0 0 0-.11-.01L2.65 3Zm11.43 11.98H9.94l-1.12-5.84h6.36l-1.1 5.84Z" />
+            </svg>
+
+            <svg v-else-if="prov.id === 'stackoverflow'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M18.986 21.865v-6.404h2.134V24H1.844v-8.539h2.13v6.404h15.012zM6.111 19.731H16.85v-2.137H6.111v2.137zm.259-4.852 10.48 2.189.451-2.07-10.478-2.187-.453 2.068zm1.359-5.056 9.705 4.53.903-1.95-9.706-4.53-.902 1.95zm2.715-4.785 8.217 6.855 1.359-1.62-8.216-6.853-1.36 1.618zM15.751 0l-1.746 1.294 6.405 8.604 1.746-1.294L15.751 0z" />
+            </svg>
+
+            <span>{{ activeOAuthProvider === prov.id ? 'Connessione...' : prov.label }}</span>
+          </button>
         </div>
 
-        <button type="submit" class="submit-btn" :disabled="isLoading">
-          <span v-if="isLoading && !activeOAuthProvider">⚡ Verifica crittografica in corso...</span>
-          <span v-else-if="authMode === 'login'">Entra nell'Ecosistema DKP</span>
-          <span v-else>Crea Account Sviluppatore</span>
-        </button>
-      </form>
-
-      <!-- Divisore Sezione Social -->
-      <div class="divider">
-        <span>OPPURE CONTINUA CON OAUTH 2.0</span>
-      </div>
-
-      <!-- Griglia 5 Provider OAuth Attivi -->
-      <div class="social-grid">
-        <button
-          v-for="prov in oauthProviders"
-          :key="prov.id"
-          type="button"
-          :disabled="isLoading"
-          :class="['social-btn', prov.className, { 'full-span': prov.fullWidth }]"
-          @click="handleSocialLogin(prov.id)"
-        >
-          <!-- GitHub SVG -->
-          <svg v-if="prov.id === 'github'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
-          </svg>
-
-          <!-- Google SVG -->
-          <svg v-else-if="prov.id === 'google'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.24-.92 2.29-1.96 2.99v2.48h3.17c1.86-1.71 2.93-4.23 2.93-7.21 0-.69-.06-1.36-.23-1.24ZM12.17 22c2.65 0 4.88-.88 6.5-2.38l-3.17-2.48c-.88.59-2 .94-3.33.94-2.56 0-4.73-1.73-5.51-4.05H3.39v2.55A9.82 9.82 0 0 0 12.17 22ZM6.66 14.03a5.88 5.88 0 0 1 0-3.76V7.72H3.39a9.82 9.82 0 0 0 0 8.86l3.27-2.55Zm5.51-7.95c1.44 0 2.74.5 3.76 1.47l2.82-2.82C17.04 3.14 14.82 2.3 12.17 2.3a9.82 9.82 0 0 0-8.78 5.42l3.27 2.55c.78-2.32 2.95-4.19 5.51-4.19Z" />
-          </svg>
-
-          <!-- GitLab SVG -->
-          <svg v-else-if="prov.id === 'gitlab'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="m22.65 14.39-1.27-3.92-2.52-7.75a.65.65 0 0 0-1.24 0l-2.52 7.75H8.9L6.38 2.72a.65.65 0 0 0-1.24 0L2.62 10.47 1.35 14.39a1.3 1.3 0 0 0 .47 1.45L12 23.22l10.18-7.38a1.3 1.3 0 0 0 .47-1.45Z" />
-          </svg>
-
-          <!-- Bitbucket SVG -->
-          <svg v-else-if="prov.id === 'bitbucket'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M2.65 3C2.3 3 2 3.3 2 3.65c0 .06.01.13.02.19l2.73 16.5c.07.42.43.73.85.73h13.05c.31 0 .59-.22.64-.53L21.98 3.84a.65.65 0 0 0-.53-.75.5.5 0 0 0-.11-.01L2.65 3Zm11.43 11.98H9.94l-1.12-5.84h6.36l-1.1 5.84Z" />
-          </svg>
-
-          <!-- Stack Overflow SVG -->
-          <svg v-else-if="prov.id === 'stackoverflow'" class="prov-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M18.986 21.865v-6.404h2.134V24H1.844v-8.539h2.13v6.404h15.012zM6.111 19.731H16.85v-2.137H6.111v2.137zm.259-4.852 10.48 2.189.451-2.07-10.478-2.187-.453 2.068zm1.359-5.056 9.705 4.53.903-1.95-9.706-4.53-.902 1.95zm2.715-4.785 8.217 6.855 1.359-1.62-8.216-6.853-1.36 1.618zM15.751 0l-1.746 1.294 6.405 8.604 1.746-1.294L15.751 0z" />
-          </svg>
-
-          <span>{{ activeOAuthProvider === prov.id ? 'Connessione...' : prov.label }}</span>
-        </button>
-      </div>
+        <p class="oauth-legal-note">
+          Continuando con OAuth accetti i
+          <NuxtLink to="/legal/terms" class="legal-link">Termini di servizio</NuxtLink>
+          e l'
+          <NuxtLink to="/legal/privacy" class="legal-link">Informativa privacy</NuxtLink>.
+        </p>
+      </template>
     </div>
   </div>
 </template>
@@ -417,9 +507,9 @@ function handleSocialLogin(providerId: string) {
   background: #090d16;
   border: 1px solid #1e293b;
   border-radius: 14px;
-  padding: 2.25rem;
+  padding: 2.15rem;
   width: 100%;
-  max-width: 500px;
+  max-width: 520px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7), 0 0 25px rgba(0, 220, 130, 0.08);
   text-align: center;
   color: #f8fafc;
@@ -443,7 +533,7 @@ function handleSocialLogin(providerId: string) {
 }
 
 .brand-header h1 {
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: 800;
   color: #ffffff;
   margin: 0;
@@ -456,8 +546,113 @@ function handleSocialLogin(providerId: string) {
 .subtitle {
   color: #94a3b8;
   font-size: 0.86rem;
-  margin-bottom: 1.4rem;
+  margin-bottom: 1.25rem;
   line-height: 1.5;
+}
+
+.benefit-box {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #cbd5e1;
+  padding: 0.75rem 0.9rem;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin-bottom: 1.15rem;
+  text-align: left;
+}
+
+.quickstart-box {
+  text-align: left;
+  background: #050914;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  border-radius: 12px;
+  padding: 1.15rem;
+}
+
+.qs-badge {
+  display: inline-block;
+  font-family: monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  margin-bottom: 0.65rem;
+}
+
+.qs-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 0.4rem 0;
+}
+
+.qs-desc {
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+  margin: 0 0 0.85rem 0;
+}
+
+.qs-code {
+  background: #020420;
+  color: #34d399;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.78rem;
+}
+
+.qs-curl-wrap {
+  background: #020420;
+  border: 1px solid #1e293b;
+  border-radius: 9px;
+  overflow: hidden;
+  margin-bottom: 0.95rem;
+}
+
+.qs-curl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.45rem 0.75rem;
+  background: #0a1020;
+  border-bottom: 1px solid #1e293b;
+  font-family: monospace;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.qs-copy-btn {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+  font-family: monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.qs-pre {
+  margin: 0;
+  padding: 0.75rem;
+  font-family: monospace;
+  font-size: 0.72rem;
+  color: #6ee7b7;
+  overflow-x: auto;
+  line-height: 1.45;
+}
+
+.qs-links {
+  text-align: center;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin: 0.85rem 0 0 0;
 }
 
 .mode-tabs {
@@ -468,7 +663,7 @@ function handleSocialLogin(providerId: string) {
   border: 1px solid #1e293b;
   padding: 0.3rem;
   border-radius: 10px;
-  margin-bottom: 1.35rem;
+  margin-bottom: 1.2rem;
 }
 
 .mode-tab {
@@ -496,7 +691,7 @@ function handleSocialLogin(providerId: string) {
   padding: 0.75rem;
   border-radius: 8px;
   font-size: 0.84rem;
-  margin-bottom: 1.2rem;
+  margin-bottom: 1.1rem;
   text-align: left;
   line-height: 1.4;
 }
@@ -508,15 +703,36 @@ function handleSocialLogin(providerId: string) {
   padding: 0.75rem;
   border-radius: 8px;
   font-size: 0.84rem;
-  margin-bottom: 1.2rem;
+  margin-bottom: 1.1rem;
   text-align: left;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 1.05rem;
+  gap: 0.95rem;
   text-align: left;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.label-row label {
+  margin-bottom: 0 !important;
+}
+
+.forgot-link {
+  font-size: 0.75rem;
+  color: #38bdf8;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
 }
 
 .form-group label {
@@ -529,11 +745,11 @@ function handleSocialLogin(providerId: string) {
 
 .form-group input {
   width: 100%;
-  padding: 0.75rem 0.9rem;
+  padding: 0.72rem 0.9rem;
   background: #020420;
   border: 1px solid #1e293b;
   border-radius: 8px;
-  font-size: 0.93rem;
+  font-size: 0.92rem;
   color: #ffffff;
   outline: none;
   box-sizing: border-box;
@@ -569,6 +785,34 @@ function handleSocialLogin(providerId: string) {
   padding: 0.2rem;
 }
 
+.legal-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.legal-check input {
+  margin-top: 0.2rem;
+  accent-color: #00dc82;
+}
+
+.legal-link {
+  color: #38bdf8;
+  text-decoration: underline;
+}
+
+.oauth-legal-note {
+  margin-top: 0.95rem;
+  margin-bottom: 0;
+  font-size: 0.74rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
 .submit-btn {
   width: 100%;
   background: #00dc82;
@@ -577,9 +821,9 @@ function handleSocialLogin(providerId: string) {
   padding: 0.85rem;
   border: none;
   border-radius: 8px;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   cursor: pointer;
-  margin-top: 0.4rem;
+  margin-top: 0.25rem;
   transition: all 0.2s;
 }
 
@@ -595,7 +839,7 @@ function handleSocialLogin(providerId: string) {
 
 .divider {
   position: relative;
-  margin: 1.85rem 0 1.35rem 0;
+  margin: 1.65rem 0 1.25rem 0;
   text-align: center;
 }
 

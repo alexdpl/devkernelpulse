@@ -24,86 +24,42 @@ export interface ShopProduct {
 
 export const DKP_SHOP_CATALOG_V26: ShopProduct[] = [
   {
-    id: 'ads-impressions-15k',
-    category: 'sponsored_ads',
-    adModel: 'IMPRESSIONS',
-    title: 'Campagna Visualizzazioni (15.000 Imp)',
-    description: 'Massima visibilita per visualizzazioni verificate nei widget orizzontali e verticali con telemetria impression in tempo reale.',
-    price: 39,
-    xpPrice: 4000,
-    billingCycle: 'one_time',
-    version: 'v2.6-PURE-SQL',
-    quotaLabel: '15.000 Visualizzazioni',
+    id: 'sentinel-free-tier',
+    category: 'api_pass',
+    title: 'Sentinel Scan API — Piano Free',
+    description: 'Inizia subito senza carta di credito: chiave API dkp_live_... con 1.000 richieste al mese per testare Sentinel Scan e gli endpoint DKP.',
+    price: 0,
+    billingCycle: 'monthly',
+    version: 'v2.8.0-PURE-SQL-NEXT',
+    quotaLabel: '1.000 Richieste / mese • Gratis',
     features: [
-      'Rotazione su widget orizzontali e verticali DKP',
-      'Telemetria impressioni attiva in Home e I Miei Link',
-      'Gestione link e stato in /user/ads',
-      'Zero tracker esterni'
+      'Chiave API dkp_live_... attiva subito dopo la registrazione',
+      'Nessuna carta di credito richiesta',
+      'Rate limit 30 req/ora • Reset mensile automatico',
+      'Upgrade istantaneo a Pro quando superi la quota'
     ],
-    badge: 'VISUALIZZAZIONI',
+    badge: 'GRATIS',
     highlighted: false,
-    salesCount: 34
-  },
-  {
-    id: 'ads-clicks-250',
-    category: 'sponsored_ads',
-    adModel: 'CLICKS',
-    title: 'Campagna Click (250 Click Verificati)',
-    description: 'Ottimizzata sul traffico diretto verso il tuo link con tracciamento click e CTR sincronizzato nella dashboard.',
-    price: 49,
-    xpPrice: 5200,
-    billingCycle: 'one_time',
-    version: 'v2.6-PURE-SQL',
-    quotaLabel: '250 Click Verificati',
-    features: [
-      'Focus su click e CTR su link interni o esterni',
-      'Contatori click e CTR in tempo reale su /user/ads',
-      'Attivazione rapida su widget feed, nodi e blog',
-      'Controllo diretto da I Miei Link & Ads'
-    ],
-    badge: 'CLICK',
-    highlighted: false,
-    salesCount: 28
-  },
-  {
-    id: 'ads-hybrid-pack',
-    category: 'sponsored_ads',
-    adModel: 'HYBRID',
-    title: 'Campagna Ibrida (30k Imp + 400 Click)',
-    description: 'Modello ibrido visualizzazioni + click per combinare reach sul network e traffico qualificato verso i tuoi link.',
-    price: 79,
-    xpPrice: 8000,
-    billingCycle: 'one_time',
-    version: 'v2.6-PURE-SQL',
-    quotaLabel: '30.000 Imp + 400 Click',
-    features: [
-      'Doppio tracciamento impression + click + CTR',
-      'Presenza orizzontale e verticale su tutto il network',
-      'Gestione centralizzata nella sezione I Miei Link',
-      'Telemetria unificata Pure SQL'
-    ],
-    badge: 'IBRIDO',
-    highlighted: true,
-    salesCount: 47
+    salesCount: 0
   },
   {
     id: 'sentinel-saas-pro',
     category: 'api_pass',
-    title: 'Sentinel Scan SaaS - Pro',
+    title: 'Sentinel Scan SaaS — Pro',
     description: 'Chiave API dkp_live_... con quota estesa per Sentinel Scan SAST + AI audit e certificazione Proof of Safety SHA-256.',
     price: 19,
     xpPrice: 2500,
     billingCycle: 'monthly',
-    version: 'v2.6-PURE-SQL',
+    version: 'v2.8.0-PURE-SQL-NEXT',
     quotaLabel: '50.000 Scan / mese',
     features: [
-      'Chiave API dkp_live_... per Sentinel Scan',
+      'Attivazione immediata su chiave API dkp_live_...',
       'Proof of Safety SHA-256 su n/blockchain-vault',
-      'Moduli SaaS di @devkernelpulse/sdk v1.1.0',
-      'Telemetria in tempo reale nella API Console'
+      'Rinnovo mensile • Disdetta in 1 clic dalla dashboard',
+      'A quota esaurita: upgrade o credit pack senza blocco dati'
     ],
-    badge: 'SENTINEL SAAS',
-    highlighted: false,
+    badge: 'PIÙ SCELTO',
+    highlighted: true,
     salesCount: 64
   },
   {
@@ -114,17 +70,37 @@ export const DKP_SHOP_CATALOG_V26: ShopProduct[] = [
     price: 39,
     xpPrice: 5000,
     billingCycle: 'monthly',
-    version: 'v2.6-PURE-SQL',
+    version: 'v2.8.0-PURE-SQL-NEXT',
     quotaLabel: '250.000 Req + BEMYAGENT',
     features: [
-      'OpenUI Studio + SDK dkp.openui.*',
+      'OpenUI Studio + SDK @devkernelpulse/sdk',
       'Workspace BEMYAGENT.md e tracce TTEV',
-      'Proof of Safety SHA-256 automatico',
-      'Quota estesa Pure SQL e CI/CD'
+      'Rinnovo mensile • Disdetta in 1 clic dalla dashboard',
+      'Attivazione immediata dopo conferma pagamento'
     ],
     badge: 'OPENUI + BEMYAGENT',
     highlighted: false,
     salesCount: 29
+  },
+  {
+    id: 'sentinel-enterprise-saas',
+    category: 'api_pass',
+    title: 'Sentinel Scan — Enterprise',
+    description: 'Quota dedicata ad alto volume per agenzie software e pipeline CI/CD multi-repository con priorità di esecuzione.',
+    price: 99,
+    xpPrice: 12000,
+    billingCycle: 'monthly',
+    version: 'v2.8.0-PURE-SQL-NEXT',
+    quotaLabel: '1.000.000 Req / mese',
+    features: [
+      '1.000.000 chiamate API/mese su dkp_live_...',
+      'Supporto prioritario dedicato (<2h)',
+      'Rinnovo mensile • Disdetta in 1 clic dalla dashboard',
+      'Fatturazione elettronica su richiesta'
+    ],
+    badge: 'ENTERPRISE',
+    highlighted: false,
+    salesCount: 8
   },
   {
     id: 'vault-safety-pack',
@@ -134,22 +110,85 @@ export const DKP_SHOP_CATALOG_V26: ShopProduct[] = [
     price: 29,
     xpPrice: 3500,
     billingCycle: 'one_time',
-    version: 'v2.6-PURE-SQL',
+    version: 'v2.8.0-PURE-SQL-NEXT',
     quotaLabel: '25.000 Crediti Audit & Vault',
     features: [
-      'Crediti extra Sentinel Scan e Vault',
-      'Nessuna scadenza mensile',
+      'Acquisto una tantum • Nessun rinnovo automatico',
+      'Crediti senza scadenza mensile',
       'Verifica pubblica su n/blockchain-vault',
-      'Compatibile con SDK v1.1.0 e CLI'
+      'Attivazione istantanea dopo il pagamento'
     ],
-    badge: 'VAULT PACK',
+    badge: 'UNA TANTUM',
     highlighted: false,
     salesCount: 42
+  },
+  {
+    id: 'ads-impressions-15k',
+    category: 'sponsored_ads',
+    adModel: 'IMPRESSIONS',
+    title: 'Campagna Visualizzazioni (15.000 Imp)',
+    description: '15.000 visualizzazioni verificate nei widget developer del network (feed, nodi e articoli tecnici) con report in /user/ads.',
+    price: 39,
+    xpPrice: 4000,
+    billingCycle: 'one_time',
+    version: 'v2.8.0-PURE-SQL-NEXT',
+    quotaLabel: '15.000 Visualizzazioni',
+    features: [
+      'Formati: Titolo (max 60 car.) + Tagline (max 140 car.) + URL HTTPS',
+      'Attivazione entro 12h dalla verifica link • Erogazione fino a completamento',
+      'Estensione automatica finché le 15.000 impressioni non sono raggiunte',
+      'Telemetria in tempo reale in /user/ads (zero tracker esterni)'
+    ],
+    badge: 'ADS • IMPRESSIONI',
+    highlighted: false,
+    salesCount: 34
+  },
+  {
+    id: 'ads-clicks-250',
+    category: 'sponsored_ads',
+    adModel: 'CLICKS',
+    title: 'Campagna Click (250 Click Verificati)',
+    description: '250 click unici verificati verso il tuo tool, repo GitHub o SaaS da pubblico developer italiano e internazionale.',
+    price: 49,
+    xpPrice: 5200,
+    billingCycle: 'one_time',
+    version: 'v2.8.0-PURE-SQL-NEXT',
+    quotaLabel: '250 Click Verificati',
+    features: [
+      'Formati: Titolo + Descrizione breve + CTA + URL di destinazione',
+      'Attivazione entro 12h • Campagna attiva fino al raggiungimento dei 250 click',
+      'Report CTR e click in tempo reale su /user/ads',
+      'Pagamento una tantum senza rinnovo automatico'
+    ],
+    badge: 'ADS • CLICK',
+    highlighted: false,
+    salesCount: 28
+  },
+  {
+    id: 'ads-hybrid-pack',
+    category: 'sponsored_ads',
+    adModel: 'HYBRID',
+    title: 'Campagna Ibrida (30k Imp + 400 Click)',
+    description: 'Combinazione di 30.000 visualizzazioni e 400 click verificati su tutte le superfici editoriali e tecniche di DevKernelPulse.',
+    price: 79,
+    xpPrice: 8000,
+    billingCycle: 'one_time',
+    version: 'v2.8.0-PURE-SQL-NEXT',
+    quotaLabel: '30.000 Imp + 400 Click',
+    features: [
+      'Presenza prioritaria su Feed, Nodi e pagine Docs',
+      'Erogazione garantita fino al completamento di entrambe le soglie',
+      'Dashboard dedicata con export metriche in /user/ads',
+      'Pagamento una tantum senza rinnovo automatico'
+    ],
+    badge: 'ADS • IBRIDO',
+    highlighted: false,
+    salesCount: 47
   }
 ]
 
 export function useShop() {
-  const products = useState<ShopProduct[]>('dkp_shop_products_v26', () => [...DKP_SHOP_CATALOG_V26])
+  const products = useState<ShopProduct[]>('dkp_shop_products_v28', () => [...DKP_SHOP_CATALOG_V26])
   const loading = useState<boolean>('dkp_shop_loading', () => false)
 
   const apiPassProducts = computed(() => products.value.filter(p => p.category === 'api_pass'))
@@ -162,10 +201,12 @@ export function useShop() {
       const res: any = await $fetch('/api/shop/products')
       const list = res?.data ?? res
       if (Array.isArray(list) && list.length > 0) {
-        products.value = list
+        const freeItem = DKP_SHOP_CATALOG_V26[0]
+        const hasFree = list.some((i: any) => i.id === 'sentinel-free-tier' || Number(i.price) === 0)
+        products.value = hasFree ? list : [freeItem, ...list]
       }
     } catch {
-      // Mantiene il catalogo v2.6-PURE-SQL di default
+      // Mantiene il catalogo v2.8.0-PURE-SQL-NEXT di default
     } finally {
       loading.value = false
     }

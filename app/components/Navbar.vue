@@ -64,7 +64,7 @@ watch(
   (flag) => {
     if (flag === 'blocked_unauthenticated') {
       sentinelStatus.value = 'ELEVATED'
-      sentinelAlertBanner.value = 'Sentinel Network: autenticazione Zero-Trust richiesta per accedere all’area riservata.'
+      sentinelAlertBanner.value = 'Accedi o crea un account gratuito per ottenere la tua chiave API (1.000 scan/mese inclusi).'
     } else if (flag === 'insufficient_clearance') {
       sentinelStatus.value = 'ELEVATED'
       sentinelAlertBanner.value = 'Sentinel Network: privilegi ROOT insufficienti per la sezione amministrativa.'

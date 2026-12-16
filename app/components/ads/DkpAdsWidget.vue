@@ -21,57 +21,6 @@ const props = withDefaults(
 
 const effectiveLimit = computed(() => (props.layout === 'single' ? 1 : Math.max(1, Math.min(6, props.limit))))
 
-const FALLBACK_CAMPAIGNS: DkpAdCampaign[] = [
-  {
-    id: 'dkp-camp-visualizzazioni',
-    title: 'Campagna Visualizzazioni (Impressioni)',
-    tagline: 'Visibilita sulle superfici orizzontali e verticali con telemetria impressioni in tempo reale.',
-    badge: 'VISUALIZZAZIONI',
-    ctaText: 'Gestisci in I Miei Link',
-    targetUrl: '/user/ads',
-    isInternal: true,
-    placement: 'nodeTalks',
-    tier: 'HOUSE',
-    accentColor: 'emerald',
-    impressionsCount: 0,
-    clicksCount: 0,
-    maxImpressions: null,
-    status: 'active'
-  },
-  {
-    id: 'dkp-camp-click',
-    title: 'Campagna Click & CTR',
-    tagline: 'Tracciamento click e CTR diretto sui tuoi link attivi con metriche sincronizzate.',
-    badge: 'CLICK',
-    ctaText: 'Apri I Miei Link',
-    targetUrl: '/user/ads',
-    isInternal: true,
-    placement: 'nodeTalks',
-    tier: 'HOUSE',
-    accentColor: 'sky',
-    impressionsCount: 0,
-    clicksCount: 0,
-    maxImpressions: null,
-    status: 'active'
-  },
-  {
-    id: 'dkp-camp-ibrido',
-    title: 'Campagna Ibrida (Imp + Click)',
-    tagline: 'Modello ibrido visualizzazioni + click per bilanciare reach e traffico sui tuoi link.',
-    badge: 'IBRIDO',
-    ctaText: 'Vedi Campagne',
-    targetUrl: '/user/ads',
-    isInternal: true,
-    placement: 'nodeTalks',
-    tier: 'HOUSE',
-    accentColor: 'purple',
-    impressionsCount: 0,
-    clicksCount: 0,
-    maxImpressions: null,
-    status: 'active'
-  }
-]
-
 function sanitizeTarget(rawUrl: string): { url: string; isInternal: boolean } {
   const clean = String(rawUrl || '').trim()
   if (!clean || clean === '#' || /^(javascript|data|vbscript):/i.test(clean)) {
@@ -117,7 +66,7 @@ const campaigns = computed<DkpAdCampaign[]>(() => {
   for (const row of rawList) {
     if (mapped.length >= effectiveLimit.value) break
     const id = String(row.id || '').trim()
-    if (!id || usedIds.has(id)) continue
+    if (!id || id.startsWith('dkp-camp-') || usedIds.has(id)) continue
     usedIds.add(id)
 
     const target = sanitizeTarget(row.targetUrl || '/user/ads')
@@ -125,8 +74,8 @@ const campaigns = computed<DkpAdCampaign[]>(() => {
       id,
       title: String(row.title || 'Campagna DKP'),
       tagline: String(row.tagline || 'Spazio attivo sul circuito DKP.'),
-      badge: String(row.badge || 'IBRIDO'),
-      ctaText: String(row.ctaText || 'I Miei Link'),
+      badge: String(row.badge || 'SPONSOR'),
+      ctaText: String(row.ctaText || 'Scopri'),
       targetUrl: target.url,
       isInternal: target.isInternal,
       placement: (row.placement || props.placement) as AdPlacement,
@@ -137,14 +86,6 @@ const campaigns = computed<DkpAdCampaign[]>(() => {
       maxImpressions: row.maxImpressions ?? null,
       status: 'active'
     })
-  }
-
-  for (const fallback of FALLBACK_CAMPAIGNS) {
-    if (mapped.length >= effectiveLimit.value) break
-    if (!usedIds.has(fallback.id)) {
-      usedIds.add(fallback.id)
-      mapped.push(fallback)
-    }
   }
 
   return mapped.slice(0, effectiveLimit.value)
@@ -217,8 +158,9 @@ onUnmounted(() => {
 
 <template>
   <section
+    v-if="campaigns.length > 0"
     ref="widgetRef"
-    :aria-label="'DKP Ads Circuit - ' + placement"
+    :aria-label="'DKP Sponsored - ' + placement"
     :class="[
       'w-full rounded-2xl bg-dkp-card/95 border border-dkp-border font-sans',
       compact ? 'p-4' : 'p-5'
@@ -228,7 +170,7 @@ onUnmounted(() => {
       <div class="flex items-center gap-2 min-w-0">
         <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
         <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 truncate">
-          DKP ADS &bull; VISUALIZZAZIONI, CLICK &amp; IBRIDO
+          DKP SPONSORED NETWORK
         </span>
       </div>
 
@@ -243,18 +185,11 @@ onUnmounted(() => {
         </button>
 
         <NuxtLink
-          to="/user/ads"
-          class="px-2.5 py-1 rounded-lg bg-[#050914] hover:bg-slate-900 border border-dkp-border text-slate-300 hover:text-cyan-300 font-mono text-[11px] font-bold no-underline transition-colors"
-        >
-          I Miei Link
-        </NuxtLink>
-
-        <NuxtLink
           v-if="showAdvertiseLink"
           to="/shop?category=sponsored_ads"
           class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold no-underline transition-colors"
         >
-          + Spazio
+          + Promuovi qui
         </NuxtLink>
       </div>
     </div>
@@ -286,7 +221,7 @@ onUnmounted(() => {
               {{ ad.badge }}
             </span>
             <span class="text-[9px] text-slate-400 uppercase font-mono">
-              {{ ad.impressionsCount }} imp &bull; {{ ad.clicksCount }} click
+              SPONSORED
             </span>
           </div>
 
