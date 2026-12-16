@@ -16,5 +16,5 @@ paths = [
   "(^|/)server/utils/dkpGamification\\.ts$"
 ]
 regexes = [
-  "dkp_live_(demo|test_demo_00000000|example|placeholder|snt_[a-zA-Z0-9]+|ttev_[a-zA-Z0-9]+)"
+  "dkp_live_(demo|test_demo_00000000|example|placeholder|la_tua_chiave|snt_[a-zA-Z0-9]+|ttev_[a-zA-Z0-9]+)"
 ]
