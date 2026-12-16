@@ -1,8 +1,8 @@
 <!-- app/pages/tools/nexus-api-explorer.vue -->
 <script setup lang="ts">
-import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import { ref, computed, onMounted } from 'vue'
-import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue' 
+import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
+import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'DKP Nexus API Explorer — Intelligent API Client & Sentinel Guard',
@@ -11,6 +11,16 @@ useDkpSeo({
 
 type ThemeMode = 'cyberpunk' | 'sepia'
 const themeMode = ref<ThemeMode>('cyberpunk')
+
+function toggleThemeMode() {
+  themeMode.value = themeMode.value === 'cyberpunk' ? 'sepia' : 'cyberpunk'
+  if (import.meta.client) {
+    try {
+      localStorage.setItem('dkp_nexus_theme', themeMode.value)
+    } catch {}
+  }
+  notify(themeMode.value === 'sepia' ? '📜 Tema White Sepia attivato' : '🌌 Tema Dark Cyberpunk attivato')
+}
 
 interface SavedRequest {
   id: string
@@ -84,6 +94,9 @@ const isSending = ref(false)
 const executionResult = ref<any>(null)
 const historyList = ref<any[]>([])
 const toastMsg = ref('')
+const autoHealNotice = ref('')
+const hydratedDkpApiKey = ref('')
+const hydratingExplorerKey = ref(false)
 
 function notify(msg: string) {
   toastMsg.value = msg
@@ -160,7 +173,9 @@ async function syncWorkspaceCloud() {
   try {
     const encryptedEnv = await encryptEnvPayload(envVars.value)
     await $fetch('/api/nexus/workspaces', {
-            method: 'POST',
+      method: 'POST',
+      credentials: 'include',
+      headers: getDkpClientAuthHeaders(),
       body: {
         name: 'DKP Primary Team Workspace',
         collection: collection.value,
@@ -176,7 +191,11 @@ async function syncWorkspaceCloud() {
 
 async function loadWorkspaceAndHistory() {
   try {
-    const res: any = await $fetch('/api/nexus/workspaces').catch(() => null)
+    const res: any = await $fetch('/api/nexus/workspaces', {
+      credentials: 'include',
+      headers: getDkpClientAuthHeaders()
+    }).catch(() => null)
+
     if (res?.workspace?.collection?.length > 0) {
       collection.value = res.workspace.collection
       selectRequest(collection.value[0])
@@ -188,9 +207,6 @@ async function loadWorkspaceAndHistory() {
 }
 
 async function executeRequest() {
-  const __notifyExplorerXp = () => {
-    if (typeof window !== 'undefined') window.dispatchEvent(new Event('dkp:xp_updated'))
-  }
   isSending.value = true
   try {
     const finalUrl = interpolateVars(reqUrl.value)
@@ -207,13 +223,13 @@ async function executeRequest() {
     }
 
     const finalBody = interpolateVars(reqBodyText.value)
-
-    // __dkpExplorerClientAuthMerged
-    const clientAuth = typeof getDkpClientAuthHeaders === 'function' ? getDkpClientAuthHeaders() : {}
+    const clientAuth = getDkpClientAuthHeaders()
     const mergedOutboundHeaders = { ...clientAuth, ...parsedHeaders }
+
     const res: any = await $fetch('/api/nexus/execute', {
+      method: 'POST',
+      credentials: 'include',
       headers: clientAuth,
-            method: 'POST',
       body: {
         method: reqMethod.value,
         url: finalUrl,
@@ -236,9 +252,11 @@ async function executeRequest() {
     }
 
     await loadWorkspaceAndHistory()
-  __notifyExplorerXp()
+    if (import.meta.client) {
+      window.dispatchEvent(new Event('dkp:xp_updated'))
+    }
   } catch (err: any) {
-    notify(`❌ Errore esecuzione: ${err?.statusMessage || 'Errore di rete'}`)
+    notify(`❌ Errore esecuzione: ${err?.data?.statusMessage || err?.statusMessage || 'Errore di rete'}`)
   } finally {
     isSending.value = false
   }
@@ -252,54 +270,8 @@ function applyAutoHealing() {
   notify('✨ Patch Auto-Healing applicata! Premi Send per ritestare.')
 }
 
-function addEnvVariable() {
-  const k = newEnvKey.value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_')
-  const v = newEnvVal.value.trim()
-  if (!k || !v) return
-  envVars.value[k] = v
-  newEnvKey.value = ''
-  newEnvVal.value = ''
-  syncWorkspaceCloud()
-}
-
-function copyText(text: string) {
-  if (!text) return
-  navigator.clipboard.writeText(text)
-  notify('📋 Copiato negli appunti!')
-}
-
-const telemetryStats = computed(() => {
-  const list = historyList.value
-  if (!list.length) return { avgLatency: 0, successRate: 100, blockedCount: 0, total: 0 }
-  const total = list.length
-  const avgLatency = Math.round(list.reduce((acc, r) => acc + Number(r.latencyMs || 0), 0) / total)
-  const okCount = list.filter((r) => Number(r.status) >= 200 && Number(r.status) < 300).length
-  const blockedCount = list.filter((r) => Boolean(r.sentinelBlocked)).length
-  return {
-    avgLatency,
-    successRate: Math.round((okCount / total) * 100),
-    blockedCount,
-    total
-  }
-})
-
-function methodColor(m: string) {
-  if (m === 'GET') return 'text-emerald-400'
-  if (m === 'POST') return 'text-cyan-400'
-  if (m === 'PUT' || m === 'PATCH') return 'text-amber-400'
-  return 'text-rose-400'
-}
-
-onMounted(() => {
-  if (import.meta.client) {
-    envVars.value.BASE_URL = window.location.origin
-  }
-  loadWorkspaceAndHistory()
-})
-
-const autoHealNotice = ref('')
 async function applyAutoHealingPatch() {
-  await hydrateUserDkpApiKey(true)
+  await hydrateUserDkpApiKey()
   autoHealNotice.value = ''
   try {
     let headersObj: Record<string, string> = {}
@@ -322,14 +294,6 @@ async function applyAutoHealingPatch() {
     }
 
     reqHeadersText.value = JSON.stringify(headersObj, null, 2)
-
-    if ((reqUrl.value.includes('/api/news/vote') || reqUrl.value.includes('/api/news/apply'))) {
-      reqMethod.value = 'POST'
-      if (!reqBodyText.value.trim()) {
-        reqBodyText.value = JSON.stringify({ itemId: 1 }, null, 2)
-      }
-    }
-
     autoHealNotice.value = 'Patch Auto-Healing applicata: header normalizzati e sessione attiva. Rilancio richiesta...'
     await executeRequest()
   } catch (e) {
@@ -337,113 +301,88 @@ async function applyAutoHealingPatch() {
   }
 }
 
-
-const hydratedDkpApiKey = ref('')
-const hydratingExplorerKey = ref(false)
-
-function injectDkpKeyIntoExplorerState(key: string) {
-  if (!key) return
-  hydratedDkpApiKey.value = key
-
-  // 1. Popola eventuale ref dedicato al campo DKP Key
-  if (typeof apiKeyInput !== 'undefined') apiKeyInput.value = key
-  if (typeof dkpKey !== 'undefined') dkpKey.value = key
-  if (typeof apiKey !== 'undefined') apiKey.value = key
-
-  // 2. Aggiorna la variabile d'ambiente {{DKP_API_KEY}} nella collection Env
-  const envCandidates = [
-    typeof envVars !== 'undefined' ? envVars : null,
-    typeof environment !== 'undefined' ? environment : null,
-    typeof variables !== 'undefined' ? variables : null
-  ].filter(Boolean)
-
-  for (const envRef of envCandidates) {
-    const val = (envRef as any).value
-    if (Array.isArray(val)) {
-      const existing = val.find((item: any) => String(item?.key || item?.name || '').toUpperCase() === 'DKP_API_KEY')
-      if (existing) {
-        existing.value = key
-      } else {
-        val.push({ key: 'DKP_API_KEY', value: key, secret: true })
-      }
-    } else if (val && typeof val === 'object') {
-      val.DKP_API_KEY = key
-    }
-  }
-}
-
-async function hydrateUserDkpApiKey(forceRefresh = false) {
+async function hydrateUserDkpApiKey() {
   if (!import.meta.client || hydratingExplorerKey.value) return
   hydratingExplorerKey.value = true
   try {
     const res: any = await $fetch('/api/user/explorer-key', {
-      headers: { ...getDkpClientAuthHeaders(), ...(typeof builtHeaders !== 'undefined' ? builtHeaders : {}) }, headers: getDkpClientAuthHeaders() }).catch(() => null)
+      credentials: 'include',
+      headers: getDkpClientAuthHeaders()
+    }).catch(() => null)
+
     if (res?.authenticated && res?.apiKey) {
-      injectDkpKeyIntoExplorerState(res.apiKey)
+      hydratedDkpApiKey.value = String(res.apiKey)
+      envVars.value.DKP_API_KEY = String(res.apiKey)
     }
   } finally {
     hydratingExplorerKey.value = false
   }
 }
 
-onMounted(() => {
-  hydrateUserDkpApiKey(false)
+function addEnvVariable() {
+  const k = newEnvKey.value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_')
+  const v = newEnvVal.value.trim()
+  if (!k || !v) return
+  envVars.value[k] = v
+  newEnvKey.value = ''
+  newEnvVal.value = ''
+  syncWorkspaceCloud()
+}
+
+function copyText(text: string) {
+  if (!text || typeof navigator === 'undefined') return
+  navigator.clipboard.writeText(text).catch(() => {})
+  notify('📋 Copiato negli appunti!')
+}
+
+const telemetryStats = computed(() => {
+  const list = historyList.value
+  if (!list.length) return { avgLatency: 0, successRate: 100, blockedCount: 0, total: 0 }
+  const total = list.length
+  const avgLatency = Math.round(list.reduce((acc, r) => acc + Number(r.latencyMs || 0), 0) / total)
+  const okCount = list.filter((r) => Number(r.status) >= 200 && Number(r.status) < 300).length
+  const blockedCount = list.filter((r) => Boolean(r.sentinelBlocked)).length
+  return {
+    avgLatency,
+    successRate: Math.round((okCount / total) * 100),
+    blockedCount,
+    total
+  }
 })
 
+function methodColor(m: string) {
+  const isSepia = themeMode.value === 'sepia'
+  if (m === 'GET') return isSepia ? 'text-emerald-700' : 'text-emerald-400'
+  if (m === 'POST') return isSepia ? 'text-sky-700' : 'text-cyan-400'
+  if (m === 'PUT' || m === 'PATCH') return isSepia ? 'text-amber-700' : 'text-amber-400'
+  return isSepia ? 'text-rose-700' : 'text-rose-400'
+}
 
-if (import.meta.client && !(window as any).__nexusExplorerXpSyncBound) {
-  ;(window as any).__nexusExplorerXpSyncBound = true
-  const origFetch = window.fetch.bind(window)
-  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const urlStr = typeof input === 'string' ? input : (input instanceof URL ? input.toString() : input.url)
-    const isLocalApi = urlStr.includes('/api/')
-    const nextInit: RequestInit = { ...(init || {}) }
-    if (isLocalApi) {
-      nextInit.credentials = 'include'
-      const autoHeaders = typeof getDkpClientAuthHeaders === 'function' ? getDkpClientAuthHeaders() : {}
-      const mergedHeaders = new Headers(nextInit.headers || {})
-      for (const [k, v] of Object.entries(autoHeaders)) {
-        if (!mergedHeaders.has(k) && v) mergedHeaders.set(k, v)
+const panelClass = computed(() =>
+  themeMode.value === 'cyberpunk'
+    ? 'bg-[#070d1d] border-slate-800 text-slate-100'
+    : 'bg-[#fbf6ea] border-stone-300 text-stone-900 shadow-sm'
+)
+
+const editorSurfaceClass = computed(() =>
+  themeMode.value === 'cyberpunk'
+    ? 'bg-[#030712] border-slate-800 text-slate-100'
+    : 'bg-[#f1e7d0] border-stone-300 text-stone-900'
+)
+
+onMounted(() => {
+  if (import.meta.client) {
+    envVars.value.BASE_URL = window.location.origin
+    try {
+      const savedTheme = localStorage.getItem('dkp_nexus_theme')
+      if (savedTheme === 'sepia' || savedTheme === 'cyberpunk') {
+        themeMode.value = savedTheme
       }
-      nextInit.headers = mergedHeaders
-    }
-    const resp = await origFetch(input, nextInit)
-    if (isLocalApi && resp.ok) {
-      try {
-        const cloned = resp.clone()
-        const json = await cloned.json().catch(() => null)
-        if (json?.persisted && typeof json?.currentXp === 'number') {
-          window.dispatchEvent(new CustomEvent('dkp:xp-updated', { detail: { xp: json.currentXp } }))
-        }
-      } catch {}
-    }
-    return resp
+    } catch {}
   }
-}
-
-
-if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
-  ;(window as any).__forceLocalBaseUrl = true
-  try {
-    const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-    if (isLocal) {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i)
-        if (!k) continue
-        const raw = localStorage.getItem(k)
-       if (!raw) continue
-	   try {
-        	          const parsed = new URL(raw)
-          if (parsed.protocol === 'https:' && parsed.hostname === 'devkernelpulse.org') {
-            const rewritten = `${window.location.origin}${parsed.pathname}${parsed.search}${parsed.hash}`
-            localStorage.setItem(k, rewritten)
-          }
-        } catch {}
-      }
-    }
-  } catch {}
-}
-
+  loadWorkspaceAndHistory()
+  hydrateUserDkpApiKey()
+})
 </script>
 
 <template>
@@ -461,37 +400,50 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
     </div>
 
     <div class="max-w-[1560px] mx-auto flex flex-col gap-4">
-      <!-- TOP BAR: BRANDING + SENTINEL SHIELD + THEME SWITCHER -->
+      <!-- TOP BAR -->
       <header
         class="rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-        :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-cyan-500/30 shadow-[0_0_25px_rgba(34,211,238,0.08)]' : 'bg-[#ede5d5] border-stone-300'"
+        :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-cyan-500/30 shadow-[0_0_25px_rgba(34,211,238,0.08)]' : 'bg-[#fbf6ea] border-stone-300 text-stone-900 shadow-sm'"
       >
         <div class="flex items-center gap-3.5 flex-wrap">
-          <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/60 text-cyan-400 font-mono text-xs font-extrabold">
+          <span
+            class="px-2.5 py-1 rounded-lg border font-mono text-xs font-extrabold"
+            :class="themeMode === 'cyberpunk' ? 'bg-cyan-500/15 border-cyan-400/60 text-cyan-400' : 'bg-amber-200/70 border-amber-500/50 text-stone-900'"
+          >
             DKP KERNEL v2.8.0-PURE-SQL-NEXT
           </span>
           <h1 class="text-xl sm:text-2xl font-extrabold m-0 tracking-tight">
             ⚡ DKP Nexus API Explorer
           </h1>
-          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-mono text-[11px] font-bold">
+          <span
+            class="px-2.5 py-0.5 rounded-full border font-mono text-[11px] font-bold"
+            :class="themeMode === 'cyberpunk' ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400' : 'bg-emerald-100 border-emerald-600/40 text-emerald-900'"
+          >
             🛡️ SENTINEL GUARD ACTIVE
           </span>
-          <span class="px-2.5 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/40 text-violet-300 font-mono text-[11px] font-bold">
+          <span
+            class="px-2.5 py-0.5 rounded-full border font-mono text-[11px] font-bold"
+            :class="themeMode === 'cyberpunk' ? 'bg-violet-500/15 border-violet-500/40 text-violet-300' : 'bg-violet-100 border-violet-600/40 text-violet-900'"
+          >
             🤖 BEMYAGENT.md OpenAPI 3.1
           </span>
         </div>
 
         <div class="flex items-center gap-2.5 flex-wrap font-mono text-xs">
-          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-700/60 cursor-pointer select-none">
-            <input v-model="blockOnHighRisk" type="checkbox" class="accent-cyan-400" />
+          <label
+            class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer select-none"
+            :class="themeMode === 'cyberpunk' ? 'border-slate-700/60' : 'border-stone-300 bg-[#f1e7d0]'"
+          >
+            <input v-model="blockOnHighRisk" type="checkbox" class="accent-cyan-500" />
             <span class="font-bold">Blocca SQLi/XSS/SSRF</span>
           </label>
 
           <button
             type="button"
-            class="px-3 py-2 rounded-xl border font-bold cursor-pointer transition-all"
-            :class="themeMode === 'cyberpunk' ? 'bg-slate-900 border-slate-700 text-amber-300 hover:border-amber-400' : 'bg-stone-800 border-stone-700 text-cyan-300'"
-           @click="toggleThemeMode()">
+            class="px-3.5 py-2 rounded-xl border font-bold cursor-pointer transition-all"
+            :class="themeMode === 'cyberpunk' ? 'bg-slate-900 border-slate-700 text-amber-300 hover:border-amber-400' : 'bg-stone-900 border-stone-800 text-amber-200 hover:bg-stone-800'"
+            @click="toggleThemeMode"
+          >
             {{ themeMode === 'cyberpunk' ? '📜 White Sepia' : '🌌 Dark Cyberpunk' }}
           </button>
 
@@ -505,19 +457,19 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
         </div>
       </header>
 
-      <!-- MAIN 3-COLUMN WORKSPACE (INSOMNIA ENGINE LAYOUT) -->
+      <!-- MAIN 3-COLUMN WORKSPACE -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[720px]">
-        <!-- COLONNA 1: SIDEBAR (COLLECTIONS, ENVIRONMENTS, HISTORY) -->
-        <aside 
-		 class="lg:col-span-3 min-w-0 rounded-2xl border p-4 flex flex-col gap-4 font-mono"
-          :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-800' : 'bg-[#fbf6ea] border-stone-300 text-stone-900 shadow-sm'"
-        >
-          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/25 text-[11px]">
+        <!-- COLONNA 1: SIDEBAR -->
+        <aside class="lg:col-span-3 min-w-0 rounded-2xl border p-4 flex flex-col gap-4 font-mono" :class="panelClass">
+          <div
+            class="grid grid-cols-3 gap-1 p-1 rounded-xl text-[11px]"
+            :class="themeMode === 'cyberpunk' ? 'bg-black/25' : 'bg-stone-200/80'"
+          >
             <button
               type="button"
               @click="sidebarTab = 'collection'"
               class="py-2 rounded-lg font-bold cursor-pointer border-none"
-              :class="sidebarTab === 'collection' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 bg-transparent'"
+              :class="sidebarTab === 'collection' ? (themeMode === 'cyberpunk' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-stone-900 text-amber-100') : 'text-slate-500 bg-transparent'"
             >
               📁 Collection
             </button>
@@ -525,7 +477,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               type="button"
               @click="sidebarTab = 'env'"
               class="py-2 rounded-lg font-bold cursor-pointer border-none"
-              :class="sidebarTab === 'env' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 bg-transparent'"
+              :class="sidebarTab === 'env' ? (themeMode === 'cyberpunk' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-stone-900 text-amber-100') : 'text-slate-500 bg-transparent'"
             >
               🔐 Env ({{ Object.keys(envVars).length }})
             </button>
@@ -533,7 +485,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               type="button"
               @click="sidebarTab = 'history'"
               class="py-2 rounded-lg font-bold cursor-pointer border-none"
-              :class="sidebarTab === 'history' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 bg-transparent'"
+              :class="sidebarTab === 'history' ? (themeMode === 'cyberpunk' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-stone-900 text-amber-100') : 'text-slate-500 bg-transparent'"
             >
               🕒 History
             </button>
@@ -542,11 +494,12 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
           <!-- TAB COLLECTION -->
           <div v-if="sidebarTab === 'collection'" class="flex flex-col gap-2.5 flex-1">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">DKP API Collection</span>
+              <span class="text-[11px] uppercase tracking-wider opacity-70 font-bold">DKP API Collection</span>
               <button
                 type="button"
                 @click="addNewRequest"
-                class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 text-[11px] font-bold cursor-pointer"
+                class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer"
+                :class="themeMode === 'cyberpunk' ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-300' : 'bg-amber-200/80 border-amber-500/50 text-stone-900'"
               >
                 + Request
               </button>
@@ -561,24 +514,25 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
                 class="text-left p-3 rounded-xl border transition-all cursor-pointer flex flex-col gap-1"
                 :class="
                   activeReqId === item.id
-                    ? 'bg-cyan-500/15 border-cyan-400/60'
-                    : themeMode === 'cyberpunk'
-                      ? 'bg-[#030712] border-slate-800 hover:border-slate-700'
-                      : 'bg-[#f6f1e7] border-stone-300'
+                    ? (themeMode === 'cyberpunk' ? 'bg-cyan-500/15 border-cyan-400/60 text-white' : 'bg-amber-200/75 border-amber-600/60 text-stone-950')
+                    : (themeMode === 'cyberpunk' ? 'bg-[#030712] border-slate-800 hover:border-slate-700 text-slate-200' : 'bg-[#f1e7d0] border-stone-300 hover:border-stone-400 text-stone-900')
                 "
               >
                 <div class="flex items-center gap-2">
                   <span class="text-[10px] font-extrabold" :class="methodColor(item.method)">{{ item.method }}</span>
                   <span class="text-xs font-bold truncate">{{ item.name }}</span>
                 </div>
-                <span class="text-[10px] text-slate-400 truncate">{{ item.url }}</span>
+                <span class="text-[10px] opacity-70 truncate">{{ item.url }}</span>
               </button>
             </div>
           </div>
 
-          <!-- TAB ENVIRONMENTS (AES-GCM ENCRYPTED) -->
+          <!-- TAB ENVIRONMENTS -->
           <div v-if="sidebarTab === 'env'" class="flex flex-col gap-3 flex-1">
-            <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300">
+            <div
+              class="p-2.5 rounded-xl border text-[11px]"
+              :class="themeMode === 'cyberpunk' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-emerald-100 border-emerald-600/40 text-emerald-950'"
+            >
               🔒 Le variabili sono cifrate lato client con <strong>WebCrypto AES-GCM</strong> prima della sincronizzazione cloud.
             </div>
 
@@ -586,29 +540,33 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               <div
                 v-for="(val, key) in envVars"
                 :key="key"
-                class="p-2.5 rounded-xl bg-black/25 border border-slate-800 flex flex-col gap-1"
+                class="p-2.5 rounded-xl border flex flex-col gap-1"
+                :class="editorSurfaceClass"
               >
-                <span class="text-[10px] text-cyan-400 font-bold" v-text="`{{${key}}}`"></span>
+                <span class="text-[10px] font-bold" :class="themeMode === 'cyberpunk' ? 'text-cyan-400' : 'text-sky-800'" v-text="`{{${key}}}`"></span>
                 <input
                   v-model="envVars[key]"
                   type="text"
-                  class="w-full bg-transparent border border-slate-700 rounded-lg px-2 py-1 text-xs outline-none focus:border-cyan-400"
+                  class="w-full bg-transparent border rounded-lg px-2 py-1 text-xs outline-none"
+                  :class="themeMode === 'cyberpunk' ? 'border-slate-700 focus:border-cyan-400' : 'border-stone-400 focus:border-stone-800'"
                 />
               </div>
             </div>
 
-            <div class="border-t border-slate-800 pt-3 flex flex-col gap-2">
+            <div class="border-t border-slate-700/40 pt-3 flex flex-col gap-2">
               <input
                 v-model="newEnvKey"
                 type="text"
                 placeholder="Nome variabile (es. DKP_API_KEY)"
-                class="w-full bg-black/25 border border-slate-800 rounded-xl px-3 py-2 text-xs outline-none"
+                class="w-full border rounded-xl px-3 py-2 text-xs outline-none"
+                :class="editorSurfaceClass"
               />
               <input
                 v-model="newEnvVal"
                 type="text"
                 placeholder="Valore (es. dkp_live_...)"
-                class="w-full bg-black/25 border border-slate-800 rounded-xl px-3 py-2 text-xs outline-none"
+                class="w-full border rounded-xl px-3 py-2 text-xs outline-none"
+                :class="editorSurfaceClass"
               />
               <button
                 type="button"
@@ -622,87 +580,87 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
 
           <!-- TAB HISTORY -->
           <div v-if="sidebarTab === 'history'" class="flex flex-col gap-2 overflow-y-auto max-h-[600px]">
-            <div v-if="historyList.length === 0" class="text-xs text-slate-400 text-center py-8">
+            <div v-if="historyList.length === 0" class="text-xs opacity-70 text-center py-8">
               Nessuna chiamata registrata nel ledger.
             </div>
             <div
               v-for="h in historyList"
               :key="h.id"
-              class="p-2.5 rounded-xl bg-black/25 border border-slate-800 flex flex-col gap-1 text-[11px]"
+              class="p-2.5 rounded-xl border flex flex-col gap-1 text-[11px]"
+              :class="editorSurfaceClass"
             >
               <div class="flex items-center justify-between">
                 <span class="font-extrabold" :class="methodColor(h.method)">{{ h.method }}</span>
                 <span
                   class="px-1.5 py-0.5 rounded text-[10px] font-bold"
-                  :class="h.sentinelBlocked ? 'bg-rose-500/20 text-rose-300' : Number(h.status) < 300 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'"
+                  :class="h.sentinelBlocked ? 'bg-rose-500/20 text-rose-500' : Number(h.status) < 300 ? 'bg-emerald-500/20 text-emerald-600' : 'bg-amber-500/20 text-amber-600'"
                 >
                   {{ h.sentinelBlocked ? 'BLOCKED' : `HTTP ${h.status}` }} &bull; {{ h.latencyMs }}ms
                 </span>
               </div>
-              <span class="text-slate-400 truncate">{{ h.url }}</span>
+              <span class="opacity-75 truncate">{{ h.url }}</span>
             </div>
           </div>
         </aside>
 
         <!-- COLONNA 2: REQUEST BUILDER -->
-        <section
-          class="lg:col-span-4 min-w-0 rounded-2xl border p-4 flex flex-col gap-4 font-mono"
-          :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-800' : 'bg-[#fbf6ea] border-stone-300 text-stone-900 shadow-sm'"
-        >
-         <div class="flex items-center justify-between gap-2 min-w-0">
-         <input
-           v-model="reqName"
-           type="text"
-           class="min-w-0 flex-1 bg-transparent border-b border-slate-700 pb-1 text-sm font-bold outline-none focus:border-cyan-400 truncate"
-         />
-         <button
-           type="button"
-           @click="saveCurrentToCollection"
-           class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 text-[11px] font-bold cursor-pointer border border-slate-700 hover:border-cyan-400"
-         >
-           💾 Salva
-         </button>
-       </div>
+        <section class="lg:col-span-4 min-w-0 rounded-2xl border p-4 flex flex-col gap-4 font-mono" :class="panelClass">
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <input
+              v-model="reqName"
+              type="text"
+              class="min-w-0 flex-1 bg-transparent border-b pb-1 text-sm font-bold outline-none truncate"
+              :class="themeMode === 'cyberpunk' ? 'border-slate-700 focus:border-cyan-400 text-white' : 'border-stone-400 focus:border-stone-900 text-stone-900'"
+            />
+            <button
+              type="button"
+              @click="saveCurrentToCollection"
+              class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer border"
+              :class="themeMode === 'cyberpunk' ? 'bg-slate-800 text-cyan-300 border-slate-700 hover:border-cyan-400' : 'bg-stone-800 text-amber-100 border-stone-700'"
+            >
+              💾 Salva
+            </button>
+          </div>
 
-       <!-- URL & SEND BAR (Zero Overflow) -->
-       <div class="flex flex-col gap-2">
-         <div class="flex items-center gap-2 min-w-0">
-           <select
-             v-model="reqMethod"
-             class="shrink-0 px-2.5 py-2.5 rounded-xl bg-[#030712] border border-slate-700 text-cyan-300 font-extrabold text-xs outline-none cursor-pointer"
-           >
-             <option value="GET">GET</option>
-             <option value="POST">POST</option>
-             <option value="PUT">PUT</option>
-             <option value="PATCH">PATCH</option>
-             <option value="DELETE">DELETE</option>
-           </select>
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <select
+                v-model="reqMethod"
+                class="shrink-0 px-2.5 py-2.5 rounded-xl border font-extrabold text-xs outline-none cursor-pointer"
+                :class="editorSurfaceClass"
+              >
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+              </select>
 
-           <input
-             v-model="reqUrl"
-             type="text"
-             placeholder="https://devkernelpulse.org/api/..."
-             class="min-w-0 flex-1 px-3 py-2.5 rounded-xl bg-[#030712] border border-slate-700 text-white text-xs outline-none focus:border-cyan-400"
-           />
-         </div>
+              <input
+                v-model="reqUrl"
+                type="text"
+                placeholder="https://devkernelpulse.org/api/..."
+                class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border text-xs outline-none"
+                :class="editorSurfaceClass"
+              />
+            </div>
 
-         <button
-           type="button"
-           :disabled="isSending"
-           @click="executeRequest"
-           class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer border-none hover:brightness-110 transition-all disabled:opacity-50"
-         >
-           {{ isSending ? '⏳ Analisi Sentinel & Invio in corso...' : '🚀 Send Request (Sentinel Guard)' }}
-         </button>
-       </div>
+            <button
+              type="button"
+              :disabled="isSending"
+              @click="executeRequest"
+              class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer border-none hover:brightness-110 transition-all disabled:opacity-50"
+            >
+              {{ isSending ? '⏳ Analisi Sentinel & Invio in corso...' : '🚀 Send Request (Sentinel Guard)' }}
+            </button>
+          </div>
 
-          <!-- REQUEST SUB-TABS -->
-          <div class="flex gap-1.5 border-b border-slate-800 pb-2 text-xs">
+          <div class="flex gap-1.5 border-b border-slate-700/40 pb-2 text-xs">
             <button
               type="button"
               @click="reqSubTab = 'body'"
               class="px-3 py-1.5 rounded-lg font-bold cursor-pointer border-none"
-              :class="reqSubTab === 'body' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 bg-transparent'"
+              :class="reqSubTab === 'body' ? (themeMode === 'cyberpunk' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-stone-900 text-amber-100') : 'text-slate-500 bg-transparent'"
             >
               JSON Body
             </button>
@@ -710,7 +668,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               type="button"
               @click="reqSubTab = 'headers'"
               class="px-3 py-1.5 rounded-lg font-bold cursor-pointer border-none"
-              :class="reqSubTab === 'headers' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 bg-transparent'"
+              :class="reqSubTab === 'headers' ? (themeMode === 'cyberpunk' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-stone-900 text-amber-100') : 'text-slate-500 bg-transparent'"
             >
               Headers
             </button>
@@ -718,7 +676,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               type="button"
               @click="reqSubTab = 'auth'"
               class="px-3 py-1.5 rounded-lg font-bold cursor-pointer border-none"
-              :class="reqSubTab === 'auth' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 bg-transparent'"
+              :class="reqSubTab === 'auth' ? (themeMode === 'cyberpunk' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-stone-900 text-amber-100') : 'text-slate-500 bg-transparent'"
             >
               🔑 DKP Key
             </button>
@@ -729,7 +687,8 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
             v-model="reqBodyText"
             rows="18"
             placeholder='{ "key": "value" }'
-            class="w-full flex-1 bg-[#030712] border border-slate-800 rounded-xl p-3.5 text-xs text-emerald-300 outline-none focus:border-cyan-400 resize-none"
+            class="w-full flex-1 border rounded-xl p-3.5 text-xs outline-none resize-none box-border"
+            :class="themeMode === 'cyberpunk' ? 'bg-[#030712] border-slate-800 text-emerald-300 focus:border-cyan-400' : 'bg-[#f1e7d0] border-stone-300 text-stone-900 focus:border-stone-800'"
           ></textarea>
 
           <textarea
@@ -737,65 +696,62 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
             v-model="reqHeadersText"
             rows="18"
             placeholder='{ "Authorization": "Bearer {{DKP_API_KEY}}" }'
-            class="w-full flex-1 bg-[#030712] border border-slate-800 rounded-xl p-3.5 text-xs text-cyan-300 outline-none focus:border-cyan-400 resize-none"
+            class="w-full flex-1 border rounded-xl p-3.5 text-xs outline-none resize-none box-border"
+            :class="themeMode === 'cyberpunk' ? 'bg-[#030712] border-slate-800 text-cyan-300 focus:border-cyan-400' : 'bg-[#f1e7d0] border-stone-300 text-stone-900 focus:border-stone-800'"
           ></textarea>
 
-          <div v-if="reqSubTab === 'auth'" class="flex flex-col gap-3 p-3 rounded-xl bg-black/25 border border-slate-800 text-xs">
-            <p class="text-slate-300 m-0">
-              Incolla la tua chiave <code>dkp_live_...</code> acquistata nello Shop DKP o generata nella API Console:
+          <div v-if="reqSubTab === 'auth'" class="flex flex-col gap-3 p-3 rounded-xl border text-xs" :class="editorSurfaceClass">
+            <p class="m-0 opacity-85">
+              Incolla la tua chiave <code>dkp_live_...</code> generata nella tua Dashboard API:
             </p>
             <input
               v-model="envVars.DKP_API_KEY"
               type="text"
               placeholder="dkp_live_..."
-              class="w-full bg-[#030712] border border-slate-700 rounded-xl px-3 py-2 text-cyan-300 outline-none"
+              class="w-full border rounded-xl px-3 py-2 outline-none box-border"
+              :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-700 text-cyan-300' : 'bg-white border-stone-400 text-stone-900'"
             />
-            <NuxtLink to="/shop" class="text-cyan-400 underline text-[11px]">
-              🛒 Acquista una nuova chiave dkp_live_... nello Shop DKP &rarr;
+            <NuxtLink to="/shop" class="underline text-[11px]" :class="themeMode === 'cyberpunk' ? 'text-cyan-400' : 'text-sky-800'">
+              🛒 Scopri i piani API nello Shop DKP &rarr;
             </NuxtLink>
           </div>
         </section>
 
-        <!-- COLONNA 3: RESPONSE + SENTINEL + SMART OPENAPI + AUTO-HEALING + MONITOR -->
-        <section
-          class="lg:col-span-4 min-w-0 rounded-2xl border p-4 flex flex-col gap-4 font-mono"
-          :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-800' : 'bg-[#fbf6ea] border-stone-300 text-stone-900 shadow-sm'"
-        >
-          <!-- STATUS BAR -->
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <!-- COLONNA 3: RESPONSE + SENTINEL + OPENAPI + AUTO-HEALING + MONITOR -->
+        <section class="lg:col-span-5 min-w-0 rounded-2xl border p-4 flex flex-col gap-4 font-mono" :class="panelClass">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/40 pb-3">
             <div v-if="executionResult?.response" class="flex items-center gap-2 flex-wrap">
               <span
                 class="px-2.5 py-1 rounded-lg text-xs font-extrabold"
                 :class="
                   executionResult.blockedBySentinel
-                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/50'
+                    ? 'bg-rose-500/20 text-rose-500 border border-rose-500/50'
                     : executionResult.response.status < 300
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50'
-                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
+                      ? 'bg-emerald-500/20 text-emerald-600 border border-emerald-500/50'
+                      : 'bg-amber-500/20 text-amber-600 border border-amber-500/50'
                 "
               >
                 {{ executionResult.response.status }} {{ executionResult.response.statusText }}
               </span>
-              <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-cyan-300 text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold" :class="editorSurfaceClass">
                 ⚡ {{ executionResult.response.latencyMs }} ms
               </span>
               <span
                 class="px-2.5 py-1 rounded-lg text-xs font-bold"
-                :class="executionResult.sentinel?.riskScore >= 80 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
+                :class="executionResult.sentinel?.riskScore >= 80 ? 'bg-emerald-500/15 text-emerald-600' : 'bg-rose-500/20 text-rose-500'"
               >
-                🛡️ Sentinel Score: {{ executionResult.sentinel?.riskScore }}/100
+                🛡️ Sentinel: {{ executionResult.sentinel?.riskScore }}/100
               </span>
             </div>
-            <span v-else class="text-xs text-slate-400">Premi 🚀 Send per analizzare e documentare l'API</span>
+            <span v-else class="text-xs opacity-70">Premi 🚀 Send per analizzare e documentare l'API</span>
           </div>
 
-          <!-- INTELLIGENCE TABS -->
           <div class="flex flex-wrap gap-1.5 text-[11px]">
             <button
               type="button"
               @click="resSubTab = 'response'"
               class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer border-none"
-              :class="resSubTab === 'response' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 bg-transparent'"
+              :class="resSubTab === 'response' ? (themeMode === 'cyberpunk' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-stone-900 text-amber-100') : 'text-slate-500 bg-transparent'"
             >
               📄 Response
             </button>
@@ -803,7 +759,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               type="button"
               @click="resSubTab = 'sentinel'"
               class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer border-none"
-              :class="resSubTab === 'sentinel' ? 'bg-rose-500/20 text-rose-300' : 'text-slate-400 bg-transparent'"
+              :class="resSubTab === 'sentinel' ? 'bg-rose-500/20 text-rose-500' : 'text-slate-500 bg-transparent'"
             >
               🛡️ Sentinel ({{ executionResult?.sentinel?.findings?.length || 0 }})
             </button>
@@ -811,7 +767,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               type="button"
               @click="resSubTab = 'openapi'"
               class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer border-none"
-              :class="resSubTab === 'openapi' ? 'bg-violet-500/20 text-violet-300' : 'text-slate-400 bg-transparent'"
+              :class="resSubTab === 'openapi' ? 'bg-violet-500/20 text-violet-600' : 'text-slate-500 bg-transparent'"
             >
               📘 OpenAPI 3.1
             </button>
@@ -819,7 +775,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               type="button"
               @click="resSubTab = 'healing'"
               class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer border-none"
-              :class="resSubTab === 'healing' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 bg-transparent'"
+              :class="resSubTab === 'healing' ? 'bg-amber-500/20 text-amber-600' : 'text-slate-500 bg-transparent'"
             >
               🩺 Auto-Healing
             </button>
@@ -827,23 +783,23 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               type="button"
               @click="resSubTab = 'monitor'"
               class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer border-none"
-              :class="resSubTab === 'monitor' ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-400 bg-transparent'"
+              :class="resSubTab === 'monitor' ? 'bg-emerald-500/20 text-emerald-600' : 'text-slate-500 bg-transparent'"
             >
               📈 Monitor
             </button>
           </div>
 
-          <!-- 1. RESPONSE BODY -->
           <pre
             v-if="resSubTab === 'response'"
-            class="flex-1 bg-[#030712] border border-slate-800 rounded-xl p-3.5 text-xs text-slate-200 overflow-auto max-h-[540px] m-0 whitespace-pre-wrap"
+            class="flex-1 border rounded-xl p-3.5 text-xs overflow-auto max-h-[540px] m-0 whitespace-pre-wrap"
+            :class="editorSurfaceClass"
           >{{ executionResult?.response?.body || '// Nessuna risposta ancora ricevuta.' }}</pre>
 
-          <!-- 2. SENTINEL SECURITY REPORT -->
           <div v-if="resSubTab === 'sentinel'" class="flex-1 flex flex-col gap-3 overflow-auto max-h-[540px]">
             <div
               v-if="!executionResult?.sentinel?.findings?.length"
-              class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs"
+              class="p-4 rounded-xl border text-xs"
+              :class="themeMode === 'cyberpunk' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-emerald-100 border-emerald-600/40 text-emerald-950'"
             >
               ✅ Nessuna vulnerabilità SQLi, XSS, SSRF o leak di credenziali rilevata dal Sentinel Network©.
             </div>
@@ -853,41 +809,43 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/40 flex flex-col gap-1.5 text-xs"
             >
               <div class="flex items-center justify-between">
-                <span class="font-extrabold text-rose-300">[{{ f.severity }}] {{ f.code }}</span>
+                <span class="font-extrabold text-rose-500">[{{ f.severity }}] {{ f.code }}</span>
               </div>
-              <p class="text-white m-0">{{ f.message }}</p>
-              <p class="text-cyan-300 text-[11px] m-0">💡 Fix: {{ f.recommendation }}</p>
+              <p class="m-0">{{ f.message }}</p>
+              <p class="text-sky-600 text-[11px] m-0">💡 Fix: {{ f.recommendation }}</p>
             </div>
           </div>
 
-          <!-- 3. SMART OPENAPI 3.1 (BEMYAGENT.md) -->
           <div v-if="resSubTab === 'openapi'" class="flex-1 flex flex-col gap-2 overflow-auto max-h-[540px]">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] text-violet-300 font-bold">Schema OpenAPI 3.1 inferito via BEMYAGENT.md</span>
+              <span class="text-[11px] font-bold">Schema OpenAPI 3.1 inferito via BEMYAGENT.md</span>
               <button
                 v-if="executionResult?.openApiSpec"
                 type="button"
                 @click="copyText(JSON.stringify(executionResult.openApiSpec, null, 2))"
-                class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-200 text-[11px] font-bold cursor-pointer border border-violet-500/40"
+                class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-600 text-[11px] font-bold cursor-pointer border border-violet-500/40"
               >
                 📋 Copia OpenAPI JSON
               </button>
             </div>
-            <pre class="flex-1 bg-[#030712] border border-slate-800 rounded-xl p-3.5 text-xs text-violet-200 overflow-auto m-0">{{
+            <pre class="flex-1 border rounded-xl p-3.5 text-xs overflow-auto m-0" :class="editorSurfaceClass">{{
               executionResult?.openApiSpec
                 ? JSON.stringify(executionResult.openApiSpec, null, 2)
                 : '// Esegui una chiamata per generare la specifica OpenAPI 3.1 automatica.'
             }}</pre>
           </div>
 
-          <!-- 4. AUTO-HEALING DIFF -->
           <div v-if="resSubTab === 'healing'" class="flex-1 flex flex-col gap-3 overflow-auto max-h-[540px]">
-            <div v-if="!executionResult?.autoHealing" class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
+            <div
+              v-if="!executionResult?.autoHealing"
+              class="p-4 rounded-xl border text-xs"
+              :class="themeMode === 'cyberpunk' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-emerald-100 border-emerald-600/40 text-emerald-950'"
+            >
               🟢 Endpoint sano: nessun intervento di Auto-Healing necessario.
             </div>
             <div v-else class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/40 flex flex-col gap-3 text-xs">
-              <strong class="text-amber-300">{{ executionResult.autoHealing.detectedIssue }}</strong>
-              <ul class="m-0 pl-4 text-slate-200 space-y-1">
+              <strong class="text-amber-600">{{ executionResult.autoHealing.detectedIssue }}</strong>
+              <ul class="m-0 pl-4 space-y-1">
                 <li v-for="(s, i) in executionResult.autoHealing.suggestions" :key="i">{{ s }}</li>
               </ul>
               <button
@@ -897,40 +855,39 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
               >
                 ✨ Applica Patch Automatica
               </button>
-<p v-if="autoHealNotice" class="text-emerald-300 font-mono text-[11px] mt-2 mb-0">✓ {{ autoHealNotice }}</p>
+              <p v-if="autoHealNotice" class="text-emerald-600 font-mono text-[11px] mt-2 mb-0">✓ {{ autoHealNotice }}</p>
             </div>
           </div>
 
-          <!-- 5. REAL-TIME MONITOR DASHBOARD -->
           <div v-if="resSubTab === 'monitor'" class="flex-1 flex flex-col gap-3">
             <div class="grid grid-cols-2 gap-2.5">
-              <div class="p-3 rounded-xl bg-black/30 border border-slate-800">
-                <div class="text-[10px] text-slate-400">LATENZA MEDIA</div>
-                <div class="text-lg font-extrabold text-cyan-400">{{ telemetryStats.avgLatency }} ms</div>
+              <div class="p-3 rounded-xl border" :class="editorSurfaceClass">
+                <div class="text-[10px] opacity-70">LATENZA MEDIA</div>
+                <div class="text-lg font-extrabold text-cyan-600">{{ telemetryStats.avgLatency }} ms</div>
               </div>
-              <div class="p-3 rounded-xl bg-black/30 border border-slate-800">
-                <div class="text-[10px] text-slate-400">SUCCESS RATE</div>
-                <div class="text-lg font-extrabold text-emerald-400">{{ telemetryStats.successRate }}%</div>
+              <div class="p-3 rounded-xl border" :class="editorSurfaceClass">
+                <div class="text-[10px] opacity-70">SUCCESS RATE</div>
+                <div class="text-lg font-extrabold text-emerald-600">{{ telemetryStats.successRate }}%</div>
               </div>
-              <div class="p-3 rounded-xl bg-black/30 border border-slate-800">
-                <div class="text-[10px] text-slate-400">MINACCE BLOCCATE</div>
-                <div class="text-lg font-extrabold text-rose-400">{{ telemetryStats.blockedCount }}</div>
+              <div class="p-3 rounded-xl border" :class="editorSurfaceClass">
+                <div class="text-[10px] opacity-70">MINACCE BLOCCATE</div>
+                <div class="text-lg font-extrabold text-rose-500">{{ telemetryStats.blockedCount }}</div>
               </div>
-              <div class="p-3 rounded-xl bg-black/30 border border-slate-800">
-                <div class="text-[10px] text-slate-400">RICHIESTE TRACCIATE</div>
-                <div class="text-lg font-extrabold text-violet-400">{{ telemetryStats.total }}</div>
+              <div class="p-3 rounded-xl border" :class="editorSurfaceClass">
+                <div class="text-[10px] opacity-70">RICHIESTE TRACCIATE</div>
+                <div class="text-lg font-extrabold text-violet-600">{{ telemetryStats.total }}</div>
               </div>
             </div>
           </div>
         </section>
       </div>
+
+      <DkpAdsWidget
+        placement="feedInline"
+        layout="horizontal"
+        :limit="3"
+        :show-advertise-link="true"
+      />
     </div>
   </div>
-  <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
-<DkpAdsWidget
-  placement="feedInline"
-  layout="horizontal"
-  :limit="3"
-  :show-advertise-link="true"
-/>  
 </template>
