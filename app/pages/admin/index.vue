@@ -162,6 +162,13 @@ const operationalModules = [
     badgeClass: 'bg-teal-500/15 border-teal-500/35 text-teal-300'
   },
   {
+    to: '/admin/shortlinks',
+    title: 'Short-Link & Social UTM',
+    desc: 'Accorcia URL di Blog, Forum Nodes e campagne Social su devkernelpulse.org/go/<slug>',
+    badge: 'GROWTH',
+    badgeClass: 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
+  },
+  {
     to: '/admin/seo',
     title: 'SEO & Sitemap Control',
     desc: 'Meta tag globali, OpenGraph e indicizzazione motori',

@@ -449,7 +449,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
 <template>
   <div
     class="min-h-screen transition-colors duration-300 px-3 sm:px-6 py-6 font-display"
-    :class="themeMode === 'cyberpunk' ? 'bg-[#030712] text-slate-100' : 'bg-[#f6f1e7] text-stone-900'"
+    :class="themeMode === 'cyberpunk' ? 'bg-[#030712] text-slate-100' : 'bg-[#f4ecd8] text-stone-900'"
   >
     <!-- Toast Notification -->
     <div
@@ -491,7 +491,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
             type="button"
             class="px-3 py-2 rounded-xl border font-bold cursor-pointer transition-all"
             :class="themeMode === 'cyberpunk' ? 'bg-slate-900 border-slate-700 text-amber-300 hover:border-amber-400' : 'bg-stone-800 border-stone-700 text-cyan-300'"
-           @click="applyAutoHealingPatch()">
+           @click="toggleThemeMode()">
             {{ themeMode === 'cyberpunk' ? '📜 White Sepia' : '🌌 Dark Cyberpunk' }}
           </button>
 
@@ -510,7 +510,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
         <!-- COLONNA 1: SIDEBAR (COLLECTIONS, ENVIRONMENTS, HISTORY) -->
         <aside 
 		 class="lg:col-span-3 min-w-0 rounded-2xl border p-4 flex flex-col gap-4 font-mono"
-          :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-800' : 'bg-[#ede5d5] border-stone-300'"
+          :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-800' : 'bg-[#fbf6ea] border-stone-300 text-stone-900 shadow-sm'"
         >
           <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/25 text-[11px]">
             <button
@@ -647,7 +647,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
         <!-- COLONNA 2: REQUEST BUILDER -->
         <section
           class="lg:col-span-4 min-w-0 rounded-2xl border p-4 flex flex-col gap-4 font-mono"
-          :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-800' : 'bg-[#ede5d5] border-stone-300'"
+          :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-800' : 'bg-[#fbf6ea] border-stone-300 text-stone-900 shadow-sm'"
         >
          <div class="flex items-center justify-between gap-2 min-w-0">
          <input
@@ -759,7 +759,7 @@ if (import.meta.client && !(window as any).__forceLocalBaseUrl) {
         <!-- COLONNA 3: RESPONSE + SENTINEL + SMART OPENAPI + AUTO-HEALING + MONITOR -->
         <section
           class="lg:col-span-4 min-w-0 rounded-2xl border p-4 flex flex-col gap-4 font-mono"
-          :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-800' : 'bg-[#ede5d5] border-stone-300'"
+          :class="themeMode === 'cyberpunk' ? 'bg-[#070d1d] border-slate-800' : 'bg-[#fbf6ea] border-stone-300 text-stone-900 shadow-sm'"
         >
           <!-- STATUS BAR -->
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
