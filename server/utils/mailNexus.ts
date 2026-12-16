@@ -196,10 +196,10 @@ async function logNexusDispatch(entry: {
     const plain = stripHtml(entry.html)
     const res: any = await db.execute(sql`
       INSERT INTO pulse_mail_messages (
-        sender, recipient, subject, body_text, body_html, direction, status, is_read
+        sender, recipient, subject, body_text, body_html, direction, folder, status, is_read
       )
       VALUES (
-        ${`nexus:${entry.channel}`}, ${entry.to}, ${entry.subject}, ${plain}, ${entry.html}, 'OUTBOUND', ${entry.status}, true
+        ${`nexus:${entry.channel}`}, ${entry.to}, ${entry.subject}, ${plain}, ${entry.html}, 'OUTBOUND', 'sent', ${entry.status}, true
       )
       RETURNING id;
     `)

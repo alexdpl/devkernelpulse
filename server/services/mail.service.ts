@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { sendKernelEmail } from '~~/server/utils/mailer'
 import { sanitizeEmailHtml } from '~~/server/utils/sanitizer'
+import { analyzeInboundEmailWithSentinel, type MailFolder } from '~~/server/utils/sentinel-mail-guard'
 
 export interface OutboundPayload {
   from: string
@@ -16,6 +17,8 @@ export interface GetMessagesOptions {
   page?: number
   limit?: number
   direction?: 'INBOUND' | 'OUTBOUND'
+  folder?: MailFolder | 'all'
+  starred?: boolean
   search?: string
 }
 
@@ -27,9 +30,22 @@ function extractRows(res: any): any[] {
   return []
 }
 
+function parseReasons(raw: any): string[] {
+  if (Array.isArray(raw)) return raw
+  if (typeof raw === 'string' && raw.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  }
+  return []
+}
+
 export class MailService {
   /**
-   * Auto-migrazione idempotente Pure SQL (compatibile v2.4 + v2.6)
+   * Auto-migrazione idempotente Pure SQL v2.8 (Cartelle + Sentinel Mail Guard)
    */
   static async ensureSchema() {
     if (schemaInitialized) return
@@ -45,17 +61,34 @@ export class MailService {
         body_text TEXT,
         body_html TEXT,
         direction VARCHAR(20) NOT NULL DEFAULT 'INBOUND',
+        folder VARCHAR(20) NOT NULL DEFAULT 'inbox',
         status VARCHAR(20) NOT NULL DEFAULT 'UNREAD',
         is_read BOOLEAN NOT NULL DEFAULT false,
         is_starred BOOLEAN NOT NULL DEFAULT false,
         reply_to_id INTEGER,
+        sentinel_score INTEGER NOT NULL DEFAULT 0,
+        sentinel_verdict VARCHAR(24) NOT NULL DEFAULT 'CLEAN',
+        sentinel_reasons TEXT NOT NULL DEFAULT '[]',
+        sentinel_agent VARCHAR(64) NOT NULL DEFAULT 'sentinel_mail_guard',
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
     `)
+    await db.execute(sql`ALTER TABLE pulse_mail_messages ADD COLUMN IF NOT EXISTS folder VARCHAR(20) NOT NULL DEFAULT 'inbox';`)
     await db.execute(sql`ALTER TABLE pulse_mail_messages ADD COLUMN IF NOT EXISTS is_read BOOLEAN NOT NULL DEFAULT false;`)
     await db.execute(sql`ALTER TABLE pulse_mail_messages ADD COLUMN IF NOT EXISTS is_starred BOOLEAN NOT NULL DEFAULT false;`)
     await db.execute(sql`ALTER TABLE pulse_mail_messages ADD COLUMN IF NOT EXISTS reply_to_id INTEGER;`)
+    await db.execute(sql`ALTER TABLE pulse_mail_messages ADD COLUMN IF NOT EXISTS sentinel_score INTEGER NOT NULL DEFAULT 0;`)
+    await db.execute(sql`ALTER TABLE pulse_mail_messages ADD COLUMN IF NOT EXISTS sentinel_verdict VARCHAR(24) NOT NULL DEFAULT 'CLEAN';`)
+    await db.execute(sql`ALTER TABLE pulse_mail_messages ADD COLUMN IF NOT EXISTS sentinel_reasons TEXT NOT NULL DEFAULT '[]';`)
+    await db.execute(sql`ALTER TABLE pulse_mail_messages ADD COLUMN IF NOT EXISTS sentinel_agent VARCHAR(64) NOT NULL DEFAULT 'sentinel_mail_guard';`)
+
+    // Allinea i vecchi messaggi in uscita alla cartella 'sent'
+    await db.execute(sql`
+      UPDATE pulse_mail_messages
+      SET folder = 'sent'
+      WHERE direction = 'OUTBOUND' AND folder = 'inbox';
+    `).catch(() => {})
 
     await db.execute(sql`
       CREATE TABLE IF NOT EXISTS pulse_mail_queue (
@@ -107,11 +140,12 @@ export class MailService {
   }
 
   /**
-   * Recupera i messaggi paginati con body sanitizzato per la Webmail
+   * Recupera i messaggi paginati filtrati per cartella + contatori live
    */
   static async getMessages(optsOrLimit: number | GetMessagesOptions = 50, legacyDirection?: 'INBOUND' | 'OUTBOUND') {
     const db = await getDb()
-    if (!db) return { mails: [], unreadCount: 0, total: 0, page: 1, limit: 50 }
+    const emptyCounts = { inbox: 0, spam: 0, sent: 0, archive: 0, trash: 0, starred: 0, unreadInbox: 0, unreadSpam: 0 }
+    if (!db) return { mails: [], unreadCount: 0, folderCounts: emptyCounts, total: 0, page: 1, limit: 50 }
 
     await this.ensureSchema()
 
@@ -124,10 +158,20 @@ export class MailService {
     const limit = Math.min(100, Math.max(1, Number(opts.limit || 50)))
     const offset = (page - 1) * limit
     const direction = opts.direction
+    const folder = opts.folder
     const searchTerm = opts.search?.trim() ? `%${opts.search.trim()}%` : null
 
     const conditions = []
-    if (direction) conditions.push(sql`direction = ${direction}`)
+    if (folder && folder !== 'all') {
+      conditions.push(sql`COALESCE(folder, 'inbox') = ${folder}`)
+    } else if (direction) {
+      conditions.push(sql`direction = ${direction}`)
+    }
+
+    if (opts.starred) {
+      conditions.push(sql`is_starred = true AND COALESCE(folder, 'inbox') != 'trash'`)
+    }
+
     if (searchTerm) {
       conditions.push(sql`(sender ILIKE ${searchTerm} OR recipient ILIKE ${searchTerm} OR subject ILIKE ${searchTerm})`)
     }
@@ -135,7 +179,7 @@ export class MailService {
     const whereClause =
       conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``
 
-    const [listRes, countRes, unreadRes] = await Promise.all([
+    const [listRes, countRes, statsRes] = await Promise.all([
       db.execute(sql`
         SELECT *
         FROM pulse_mail_messages
@@ -149,26 +193,52 @@ export class MailService {
         ${whereClause};
       `),
       db.execute(sql`
-        SELECT COUNT(*)::int AS unread
-        FROM pulse_mail_messages
-        WHERE direction = 'INBOUND' AND (is_read = false OR status = 'UNREAD');
+        SELECT
+          COUNT(*) FILTER (WHERE COALESCE(folder, 'inbox') = 'inbox')::int AS inbox,
+          COUNT(*) FILTER (WHERE folder = 'spam')::int AS spam,
+          COUNT(*) FILTER (WHERE folder = 'sent')::int AS sent,
+          COUNT(*) FILTER (WHERE folder = 'archive')::int AS archive,
+          COUNT(*) FILTER (WHERE folder = 'trash')::int AS trash,
+          COUNT(*) FILTER (WHERE is_starred = true AND COALESCE(folder, 'inbox') != 'trash')::int AS starred,
+          COUNT(*) FILTER (WHERE COALESCE(folder, 'inbox') = 'inbox' AND (is_read = false OR status = 'UNREAD'))::int AS unread_inbox,
+          COUNT(*) FILTER (WHERE folder = 'spam' AND is_read = false)::int AS unread_spam
+        FROM pulse_mail_messages;
       `)
     ])
 
     const rows = extractRows(listRes)
     const mails = rows.map((m: any) => ({
       ...m,
+      folder: m.folder || (m.direction === 'OUTBOUND' ? 'sent' : 'inbox'),
+      sentinel_reasons: parseReasons(m.sentinel_reasons),
       body_html: sanitizeEmailHtml(m.body_html || '')
     }))
 
     const total = Number(extractRows(countRes)[0]?.total ?? mails.length)
-    const unreadCount = Number(extractRows(unreadRes)[0]?.unread ?? 0)
+    const s = extractRows(statsRes)[0] || {}
+    const folderCounts = {
+      inbox: Number(s.inbox ?? 0),
+      spam: Number(s.spam ?? 0),
+      sent: Number(s.sent ?? 0),
+      archive: Number(s.archive ?? 0),
+      trash: Number(s.trash ?? 0),
+      starred: Number(s.starred ?? 0),
+      unreadInbox: Number(s.unread_inbox ?? 0),
+      unreadSpam: Number(s.unread_spam ?? 0)
+    }
 
-    return { mails, unreadCount, total, page, limit }
+    return {
+      mails,
+      unreadCount: folderCounts.unreadInbox,
+      folderCounts,
+      total,
+      page,
+      limit
+    }
   }
 
   /**
-   * Processa una mail in ingresso (Webhook Cloudflare Email Routing)
+   * Processa una mail in ingresso con scansione Sentinel Mail Guard v2.8
    */
   static async processInbound(
     sender: string,
@@ -185,22 +255,136 @@ export class MailService {
     const cleanHtml = sanitizeEmailHtml(rawHtml)
     const plainText = rawText || cleanHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
+    const sentinel = analyzeInboundEmailWithSentinel({
+      sender,
+      recipient,
+      subject,
+      bodyText: plainText,
+      bodyHtml: rawHtml
+    })
+
+    const status = sentinel.folder === 'spam' ? 'SPAM' : 'UNREAD'
+    const reasonsJson = JSON.stringify(sentinel.reasons)
+
     const insertRes: any = await db.execute(sql`
-      INSERT INTO pulse_mail_messages (sender, recipient, subject, body_text, body_html, direction, status, is_read)
-      VALUES (${sender.trim()}, ${recipient.trim()}, ${subject}, ${plainText}, ${cleanHtml}, 'INBOUND', 'UNREAD', false)
+      INSERT INTO pulse_mail_messages (
+        sender, recipient, subject, body_text, body_html,
+        direction, folder, status, is_read,
+        sentinel_score, sentinel_verdict, sentinel_reasons, sentinel_agent
+      )
+      VALUES (
+        ${sender.trim()}, ${recipient.trim()}, ${subject}, ${plainText}, ${cleanHtml},
+        'INBOUND', ${sentinel.folder}, ${status}, false,
+        ${sentinel.score}, ${sentinel.verdict}, ${reasonsJson}, ${sentinel.agent}
+      )
       RETURNING id;
     `)
 
     const messageId = extractRows(insertRes)[0]?.id ?? null
 
-    await this.logEvent('INBOUND_RECEIVED', messageId, sender, recipient, `Subject: ${subject}`)
+    if (sentinel.folder === 'spam') {
+      await this.logEvent(
+        'SENTINEL_QUARANTINED',
+        messageId,
+        sender,
+        recipient,
+        `Verdict: ${sentinel.verdict} (Score: ${sentinel.score}) | Reasons: ${sentinel.reasons.join(', ')}`
+      )
+    } else {
+      await this.logEvent('INBOUND_RECEIVED', messageId, sender, recipient, `Subject: ${subject}`)
+      this.triggerAutoresponder(sender, recipient, subject, messageId).catch((err: any) => {
+        console.error('⚠️ [AUTORESPONDER NON-BLOCKING ERROR]:', err?.message)
+      })
+    }
 
-    // Esecuzione isolata dell'autoresponder (non blocca il 200 OK al webhook Cloudflare)
-    this.triggerAutoresponder(sender, recipient, subject, messageId).catch((err: any) => {
-      console.error('⚠️ [AUTORESPONDER NON-BLOCKING ERROR]:', err?.message)
-    })
+    return { success: true, messageId, sentinel }
+  }
 
-    return { success: true, messageId }
+  /**
+   * Sposta uno o più messaggi tra le cartelle (inbox, spam, sent, archive, trash)
+   */
+  static async moveMessages(ids: number[], targetFolder: MailFolder) {
+    const db = await getDb()
+    if (!db || !Array.isArray(ids) || ids.length === 0) return { success: false, updated: 0 }
+
+    await this.ensureSchema()
+    const cleanIds = ids.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0)
+    if (cleanIds.length === 0) return { success: false, updated: 0 }
+
+    const idList = sql.join(cleanIds.map((id) => sql`${id}`), sql`, `)
+
+    if (targetFolder === 'spam') {
+      await db.execute(sql`
+        UPDATE pulse_mail_messages
+        SET folder = 'spam',
+            status = 'SPAM',
+            sentinel_verdict = 'SPAM',
+            sentinel_score = GREATEST(sentinel_score, 75),
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id IN (${idList});
+      `)
+      await this.logEvent('MARKED_SPAM', cleanIds[0], 'admin', 'nexus', `Spostati ${cleanIds.length} messaggi in Spam`)
+    } else if (targetFolder === 'inbox') {
+      await db.execute(sql`
+        UPDATE pulse_mail_messages
+        SET folder = 'inbox',
+            status = CASE WHEN is_read THEN 'READ' ELSE 'UNREAD' END,
+            sentinel_verdict = CASE WHEN sentinel_verdict IN ('SPAM', 'QUARANTINE') THEN 'CLEAN' ELSE sentinel_verdict END,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id IN (${idList});
+      `)
+      await this.logEvent('MOVED_INBOX', cleanIds[0], 'admin', 'nexus', `Spostati ${cleanIds.length} messaggi in Posta in arrivo`)
+    } else {
+      await db.execute(sql`
+        UPDATE pulse_mail_messages
+        SET folder = ${targetFolder},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id IN (${idList});
+      `)
+      await this.logEvent('FOLDER_MOVED', cleanIds[0], 'admin', 'nexus', `Spostati ${cleanIds.length} messaggi in ${targetFolder}`)
+    }
+
+    return { success: true, updated: cleanIds.length, folder: targetFolder }
+  }
+
+  /**
+   * Segna come letto / non letto
+   */
+  static async markRead(ids: number[], isRead = true) {
+    const db = await getDb()
+    if (!db || !Array.isArray(ids) || ids.length === 0) return { success: false }
+    await this.ensureSchema()
+
+    const cleanIds = ids.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0)
+    if (cleanIds.length === 0) return { success: false }
+    const idList = sql.join(cleanIds.map((id) => sql`${id}`), sql`, `)
+
+    await db.execute(sql`
+      UPDATE pulse_mail_messages
+      SET is_read = ${isRead},
+          status = CASE WHEN folder = 'spam' THEN 'SPAM' WHEN ${isRead} THEN 'READ' ELSE 'UNREAD' END,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id IN (${idList});
+    `)
+    return { success: true }
+  }
+
+  /**
+   * Svuota definitivamente Spam o Cestino
+   */
+  static async emptyFolder(folder: 'spam' | 'trash') {
+    const db = await getDb()
+    if (!db || (folder !== 'spam' && folder !== 'trash')) return { success: false, deleted: 0 }
+    await this.ensureSchema()
+
+    const res: any = await db.execute(sql`
+      DELETE FROM pulse_mail_messages
+      WHERE folder = ${folder}
+      RETURNING id;
+    `)
+    const deleted = extractRows(res).length
+    await this.logEvent('FOLDER_EMPTIED', null, 'admin', 'nexus', `Svuotata cartella ${folder} (${deleted} elementi)`)
+    return { success: true, deleted }
   }
 
   /**
@@ -224,8 +408,14 @@ export class MailService {
       let messageId: number | null = null
       if (db) {
         const res: any = await db.execute(sql`
-          INSERT INTO pulse_mail_messages (sender, recipient, subject, body_text, body_html, direction, status, is_read, reply_to_id)
-          VALUES (${payload.from}, ${payload.to}, ${payload.subject}, ${plainText}, ${cleanHtml}, 'OUTBOUND', 'SENT', true, ${payload.replyToId || null})
+          INSERT INTO pulse_mail_messages (
+            sender, recipient, subject, body_text, body_html,
+            direction, folder, status, is_read, reply_to_id, sentinel_verdict
+          )
+          VALUES (
+            ${payload.from}, ${payload.to}, ${payload.subject}, ${plainText}, ${cleanHtml},
+            'OUTBOUND', 'sent', 'SENT', true, ${payload.replyToId || null}, 'VERIFIED_OUTBOUND'
+          )
           RETURNING id;
         `)
         messageId = extractRows(res)[0]?.id ?? null
@@ -329,9 +519,6 @@ export class MailService {
     return { processed: rows.length, sent, failed }
   }
 
-  /**
-   * Autoresponder con protezione anti-loop e compatibilità colonne v2.4/v2.6
-   */
   private static async triggerAutoresponder(
     sender: string,
     recipient: string,
@@ -390,8 +577,12 @@ export class MailService {
         })
 
         await db.execute(sql`
-          INSERT INTO pulse_mail_messages (sender, recipient, subject, body_html, direction, status, is_read, reply_to_id)
-          VALUES (${recipient}, ${sender}, ${autoSubject}, ${autoHtml}, 'OUTBOUND', 'SENT', true, ${replyToId});
+          INSERT INTO pulse_mail_messages (
+            sender, recipient, subject, body_html, direction, folder, status, is_read, reply_to_id, sentinel_verdict
+          )
+          VALUES (
+            ${recipient}, ${sender}, ${autoSubject}, ${autoHtml}, 'OUTBOUND', 'sent', 'SENT', true, ${replyToId}, 'VERIFIED_OUTBOUND'
+          );
         `)
 
         await this.logEvent('AUTO_RESPONDED', replyToId, recipient, sender, `Triggered rule ID: ${rule.id}`)
