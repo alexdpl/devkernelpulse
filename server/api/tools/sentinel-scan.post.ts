@@ -417,7 +417,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     success: true,
-    engine: openRouterKey && useAiDeepAudit ? 'sentinel-hybrid-ai-sast-v2.6' : 'sentinel-deterministic-sast-v2.6',
+    engine: openRouterKey && useAiDeepAudit ? 'sentinel-hybrid-ai-sast-v2.8.0' : 'sentinel-deterministic-sast-v2.8.0',
     latencyMs: Math.round(performance.now() - startedAt),
     rateLimit: {
       tier,

@@ -5,7 +5,7 @@ import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'OpenUI Studio v2.6 - DevKernelPulse',
+  title: 'OpenUI Studio v2.8.0 - DevKernelPulse',
   description: 'Workspace interattivo per prototipazione UI, prompt engineering e ispezione componenti guidata da AI su DevKernelPulse.',
   type: 'website',
   canonicalPath: '/tools/openui-studio'
@@ -233,7 +233,7 @@ const renderedHtmlContent = computed(() => {
     return (
       '<!DOCTYPE html><html><head>' +
       tailwindScript +
-      '</head><body class="bg-slate-950 text-slate-400 p-8 text-center font-sans flex flex-col items-center justify-center min-h-screen"><h3 class="text-white font-bold text-lg">In attesa di codice OpenUI v2.6...</h3><p class="text-sm mt-2 max-w-sm">Chiedi a DKP-Coder di generare una card, una landing o una dashboard Tailwind.</p></body></html>'
+      '</head><body class="bg-slate-950 text-slate-400 p-8 text-center font-sans flex flex-col items-center justify-center min-h-screen"><h3 class="text-white font-bold text-lg">In attesa di codice OpenUI v2.8.0...</h3><p class="text-sm mt-2 max-w-sm">Chiedi a DKP-Coder di generare una card, una landing o una dashboard Tailwind.</p></body></html>'
     )
   }
   if (code.toLowerCase().includes('<!doctype') || code.toLowerCase().includes('<html')) {
@@ -281,7 +281,7 @@ async function notarizeToVault() {
       method: 'POST',
       body: {
         userId: currentUser.value?.id || 1,
-        title: `OpenUI Studio v2.6: ${selectedModel.value}`,
+        title: `OpenUI Studio v2.8.0: ${selectedModel.value}`,
         code: `/* USER PROMPT */\n${lastUserMessage.value}\n\n/* AI RESPONSE / OPENUI */\n${lastAiMessage.value}`,
         sastStatus: 'PASSED'
       }
@@ -340,7 +340,7 @@ async function notarizeToVault() {
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1 min-h-0">
       <!-- COLONNA 1: CONFIGURAZIONE & MODELLI -->
       <div class="bg-[#090d16] border border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col gap-4 overflow-y-auto custom-scrollbar">
-        <h2 class="text-xs font-black uppercase text-slate-400 tracking-wider m-0">1. Configurazione Gateway v2.6</h2>
+        <h2 class="text-xs font-black uppercase text-slate-400 tracking-wider m-0">1. Configurazione Gateway v2.8.0</h2>
         <div class="flex flex-col gap-1.5">
           <label class="text-xs font-bold text-emerald-400">DKP API Key</label>
           <input

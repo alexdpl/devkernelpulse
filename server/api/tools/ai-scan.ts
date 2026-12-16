@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
 
   try {
     const ghHeaders: Record<string, string> = {
-      'User-Agent': 'DevKernelPulse-Sentinel/2.6',
+      'User-Agent': 'DevKernelPulse-Sentinel/2.8.0',
       'Accept': 'application/vnd.github.v3+json',
       ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {})
     }

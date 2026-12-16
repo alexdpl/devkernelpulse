@@ -4,7 +4,7 @@ import { ref, computed } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'AI Repository & Link Scanner v2.6 - DevKernelPulse',
+  title: 'AI Repository & Link Scanner v2.8.0 - DevKernelPulse',
   description: 'Analisi repository, dipendenze, link tecnici e pattern architetturali con Sentinel AI su DevKernelPulse v2.8.0-PURE-SQL-NEXT.',
   type: 'website',
   canonicalPath: '/tools/ai-repo-scanner'
@@ -186,7 +186,7 @@ function loadPreset(url: string) {
         <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center border-b border-slate-800 pb-6 mb-8 gap-6">
           <div class="w-full lg:w-auto">
             <span class="bg-sky-400/10 text-sky-400 border border-sky-400/30 text-[10px] font-mono font-black px-2.5 py-1 rounded tracking-widest uppercase">
-              AUDIT REPORT DKP v2.6
+              AUDIT REPORT DKP v2.8.0
             </span>
             <h2 class="text-2xl sm:text-3xl font-black text-white mt-3 mb-1 truncate">{{ scanResult.repoName }}</h2>
             <a :href="scanResult.url" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm text-emerald-400 hover:underline font-mono truncate block max-w-full lg:max-w-md">

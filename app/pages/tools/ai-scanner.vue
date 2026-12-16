@@ -5,7 +5,7 @@ import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue' 
 
 useDkpSeo({
-  title: 'AI Code Scanner & SAST Audit v2.6 - DevKernelPulse',
+  title: 'AI Code Scanner & SAST Audit v2.8.0 - DevKernelPulse',
   description: 'Scansione statica del codice, analisi vulnerabilita, secret check e verifica sicurezza con Sentinel AI su DevKernelPulse.',
   type: 'website',
   canonicalPath: '/tools/ai-scanner'
@@ -64,7 +64,7 @@ export async function getUserByEmail(db: any, userInput: string) {
   return await db.unsafe(query);
 }`
   } else {
-    rawCode.value = `// Esempio Query Pure SQL Parametrizzata (DKP v2.6 Standard)
+    rawCode.value = `// Esempio Query Pure SQL Parametrizzata (DKP v2.8.0 Standard)
 export async function getUserByEmail(sql: any, email: string) {
   const normalized = email.trim().toLowerCase();
   const rows = await sql\`
