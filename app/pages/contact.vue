@@ -250,14 +250,14 @@ useDkpSeo({
                   <span class="text-xl">👨‍💻</span>
                   <div>
                     <span class="block text-[11px] font-mono text-slate-500 uppercase font-extrabold">Lead Engineer Architect</span>
-                    <span class="text-xs sm:text-sm text-white font-semibold">Alessandro De Paola (@alexdpl)</span>
+                    <span class="text-xs sm:text-sm text-white font-semibold">Alessandro De Paola (@alexdpl) &bull; Torino (TO), Italia &bull; C.F. DPLLSN76A03E020X</span>
                   </div>
                 </div>
                 <div class="flex items-start gap-3 py-3.5">
                   <span class="text-xl">🐙</span>
                   <div>
                     <span class="block text-[11px] font-mono text-slate-500 uppercase font-extrabold">Issue &amp; Open Source</span>
-                    <a href="[https://github.com/alexdpl/hackernews](https://github.com/alexdpl/hackernews)" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm text-sky-400 hover:text-emerald-400 font-semibold no-underline">[github.com/alexdpl/hackernews](https://github.com/alexdpl/hackernews) ↗</a>
+                    <a href="https://github.com/alexdpl/devkernelpulse" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm text-sky-400 hover:text-emerald-400 font-semibold no-underline">github.com/alexdpl/devkernelpulse ↗</a>
                   </div>
                 </div>
                 <div class="flex items-start gap-3 pt-3.5">

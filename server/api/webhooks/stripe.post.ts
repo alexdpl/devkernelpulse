@@ -3,6 +3,7 @@ import Stripe from 'stripe'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { generateLicenseKey } from '~~/server/utils/license'
+import { sendOrderReceiptEmail } from '~~/server/utils/orderReceipt'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -39,7 +40,7 @@ export default defineEventHandler(async (event) => {
           UPDATE orders
           SET status = 'completed', updated_at = NOW()
           WHERE payment_intent_id = ${sessionId}
-          RETURNING id, status;
+          RETURNING id, status, product_name, amount;
         `)
 
         const orderRow = (Array.isArray(orderResult) ? orderResult : (orderResult?.rows || []))[0]
@@ -73,6 +74,18 @@ export default defineEventHandler(async (event) => {
                 25
               );
             `)
+
+            await sendOrderReceiptEmail({
+              customerEmail,
+              orderId,
+              productId,
+              productName: orderRow?.product_name || productId,
+              amountEur: Number(orderRow?.amount || (session.amount_total ? session.amount_total / 100 : 19)),
+              provider: 'stripe',
+              billingCycle: session.mode === 'subscription' ? 'monthly' : 'one_time',
+              licenseKey
+            }).catch((mailErr: any) => console.warn('[STRIPE RECEIPT MAIL WARN]:', mailErr?.message))
+
             console.log('[STRIPE SUCCESS] Ordine', orderId, 'completato. Licenza:', licenseKey)
           }
         }

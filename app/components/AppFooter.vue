@@ -15,7 +15,7 @@ const footerNewsletterMsg = ref('')
 const footerNewsletterError = ref(false)
 
 const socialLinks = [
-  { label: 'Instagram', href: 'https://www.instagram.com/il.turkino/?hl=it', icon: '📸' },
+  { label: 'Instagram', href: 'https://www.instagram.com/il.turkino/', icon: '📸' },
   { label: 'Facebook', href: 'https://www.facebook.com/alessandro.depaola/', icon: '📘' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/alexdpl/', icon: '💼' },
   { label: 'GitHub', href: 'https://github.com/alexdpl/', icon: '🐙' }

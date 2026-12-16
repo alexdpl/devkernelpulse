@@ -2,6 +2,7 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
+import { sendOrderReceiptEmail } from '~~/server/utils/orderReceipt'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import {
   XP_PACKS_CATALOG,

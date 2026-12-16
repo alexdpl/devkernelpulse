@@ -2,7 +2,7 @@
 <script setup lang="ts">
 useDkpSeo({
   title: 'Chi Siamo — DevKernelPulse Ecosistema SaaS & Kernel v2.8.0 Pure SQL',
-  description: 'Scopri l\'evoluzione di DevKernelPulse: Ecosistema SaaS alimentato da DKP Kernel v2.8.0 Pure SQL, DKP AI Nexus, Sentinel Network, Nexus API Explorer e Blockchain Vault Ledger, verso Kernel 2.7 Next & Vision 3.0.',
+  description: 'Scopri l\'evoluzione di DevKernelPulse: Ecosistema SaaS alimentato da DKP Kernel v2.8.0 Pure SQL, DKP AI Nexus, Sentinel Network, Nexus API Explorer e Blockchain Vault Ledger, alimentato da DKP Kernel v2.8.0-PURE-SQL-NEXT.',
   type: 'website',
   canonicalPath: '/about'
 })
@@ -41,9 +41,8 @@ useDkpSeo({
             <span>DKP KERNEL v2.8.0-PURE-SQL-NEXT</span>
           </div>
 
-          <h1 class="text-3xl sm:text-5xl font-black text-white mb-4 tracking-tight leading-tight">
-            Chi Siamo &mdash; <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyan-300 to-sky-400">DevKernelPulse</span>
-          </h1>
+          <h2 class="text-2xl sm:text-4xl font-black text-white mb-4 tracking-tight leading-tight">
+            La Nostra Architettura &mdash; <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyan-300 to-sky-400">DevKernelPulse</span></h2>
           <p class="text-sm sm:text-base font-mono text-slate-300 mb-6 leading-relaxed">
             Non siamo pi&ugrave; soltanto un blog tecnologico: <strong class="text-white">DevKernelPulse</strong> si &egrave; evoluto in un <strong class="text-emerald-400">Ecosistema SaaS completo per sviluppatori, architetti cloud e team di ingegneria</strong>, progettato per unire produzione editoriale ad alto segnale, intelligenza artificiale etica, testing API live e notarizzazione crittografica del codice.
           </p>

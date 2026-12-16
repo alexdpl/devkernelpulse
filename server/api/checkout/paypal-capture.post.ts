@@ -2,6 +2,7 @@
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { generateLicenseKey } from '~~/server/utils/license'
+import { sendOrderReceiptEmail } from '~~/server/utils/orderReceipt'
 
 async function getPayPalAccessToken() {
   const clientId = process.env.PAYPAL_CLIENT_ID
@@ -33,7 +34,6 @@ export default defineEventHandler(async (event) => {
 
     const { token, baseUrl } = await getPayPalAccessToken()
 
-    // 1. Capture Ordine su PayPal
     const captureData: any = await $fetch(`${baseUrl}/v2/checkout/orders/${paypalOrderId}/capture`, {
       method: 'POST',
       headers: {
@@ -43,14 +43,13 @@ export default defineEventHandler(async (event) => {
     })
 
     if (captureData.status === 'COMPLETED') {
-      const db = getDb()
+      const db = await getDb()
       if (db) {
-        // 2. Update Ordine in COMPLETED
         const orderResult: any = await db.execute(sql`
-          UPDATE orders 
-          SET status = 'completed', updated_at = NOW() 
+          UPDATE orders
+          SET status = 'completed', updated_at = NOW()
           WHERE payment_intent_id = ${paypalOrderId}
-          RETURNING id, customer_email, product_id;
+          RETURNING id, customer_email, product_id, product_name, amount;
         `)
 
         const order = orderResult?.rows?.[0] || orderResult?.[0]
@@ -59,11 +58,21 @@ export default defineEventHandler(async (event) => {
           const prefix = order.product_id.includes('crawler') ? 'CRW' : 'DKP'
           const licenseKey = generateLicenseKey(prefix)
 
-          // 3. Genera Licenza
           await db.execute(sql`
             INSERT INTO licenses (order_id, license_key, customer_email, product_id, status, max_downloads)
             VALUES (${order.id}, ${licenseKey}, ${order.customer_email}, ${order.product_id}, 'active', 10);
           `)
+
+          await sendOrderReceiptEmail({
+            customerEmail: order.customer_email,
+            orderId: order.id,
+            productId: order.product_id,
+            productName: order.product_name || order.product_id,
+            amountEur: Number(order.amount || 0),
+            provider: 'paypal',
+            billingCycle: 'one_time',
+            licenseKey
+          }).catch((mailErr: any) => console.warn('[PAYPAL RECEIPT MAIL WARN]:', mailErr?.message))
 
           return {
             success: true,
