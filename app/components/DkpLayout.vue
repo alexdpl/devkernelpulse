@@ -281,13 +281,6 @@ function getToolBadgeClass(tone?: 'cyan' | 'emerald' | 'violet') {
 
         <!-- Contenuto Principale -->
         <section :class="hideSidebar ? 'col-span-1 space-y-6' : 'lg:col-span-3 space-y-6'">
-		<!-- SOLO WIDGET SPAZIO -->
-      <DkpAdsWidget
-        placement="feedInline"
-        layout="horizontal"
-        :limit="3"
-        :show-advertise-link="true"
-      />
           <slot />
         </section>
       </div>

@@ -279,7 +279,7 @@ useHead({
      <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
       <DkpAdStrip
         layout="horizontal"
-        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+        category-tag="BIBLIOGRAFIA TECNICA • LETTURE CONSIGLIATE"
       />
     </div>
   </div>

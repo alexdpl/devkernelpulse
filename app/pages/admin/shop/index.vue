@@ -78,7 +78,7 @@ const globalCtr = computed(() => {
   return ((adsStats.value.totalClicks / adsStats.value.totalImpressions) * 100).toFixed(2)
 })
 
-const { data: affiliateData, refresh: refreshAffiliates } = await useFetch<any>('/api/ads/active', {
+const { data: affiliateData, refresh: refreshAffiliates } = await useFetch<any>('/api/ads/active?limit=500&mode=catalog', {
   key: 'admin-affiliate-books',
   server: false,
   lazy: true

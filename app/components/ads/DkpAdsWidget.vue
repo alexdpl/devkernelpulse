@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import type { AdPlacement, DkpAdCampaign } from '~~/server/utils/dkpAdsService'
 
 const props = withDefaults(
@@ -96,7 +96,7 @@ const impressionTracked = ref(false)
 let observer: IntersectionObserver | null = null
 
 function sendTracking(campaignId: string, type: 'impression' | 'click') {
-  if (!campaignId || campaignId.startsWith('dkp-camp-')) return
+  if (!campaignId || campaignId.startsWith('dkp-camp-') || campaignId.startsWith('house-')) return
   const payload = JSON.stringify({ campaignId, type })
   if (import.meta.client && navigator.sendBeacon) {
     navigator.sendBeacon('/api/ads/track', new Blob([payload], { type: 'application/json' }))
@@ -136,11 +136,13 @@ function getCardAccent(color?: string) {
   }
 }
 
-onMounted(() => {
-  if (!import.meta.client || !widgetRef.value || typeof IntersectionObserver === 'undefined') return
+function attachImpressionObserver(el: HTMLElement | null) {
+  observer?.disconnect()
+  observer = null
+  if (!import.meta.client || !el || impressionTracked.value || typeof IntersectionObserver === 'undefined') return
   observer = new IntersectionObserver(
     (entries) => {
-      if (entries.some((e) => e.isIntersecting) && !impressionTracked.value) {
+      if (entries.some((e) => e.isIntersecting) && !impressionTracked.value && campaigns.value.length > 0) {
         impressionTracked.value = true
         campaigns.value.forEach((c) => sendTracking(c.id, 'impression'))
         observer?.disconnect()
@@ -148,7 +150,15 @@ onMounted(() => {
     },
     { threshold: 0.35 }
   )
-  observer.observe(widgetRef.value)
+  observer.observe(el)
+}
+
+watch(widgetRef, (el) => {
+  attachImpressionObserver(el)
+})
+
+onMounted(() => {
+  attachImpressionObserver(widgetRef.value)
 })
 
 onUnmounted(() => {

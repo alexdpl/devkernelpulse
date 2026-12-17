@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
-import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import RoadmapProgress from '~/components/RoadmapProgress.vue'
 
 useDkpSeo({
@@ -53,10 +52,5 @@ useDkpSeo({
       :limit="3"
       :show-advertise-link="true"
     />
-   <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
-      <DkpAdStrip
-        layout="horizontal"
-        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
-      />
-  </DkpLayout>
+</DkpLayout>
 </template>

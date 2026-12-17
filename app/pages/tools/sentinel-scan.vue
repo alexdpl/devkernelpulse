@@ -4,7 +4,6 @@ import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
-import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 useDkpSeo({
   title: 'Sentinel Scan v2.8.0: SAST Audit, Vault & AI Prompt Shield — DevKernelPulse',
@@ -557,10 +556,6 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
         <DkpRelatedNodesWidget />
       </div>
 
-      <DkpAdStrip
-        layout="horizontal"
-        category-tag="DKP ADS NETWORK &bull; APPROFONDIMENTI DAL VAULT"
-      />
-    </DkpLayout>
+</DkpLayout>
   </div>
 </template>

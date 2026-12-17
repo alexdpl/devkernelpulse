@@ -220,7 +220,7 @@ if (import.meta.client && !(window as any).__dkpNavXpBound) {
     </div>
 
     <!-- BANNER CONTESTUALE ALLA SEZIONE -->
-    <DkpAdStrip :categoryTag="`DKP ${section.toUpperCase()} SPONSORED`" class="mt-8" />
+    <DkpAdStrip category-tag="BIBLIOGRAFIA TECNICA • LETTURE CORRELATE" :topic="`${section} software engineering news`" :tags="[section, 'architecture', 'ai', 'security']" class="mt-8" />
   </div>
 </template>
 

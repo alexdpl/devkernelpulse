@@ -419,7 +419,7 @@ if (import.meta.client && !(window as any).__dkpNavXpBound) {
 
     <DkpAdStrip
       layout="horizontal"
-      category-tag="DKP ADS NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+      category-tag="BIBLIOGRAFIA TECNICA • APPROFONDIMENTI"
       :topic="`hacker news ${feedType} software engineering`"
       :tags="[feedType, 'ai', 'security', 'architecture']"
     />

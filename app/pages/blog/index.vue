@@ -683,7 +683,7 @@ async function submitNewArticle() {
       <!-- 4. IDENTICO ALLA HOME: Circuito Approfondimenti dal Vault -->
       <DkpAdStrip
         layout="horizontal"
-        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+        category-tag="BIBLIOGRAFIA TECNICA • PER I NOSTRI ARTICOLI"
       />
     </DkpLayout>
   </div>

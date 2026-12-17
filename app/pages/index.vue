@@ -4,7 +4,6 @@ import { ref } from 'vue'
 import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
-import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
@@ -241,10 +240,6 @@ const heroCards = [
         <DkpRelatedNodesWidget />
       </div>
 
-      <DkpAdStrip
-        layout="horizontal"
-        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
-      />
-    </DkpLayout>
+</DkpLayout>
   </div>
 </template>

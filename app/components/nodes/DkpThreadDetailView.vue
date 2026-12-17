@@ -439,7 +439,9 @@ watch(() => props.threadIdOrSlug, async () => {
       <DkpHomeWidget />
       <DkpAdStrip
         layout="horizontal"
-        category-tag="DKP ADS NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+        category-tag="BIBLIOGRAFIA TECNICA • LETTURE CORRELATE"
+        :topic="String(thread?.title || '')"
+        :tags="Array.isArray(thread?.tags) ? thread.tags : (thread?.node ? [String(thread.node)] : [])"
       />
     </article>
   </DkpLayout>

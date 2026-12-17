@@ -1,7 +1,6 @@
 <!-- components/blog/DkpRelatedPosts.vue -->
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
-import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 const props = defineProps({
   currentPostId: {

@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
-import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 const activeId = ref<string | null>('ai-1')
 const searchQuery = ref('')
@@ -231,10 +230,5 @@ useDkpSeo({
       :limit="3"
       :show-advertise-link="true"
     />
-   <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
-      <DkpAdStrip
-        layout="horizontal"
-        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
-      />
-  </DkpLayout>
+</DkpLayout>
 </template>

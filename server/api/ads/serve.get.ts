@@ -6,6 +6,7 @@ import { DkpAdsService, type AdPlacement } from '../../utils/dkpAdsService'
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const placement = String(query.placement || 'nodeTalks') as AdPlacement
+  const limit = Math.max(1, Math.min(6, Number(query.limit || 3)))
 
   let db: any = null
   try {
@@ -14,11 +15,16 @@ export default defineEventHandler(async (event) => {
     db = null
   }
 
-  const campaign = await DkpAdsService.serveCampaign(db, placement)
+  const { items, activeSponsoredCount } = await DkpAdsService.serveSponsoredBatch(db, placement, limit)
 
   return {
     success: true,
-    circuit: 'DKP-ADS-v2.8.0-PURE-SQL-NEXT',
-    campaign
+    ok: true,
+    circuit: 'DKP-ADS-v3.1.0-SEPARATED',
+    activeSponsoredCount,
+    hasPaidCampaigns: activeSponsoredCount > 0,
+    data: items,
+    campaigns: items,
+    campaign: items[0] || null
   }
 })

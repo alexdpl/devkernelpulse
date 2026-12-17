@@ -567,7 +567,7 @@ watch(slugParam, () => {
     <!-- 3. IDENTICO ALLA HOME: Circuito Approfondimenti dal Vault -->
     <DkpAdStrip
       layout="horizontal"
-      category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
+      category-tag="BIBLIOGRAFIA TECNICA • LETTURE CORRELATE"
     />
   </DkpLayout>
 </template>

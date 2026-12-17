@@ -172,6 +172,5 @@ useDkpSeo({
       :limit="3"
       :show-advertise-link="true"
     />
-    <DkpAdStrip />
-  </DkpLayout>
+</DkpLayout>
 </template>

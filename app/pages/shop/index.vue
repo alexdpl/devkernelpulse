@@ -4,7 +4,6 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useShop, type ShopProduct, type ShopCategory } from '~/composables/useShop'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
-import DkpAdStrip from '~/components/DkpAdStrip.vue'
 
 useDkpSeo({
   title: 'DKP Shop: Piano Free, API Sentinel Scan, Pacchetti XP & Ads — DevKernelPulse',
@@ -160,22 +159,6 @@ async function executeCheckout() {
   errorMessage.value = ''
 
   try {
-    if (String(selectedProduct.value.id).startsWith('xp-pack-')) {
-      const res: any = await $fetch('/api/shop/buy-xp', {
-        method: 'POST',
-        body: {
-          packId: selectedProduct.value.id,
-          paymentProvider: paymentProvider.value
-        }
-      })
-      if (res?.success) {
-        successMessage.value = `${res.message} Ricevuta inviata a ${customerEmail.value.trim()}.`
-        if (import.meta.client) window.dispatchEvent(new Event('dkp:xp_updated'))
-        isLoading.value = false
-        setTimeout(() => closeModal(), 2000)
-        return
-      }
-    }
 
     const endpoint = paymentProvider.value === 'stripe' ? '/api/checkout/stripe' : '/api/checkout/paypal'
     const res: any = await $fetch(endpoint, {
@@ -378,11 +361,7 @@ async function executeCheckout() {
         :show-advertise-link="true"
       />
 
-      <DkpAdStrip
-        layout="horizontal"
-        category-tag="DKP NETWORK &bull; APPROFONDIMENTI DAL VAULT"
-      />
-    </div>
+</div>
 
     <!-- MODALE CHECKOUT COMPLETO (P0.3) -->
     <Teleport to="body">
