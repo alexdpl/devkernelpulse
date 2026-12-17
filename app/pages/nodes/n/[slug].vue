@@ -284,6 +284,8 @@ watch(slug, () => {
       <DkpAdStrip
         layout="horizontal"
         category-tag="BIBLIOGRAFIA TECNICA • LETTURE CORRELATE"
+        :topic="String(currentNode?.name || '') + ' ' + String(currentNode?.description || '')"
+        :tags="[String(currentNode?.slug || slug || '').trim()].filter(Boolean)"
       />
     </div>
 	 <DKPnodesRichEditor v-if="isEditorOpen"

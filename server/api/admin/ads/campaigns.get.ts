@@ -1,14 +1,31 @@
 // server/api/admin/ads/campaigns.get.ts
-import { defineEventHandler, createError } from 'h3'
+import { defineEventHandler, createError, type H3Event } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '../../../utils/db'
 import { DkpAdsService } from '../../../utils/dkpAdsService'
+import { extractDkpUserFromEvent } from '../../../utils/session'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
 }
 
-export default defineEventHandler(async () => {
+function requireAdminSession(event: H3Event) {
+  const verified = extractDkpUserFromEvent(event)
+  if (!verified || !Number.isSafeInteger(Number(verified.id)) || Number(verified.id) <= 0) {
+    throw createError({ statusCode: 401, statusMessage: 'Autenticazione richiesta.' })
+  }
+  const username = String(verified.username || '').trim()
+  const role = String(verified.role || 'user').trim().toLowerCase()
+  const isAdmin = role === 'admin' || username.toLowerCase() === 'alexdpl'
+  if (!isAdmin) {
+    throw createError({ statusCode: 403, statusMessage: 'Accesso riservato agli amministratori.' })
+  }
+  return { id: Number(verified.id), username, role, isAdmin }
+}
+
+export default defineEventHandler(async (event) => {
+  requireAdminSession(event)
+
   const db = await getDb()
   if (!db) {
     throw createError({ statusCode: 500, statusMessage: 'Database Neon Pure-SQL non disponibile.' })
@@ -20,8 +37,8 @@ export default defineEventHandler(async () => {
     await db.execute(sql`
       SELECT *
       FROM dkp_ads_campaigns
-      ORDER BY created_at DESC
-      LIMIT 100;
+      ORDER BY created_at DESC, id DESC
+      LIMIT 500;
     `)
   )
 
@@ -35,6 +52,8 @@ export default defineEventHandler(async () => {
       title: String(r.title),
       tagline: String(r.tagline),
       badge: String(r.badge || 'SPONSORED'),
+      categoryTag: String(r.category_tag || r.badge || ''),
+      campaignKind: String(r.campaign_kind || '').toLowerCase() === 'affiliate' ? 'affiliate' : 'sponsored',
       ctaText: String(r.cta_text || 'Scopri di più'),
       targetUrl: String(r.target_url),
       isInternal: Boolean(r.is_internal),

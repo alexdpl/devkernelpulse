@@ -1,31 +1,28 @@
 // server/api/user/ads/index.get.ts
-import { defineEventHandler, getQuery, getCookie, createError } from 'h3'
+import { defineEventHandler, getQuery, createError, type H3Event } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { DkpAdsService } from '~~/server/utils/dkpAdsService'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
 }
 
-function getSessionUser(event: any) {
-  const raw = getCookie(event, 'dkp_session')
-  if (!raw) return null
-  try {
-    const parsed = JSON.parse(decodeURIComponent(raw))
-    return {
-      id: Number(parsed?.id || 0),
-      username: String(parsed?.username || '').trim(),
-      email: String(parsed?.email || '').trim(),
-      isAdmin: String(parsed?.role || '').toLowerCase() === 'admin' || String(parsed?.username || '').toLowerCase() === 'alexdpl'
-    }
-  } catch {
+function getVerifiedAdsSession(event: H3Event) {
+  const verified = extractDkpUserFromEvent(event)
+  if (!verified || !Number.isSafeInteger(Number(verified.id)) || Number(verified.id) <= 0) {
     return null
   }
+  const username = String(verified.username || '').trim()
+  const email = String((verified as any)?.email || '').trim().toLowerCase()
+  const role = String(verified.role || 'user').trim().toLowerCase()
+  const isAdmin = role === 'admin' || username.toLowerCase() === 'alexdpl'
+  return { id: Number(verified.id), username, email, role, isAdmin }
 }
 
 export default defineEventHandler(async (event) => {
-  const session = getSessionUser(event)
+  const session = getVerifiedAdsSession(event)
   if (!session || (!session.username && !session.email)) {
     throw createError({ statusCode: 401, statusMessage: 'Effettua il login per gestire i tuoi link e le tue campagne Ads.' })
   }
@@ -44,12 +41,14 @@ export default defineEventHandler(async (event) => {
 
   await DkpAdsService.ensureSchema(db)
 
-  // Recupera tutte le campagne intestate all'utente (per username o email)
   const rows = extractRows(
     await db.execute(sql`
       SELECT *
       FROM dkp_ads_campaigns
-      WHERE LOWER(COALESCE(buyer_name, '')) = LOWER(${session.username})
+      WHERE (
+        ${session.username} <> ''
+        AND LOWER(COALESCE(buyer_name, '')) = LOWER(${session.username})
+      )
          OR (
            ${session.email} <> ''
            AND LOWER(COALESCE(buyer_email, '')) = LOWER(${session.email})
@@ -91,7 +90,6 @@ export default defineEventHandler(async (event) => {
     }
   })
 
-  // Statistiche globali dell'utente
   const stats = mapped.reduce(
     (acc, item) => {
       if (item.status === 'ACTIVE') acc.activeCount += 1
@@ -113,7 +111,6 @@ export default defineEventHandler(async (event) => {
     }
   )
 
-  // Applica filtri ricerca & stato
   const filtered = mapped.filter((item) => {
     const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter
     const matchesSearch =

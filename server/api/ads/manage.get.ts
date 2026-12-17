@@ -1,30 +1,19 @@
 // server/api/ads/manage.get.ts
-import { defineEventHandler, getQuery, getCookie, setResponseHeaders } from 'h3'
+import { defineEventHandler, getQuery, setResponseHeaders, createError, type H3Event } from 'h3'
 import { getDb } from '~~/server/utils/db'
 import { DkpAdsService } from '~~/server/utils/dkpAdsService'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
-function readCallerIdentity(event: any, query: any) {
-  let cookieUsername = ''
-  let cookieRole = ''
-  const rawCookie = getCookie(event, 'dkp_user') || ''
-
-  if (rawCookie) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(rawCookie))
-      cookieUsername = String(parsed?.username || '')
-      cookieRole = String(parsed?.role || '')
-    } catch {
-      cookieUsername = String(rawCookie).trim()
-    }
+function getVerifiedAdsSession(event: H3Event) {
+  const verified = extractDkpUserFromEvent(event)
+  if (!verified || !Number.isSafeInteger(Number(verified.id)) || Number(verified.id) <= 0) {
+    return null
   }
-
-  const buyerName = String(query.buyer || cookieUsername || '').trim()
-  const buyerEmail = String(query.email || '').trim()
-  const isAdmin =
-    cookieRole.toUpperCase() === 'ADMIN' ||
-    buyerName.toLowerCase() === 'alexdpl'
-
-  return { buyerName, buyerEmail, isAdmin }
+  const username = String(verified.username || '').trim()
+  const email = String((verified as any)?.email || '').trim().toLowerCase()
+  const role = String(verified.role || 'user').trim().toLowerCase()
+  const isAdmin = role === 'admin' || username.toLowerCase() === 'alexdpl'
+  return { id: Number(verified.id), username, email, role, isAdmin }
 }
 
 export default defineEventHandler(async (event) => {
@@ -33,9 +22,16 @@ export default defineEventHandler(async (event) => {
     'Cache-Control': 'no-cache, no-store, must-revalidate'
   })
 
+  const session = getVerifiedAdsSession(event)
+  if (!session) {
+    throw createError({ statusCode: 401, statusMessage: 'Autenticazione richiesta.' })
+  }
+
   const query = getQuery(event)
-  const { buyerName, buyerEmail, isAdmin } = readCallerIdentity(event, query)
-  const scope = String(query.scope || '').toLowerCase() === 'mine' ? 'mine' : 'all'
+  const requestedScope = String(query.scope || '').toLowerCase() === 'mine' ? 'mine' : 'all'
+  const buyerName = session.isAdmin ? String(query.buyer || session.username || '').trim() : session.username
+  const buyerEmail = session.isAdmin ? String(query.email || session.email || '').trim().toLowerCase() : session.email
+  const scope = session.isAdmin ? requestedScope : 'mine'
 
   try {
     const db = await getDb()
@@ -46,7 +42,7 @@ export default defineEventHandler(async (event) => {
     const { campaigns, diagnostics } = await DkpAdsService.listCampaigns(db, {
       buyerName,
       buyerEmail,
-      isAdmin,
+      isAdmin: session.isAdmin,
       scope
     })
 

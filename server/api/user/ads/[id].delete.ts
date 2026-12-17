@@ -1,30 +1,28 @@
 // server/api/user/ads/[id].delete.ts
-import { defineEventHandler, getRouterParam, getCookie, createError } from 'h3'
+import { defineEventHandler, getRouterParam, createError, type H3Event } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { DkpAdsService } from '~~/server/utils/dkpAdsService'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
 }
 
-function getSessionUser(event: any) {
-  const raw = getCookie(event, 'dkp_session')
-  if (!raw) return null
-  try {
-    const parsed = JSON.parse(decodeURIComponent(raw))
-    return {
-      username: String(parsed?.username || '').trim(),
-      email: String(parsed?.email || '').trim(),
-      isAdmin: String(parsed?.role || '').toLowerCase() === 'admin' || String(parsed?.username || '').toLowerCase() === 'alexdpl'
-    }
-  } catch {
+function getVerifiedAdsSession(event: H3Event) {
+  const verified = extractDkpUserFromEvent(event)
+  if (!verified || !Number.isSafeInteger(Number(verified.id)) || Number(verified.id) <= 0) {
     return null
   }
+  const username = String(verified.username || '').trim()
+  const email = String((verified as any)?.email || '').trim().toLowerCase()
+  const role = String(verified.role || 'user').trim().toLowerCase()
+  const isAdmin = role === 'admin' || username.toLowerCase() === 'alexdpl'
+  return { id: Number(verified.id), username, email, role, isAdmin }
 }
 
 export default defineEventHandler(async (event) => {
-  const session = getSessionUser(event)
+  const session = getVerifiedAdsSession(event)
   if (!session) {
     throw createError({ statusCode: 401, statusMessage: 'Autenticazione richiesta.' })
   }
@@ -50,8 +48,8 @@ export default defineEventHandler(async (event) => {
   }
 
   const isOwner =
-    (session.username && String(existing.buyer_name || '').toLowerCase() === session.username.toLowerCase()) ||
-    (session.email && String(existing.buyer_email || '').toLowerCase() === session.email.toLowerCase())
+    (session.username !== '' && String(existing.buyer_name || '').trim().toLowerCase() === session.username.toLowerCase()) ||
+    (session.email !== '' && String(existing.buyer_email || '').trim().toLowerCase() === session.email.toLowerCase())
 
   if (!session.isAdmin && !isOwner) {
     throw createError({ statusCode: 403, statusMessage: 'Non hai i permessi per eliminare questa inserzione.' })

@@ -538,6 +538,8 @@ watch(slugParam, () => {
     <DkpAdStrip
       layout="horizontal"
       category-tag="BIBLIOGRAFIA TECNICA • LETTURE CORRELATE"
+      :topic="String(story?.title || seoTitle || '')"
+      :tags="isJobStory ? ['jobs', 'career', 'engineering'] : [String(domainLabel || '').trim(), 'news', 'tech'].filter(Boolean)"
     />
   </DkpLayout>
 </template>
