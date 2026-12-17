@@ -2,20 +2,8 @@
 import Stripe from 'stripe'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
+import { SERVER_PLAN_PRICES_EUR } from '~~/server/utils/shopCatalog'
 
-const SERVER_PLAN_PRICES_EUR: Record<string, { name: string; amountEur: number; mode: 'subscription' | 'payment' }> = {
-  'sentinel-saas-pro': { name: 'Sentinel Scan SaaS - Pro', amountEur: 19, mode: 'subscription' },
-  'openui-bemyagent-saas': { name: 'OpenUI Studio + BEMYAGENT SaaS', amountEur: 39, mode: 'subscription' },
-  'vault-safety-pack': { name: 'Proof of Safety Credit Pack', amountEur: 29, mode: 'payment' },
-  'sentinel-enterprise-saas': { name: 'Sentinel Scan — Enterprise', amountEur: 99, mode: 'subscription' },
-  'ads-impressions-15k': { name: 'Campagna Visualizzazioni (15.000 Imp)', amountEur: 39, mode: 'payment' },
-  'ads-clicks-250': { name: 'Campagna Click (250 Click Verificati)', amountEur: 49, mode: 'payment' },
-  'ads-hybrid-pack': { name: 'Campagna Ibrida (30k Imp + 400 Click)', amountEur: 79, mode: 'payment' },
-  'ads-feed-boost': { name: 'DKP Sponsored Ads - Tech Feed & Nodes', amountEur: 49, mode: 'payment' },
-  'dkp-api-sentinel-trinity': { name: 'Sentinel Scan SaaS - Pro', amountEur: 19, mode: 'subscription' },
-  'dkp-api-vault-notary': { name: 'Proof of Safety Credit Pack', amountEur: 29, mode: 'payment' },
-  'dkp-ads-starter': { name: 'DKP Sponsored Ads - Tech Feed & Nodes', amountEur: 49, mode: 'payment' }
-}
 
 export default defineEventHandler(async (event) => {
   try {
@@ -31,27 +19,38 @@ export default defineEventHandler(async (event) => {
     const stripe = new Stripe(secretKey)
     const body = await readBody(event)
     const productId = String(body?.productId || '').trim()
-    const customerEmail = String(body?.customerEmail || '').trim()
+    const customerEmail = String(body?.customerEmail || '').trim().toLowerCase()
 
-    if (!productId || !customerEmail) {
+    if (!productId || !customerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'productId e customerEmail sono obbligatori.'
+        statusMessage: 'productId e un indirizzo customerEmail valido sono obbligatori.'
       })
     }
 
     const catalogItem = SERVER_PLAN_PRICES_EUR[productId]
-    const amountEur = catalogItem ? catalogItem.amountEur : Math.max(1, Number(body?.amount || 19))
-    const resolvedName = catalogItem ? catalogItem.name : String(body?.productName || productId)
-    const checkoutMode: 'subscription' | 'payment' =
-      body?.billingCycle === 'monthly' || catalogItem?.mode === 'subscription' ? 'subscription' : 'payment'
+    if (!catalogItem) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'Prodotto non valido o non presente nel catalogo.'
+      })
+    }
+
+    const amountEur = catalogItem.amountEur
+    const resolvedName = catalogItem.name
+    const checkoutMode: 'subscription' | 'payment' = catalogItem.mode
 
     const db = await getDb()
     if (!db) {
       throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })
     }
 
-    const siteUrl = process.env.PUBLIC_SITE_URL || 'http://localhost:3000'
+    const siteUrl = String(
+      process.env.NUXT_PUBLIC_SITE_URL ||
+      process.env.PUBLIC_SITE_URL ||
+      process.env.SITE_URL ||
+      (process.env.NODE_ENV === 'production' ? 'https://devkernelpulse.org' : 'http://localhost:3000')
+    ).replace(/\/+$/, '')
 
     const session = await stripe.checkout.sessions.create({
       customer_email: customerEmail,

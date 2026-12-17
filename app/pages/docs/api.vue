@@ -31,7 +31,7 @@ const endpoints: Endpoint[] = [
     description:
       'Esegue analisi statica SAST (CWE, secret hardcoded, SQLi/XSS) potenziata da Sentinel AI e genera un certificato crittografico SHA-256 Proof of Safety salvato su Neon Pure SQL.',
     protected: true,
-    rateLimit: '30 req/ora (Free) | 1.000 req/ora (Pro)',
+    rateLimit: '100 req/ora (Free) | 1.000 req/ora (Pro)',
     costPerReq: '1 Richiesta API (usage_count +1)',
     bodyExample: `{
   "code": "const q = 'SELECT * FROM users WHERE id=' + req.query.id;",
@@ -112,7 +112,7 @@ const endpoints: Endpoint[] = [
     description:
       'Pubblica un nuovo Node (snippet o post dev) nella community. Il contenuto viene scansionato in tempo reale da Pulse Sentinel per bloccare spam, SQL/XSS injection o malware prima dell’inserimento su Neon PostgreSQL Pure SQL.',
     protected: true,
-    rateLimit: '30 req/ora (Free) | 500 req/ora (Pro)',
+    rateLimit: '100 req/ora (Free) | 500 req/ora (Pro)',
     costPerReq: '1 Richiesta API + Reward +50 XP al superamento della moderazione',
     params: [],
     bodyExample: `{

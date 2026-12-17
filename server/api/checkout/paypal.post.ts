@@ -1,6 +1,7 @@
 // server/api/checkout/paypal.post.ts
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
+import { SERVER_PLAN_PRICES_EUR } from '~~/server/utils/shopCatalog'
 
 // Helper per ottenere l'AccessToken PayPal
 async function getPayPalAccessToken() {
@@ -25,14 +26,28 @@ async function getPayPalAccessToken() {
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
-    const { productId, productName, amount, customerEmail } = body
+    const productId = String(body?.productId || '').trim()
+    const customerEmail = String(body?.customerEmail || '').trim().toLowerCase()
 
-    if (!productId || !amount || !customerEmail) {
-      throw createError({ statusCode: 400, statusMessage: 'Dati mancanti per PayPal checkout.' })
+    if (!productId || !customerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+      throw createError({ statusCode: 400, statusMessage: 'productId e un indirizzo customerEmail valido sono obbligatori.' })
     }
 
+    const catalogItem = SERVER_PLAN_PRICES_EUR[productId]
+    if (!catalogItem) {
+      throw createError({ statusCode: 400, statusMessage: 'Prodotto non valido o non presente nel catalogo.' })
+    }
+
+    const amountEur = catalogItem.amountEur
+    const resolvedName = catalogItem.name
+
     const { token, baseUrl } = await getPayPalAccessToken()
-    const siteUrl = process.env.PUBLIC_SITE_URL || 'http://localhost:3000'
+    const siteUrl = String(
+      process.env.NUXT_PUBLIC_SITE_URL ||
+      process.env.PUBLIC_SITE_URL ||
+      process.env.SITE_URL ||
+      (process.env.NODE_ENV === 'production' ? 'https://devkernelpulse.org' : 'http://localhost:3000')
+    ).replace(/\/+$/, '')
 
     // 1. Creazione Ordine PayPal
     const paypalOrder: any = await $fetch(`${baseUrl}/v2/checkout/orders`, {
@@ -46,10 +61,10 @@ export default defineEventHandler(async (event) => {
         purchase_units: [
           {
             reference_id: productId,
-            description: productName || 'DKP SaaS Plugin',
+            description: resolvedName,
             amount: {
               currency_code: 'EUR',
-              value: parseFloat(amount).toFixed(2)
+              value: amountEur.toFixed(2)
             }
           }
         ],
@@ -60,7 +75,7 @@ export default defineEventHandler(async (event) => {
       }
     })
 
-    const db = getDb()
+    const db = await getDb()
     if (db) {
       // 2. Inserimento record in ORDERS (Pending)
       await db.execute(sql`
@@ -75,10 +90,10 @@ export default defineEventHandler(async (event) => {
           status
         )
         VALUES (
-          ${customerEmail}, 
-          ${productId}, 
-          ${productName || productId}, 
-          ${amount}, 
+          ${customerEmail},
+          ${productId},
+          ${resolvedName},
+          ${amountEur},
           'EUR', 
           'paypal', 
           ${paypalOrder.id}, 
@@ -96,6 +111,7 @@ export default defineEventHandler(async (event) => {
       approveUrl
     }
   } catch (err: any) {
+    if (err?.statusCode) throw err
     console.error('[PAYPAL CHECKOUT ERROR]:', err?.message)
     throw createError({ statusCode: 500, statusMessage: err?.message || 'Errore PayPal Order' })
   }

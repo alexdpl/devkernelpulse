@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { generateLicenseKey } from '~~/server/utils/license'
 import { sendOrderReceiptEmail } from '~~/server/utils/orderReceipt'
+import { fulfillXpPackIfApplicable } from '~~/server/utils/fulfillXpPack'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -40,7 +41,8 @@ export default defineEventHandler(async (event) => {
           UPDATE orders
           SET status = 'completed', updated_at = NOW()
           WHERE payment_intent_id = ${sessionId}
-          RETURNING id, status, product_name, amount;
+            AND status = 'pending'
+          RETURNING id, status, customer_email, product_id, product_name, amount;
         `)
 
         const orderRow = (Array.isArray(orderResult) ? orderResult : (orderResult?.rows || []))[0]
@@ -85,6 +87,12 @@ export default defineEventHandler(async (event) => {
               billingCycle: session.mode === 'subscription' ? 'monthly' : 'one_time',
               licenseKey
             }).catch((mailErr: any) => console.warn('[STRIPE RECEIPT MAIL WARN]:', mailErr?.message))
+
+            await fulfillXpPackIfApplicable(db, {
+              productId: String(orderRow?.product_id || productId || '').trim(),
+              customerEmail: String(orderRow?.customer_email || customerEmail || '').trim(),
+              paymentRef: sessionId
+            }).catch((xpErr: any) => console.warn('[STRIPE XP FULFILL WARN]:', xpErr?.message))
 
             console.log('[STRIPE SUCCESS] Ordine', orderId, 'completato. Licenza:', licenseKey)
           }

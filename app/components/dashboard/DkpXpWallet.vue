@@ -59,27 +59,8 @@ async function loadWallet() {
 
 async function quickBuyPack(packId: string) {
   feedbackMsg.value = ''
-  isProcessing.value = true
-  try {
-    const res: any = await $fetch('/api/shop/buy-xp', {
-      method: 'POST',
-      body: { packId, paymentMethod: 'Wallet Direct' }
-    })
-    if (res?.success) {
-      feedbackOk.value = true
-      feedbackMsg.value = `✅ ${res.message}`
-      if (res.wallet) {
-        wallet.value = res.wallet
-        syncGlobalAuthBalance(wallet.value.xpBalance, wallet.value.pulseBalance)
-      }
-      if (import.meta.client) window.dispatchEvent(new Event('dkp:xp_updated'))
-      await loadWallet()
-    }
-  } catch (err: any) {
-    feedbackOk.value = false
-    feedbackMsg.value = `⚠️ ${err?.data?.statusMessage || 'Errore durante l’acquisto.'}`
-  } finally {
-    isProcessing.value = false
+  if (import.meta.client) {
+    await navigateTo(`/shop?category=xp_packs&pack=${encodeURIComponent(packId)}`)
   }
 }
 

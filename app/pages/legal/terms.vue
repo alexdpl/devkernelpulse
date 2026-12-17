@@ -52,7 +52,7 @@ useDkpSeo({
               <ul class="flex flex-col gap-2.5 p-0 list-none">
                 <li class="relative pl-6">
                   <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
-                  <strong class="text-white">Piano Free (0 &euro;/mese):</strong> include fino a 1.000 richieste API/mese (rate limit 30 req/ora) senza necessità di carta di credito. La quota si azzera ogni 30 giorni.
+                  <strong class="text-white">Piano Free (0 &euro;/mese):</strong> include fino a 1.000 richieste API/mese (rate limit 100 req/ora) senza necessità di carta di credito. La quota si azzera mensilmente.
                 </li>
                 <li class="relative pl-6">
                   <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
@@ -84,7 +84,7 @@ useDkpSeo({
                 </li>
                 <li class="relative pl-6">
                   <span class="absolute left-0 text-emerald-400 font-bold">&bull;</span>
-                  <strong class="text-white">Rinnovo e Disdetta Abbonamenti:</strong> i piani con dicitura «/mese» si rinnovano automaticamente ogni 30 giorni allo stesso importo fino a disdetta. L'utente può disdire in qualsiasi momento con effetto dal ciclo successivo tramite la propria area riservata (<code class="bg-[#020420] text-sky-400 px-1.5 py-0.5 rounded font-mono text-xs">/user/dashboard</code>) oppure scrivendo a <a href="mailto:support@devkernelpulse.org" class="text-emerald-400 underline">support@devkernelpulse.org</a> almeno 24 ore prima della data di rinnovo, mantenendo l'accesso attivo fino al termine del periodo già pagato.
+                  <strong class="text-white">Rinnovo e Disdetta Abbonamenti:</strong> i piani con dicitura «/mese» si rinnovano automaticamente ogni mese allo stesso importo fino a disdetta. L'utente può disdire in qualsiasi momento con effetto dal ciclo successivo tramite la propria area riservata (<code class="bg-[#020420] text-sky-400 px-1.5 py-0.5 rounded font-mono text-xs">/user/dashboard</code>) oppure scrivendo a <a href="mailto:support@devkernelpulse.org" class="text-emerald-400 underline">support@devkernelpulse.org</a> almeno 24 ore prima della data di rinnovo, mantenendo l'accesso attivo fino al termine del periodo già pagato.
                 </li>
               </ul>
             </section>

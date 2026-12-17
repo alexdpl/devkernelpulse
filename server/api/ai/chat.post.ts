@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { streamText } from 'ai'
 import { getSmartAIProvider } from '~~/server/utils/aiRouter'
+import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 
 const TIER_QUOTAS: Record<string, number> = {
   FREE: 1000,
@@ -13,8 +14,9 @@ const TIER_QUOTAS: Record<string, number> = {
 }
 
 export default defineEventHandler(async (event) => {
-  const authHeader = getHeader(event, 'authorization')
-  if (!authHeader || !authHeader.startsWith('Bearer dkp_live_')) {
+ const authHeader = (getHeader(event, 'authorization') || '').trim()
+  const bearerMatch = authHeader.match(/^Bearer\s+(dkp_live_\S+)$/i)
+  if (!bearerMatch?.[1]) {
     throw createError({ statusCode: 401, statusMessage: 'Accesso negato: API Key DKP mancante o formato errato' })
   }
 
@@ -28,20 +30,20 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Array messages richiesto' })
   }
 
-  let apiKeyRecord: any = null
-  try {
-    const keyResult: any = await db.execute(sql`
-      SELECT id, user_id, role, status, usage_count FROM api_keys
-      WHERE status = 'ACTIVE'
-      LIMIT 1
-    `)
-    apiKeyRecord = keyResult?.rows?.[0] || keyResult?.[0]
-  } catch (e) {
-    console.error('Errore query DB api_keys:', e)
+  const verifiedKey = await verifyDkpApiKey(db, bearerMatch[1].trim(), true)
+  if (!verifiedKey) {
+    throw createError({ statusCode: 401, statusMessage: 'Accesso negato: API Key DKP non valida o revocata' })
   }
 
-  if (!apiKeyRecord) {
-    apiKeyRecord = { id: 1, user_id: 1, role: 'PRO', usage_count: 0 }
+  const apiKeyRecord = {
+    id: verifiedKey.id,
+    user_id: verifiedKey.userId,
+    userId: verifiedKey.userId,
+    role: verifiedKey.role,
+    status: 'ACTIVE',
+    usage_count: verifiedKey.usageCount,
+    usageCount: verifiedKey.usageCount,
+    source: verifiedKey.source
   }
 
   const roleTier = (apiKeyRecord.role || 'FREE').toUpperCase()
@@ -73,13 +75,7 @@ export default defineEventHandler(async (event) => {
         temperature: typeof temperature === 'number' ? temperature : 0.7,
         maxOutputTokens: typeof maxTokens === 'number' ? Math.min(Math.max(maxTokens, 256), 32768) : 8192,
         maxRetries: 0,
-        onFinish: async () => {
-          db.execute(sql`
-            UPDATE api_keys
-            SET usage_count = COALESCE(usage_count, 0) + 1, last_used_at = NOW()
-            WHERE id = ${apiKeyRecord.id}
-          `).catch((err: any) => console.error('Errore aggiornamento usage_count:', err))
-        }
+        onFinish: async () => { /* usage_count gia incrementato da verifyDkpApiKey(..., true) */ }
       })
 
       // Forza l'apertura reale dello stream e attende il primo chunk di testo

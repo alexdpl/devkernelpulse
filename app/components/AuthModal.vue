@@ -21,6 +21,7 @@ const showPassword = ref(false)
 const isLoading = ref(false)
 const activeOAuthProvider = ref<string | null>(null)
 const errorMessage = ref('')
+const acceptedLegal = ref(false)
 
 const oauthProviders: OAuthProviderItem[] = [
   { id: 'github', label: 'GitHub', className: 'github-btn' },
@@ -35,6 +36,7 @@ function resetFields() {
   passwordInput.value = ''
   confirmPasswordInput.value = ''
   showPassword.value = false
+  acceptedLegal.value = false
 }
 
 function switchTab(tab: 'login' | 'register') {
@@ -98,6 +100,11 @@ async function handleFormSubmit() {
 
   if (passwordInput.value !== confirmPasswordInput.value) {
     errorMessage.value = 'Le due password non coincidono.'
+    return
+  }
+
+  if (!acceptedLegal.value) {
+    errorMessage.value = 'Accetta i Termini di servizio e l’Informativa privacy per creare l’account.'
     return
   }
 
@@ -264,7 +271,7 @@ onUnmounted(() => {
                 :autocomplete="authTab === 'login' ? 'current-password' : 'new-password'"
                 v-model="passwordInput"
                 :type="showPassword ? 'text' : 'password'"
-                placeholder=""
+                :placeholder="authTab === 'login' ? '••••••••••••' : 'Minimo 8 caratteri (lettere e numeri)'"
                 :disabled="isLoading"
                 required
               />
@@ -293,7 +300,31 @@ onUnmounted(() => {
             />
           </div>
 
-          <button type="submit" class="submit-auth-btn" :disabled="isLoading">
+          <div v-if="authTab === 'register'" class="legal-group">
+            <label class="legal-check">
+              <input
+                v-model="acceptedLegal"
+                type="checkbox"
+                :disabled="isLoading"
+                required
+              />
+              <span>
+                Accetto i
+                <NuxtLink to="/legal/terms" target="_blank" rel="noopener noreferrer" class="legal-link">Termini di servizio</NuxtLink>
+                e l'
+                <NuxtLink to="/legal/privacy" target="_blank" rel="noopener noreferrer" class="legal-link">Informativa privacy</NuxtLink>.
+              </span>
+            </label>
+            <p v-if="!acceptedLegal" class="legal-hint" role="status">
+              Spunta la casella per abilitare la creazione dell'account.
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            class="submit-auth-btn"
+            :disabled="isLoading || (authTab === 'register' && !acceptedLegal)"
+          >
             <span v-if="isLoading && !activeOAuthProvider">⚡ Verifica crittografica in corso...</span>
             <span v-else>{{ authTab === 'login' ? 'Accedi all\'Ecosistema' : 'Crea Account Developer' }}</span>
           </button>
@@ -492,6 +523,39 @@ onUnmounted(() => {
   border: none;
   color: #94a3b8;
   cursor: pointer;
+}
+.legal-group {
+  margin: 0.1rem 0 0.25rem;
+}
+.legal-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-muted, #cbd5e1);
+  cursor: pointer;
+}
+.legal-check input {
+  margin-top: 0.15rem;
+  accent-color: #10b981;
+  flex-shrink: 0;
+}
+.legal-check input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.legal-link {
+  color: #34d399;
+  text-decoration: underline;
+}
+.legal-link:hover {
+  color: #6ee7b7;
+}
+.legal-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.74rem;
+  color: #fbbf24;
 }
 .submit-auth-btn {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);

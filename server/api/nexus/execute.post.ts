@@ -27,8 +27,6 @@ export default defineEventHandler(async (event) => {
   if (__inToken) __dkpCallerAuthHeaders['x-dkp-token'] = String(__inToken)
   if (__inUser) __dkpCallerAuthHeaders['x-dkp-user'] = String(__inUser)
 
-  const forwardedCookie = getHeader(event, 'cookie') || '';
-  const forwardedAuth = getHeader(event, 'authorization') || '';
   const body = await readBody(event)
   const method = String(body?.method || 'GET').toUpperCase()
   const rawUrl = String(body?.url || '').trim()
@@ -36,9 +34,58 @@ export default defineEventHandler(async (event) => {
   const requestBody = body?.body !== undefined && body?.body !== null ? String(body.body) : ''
   const blockOnHighRisk = body?.blockOnHighRisk !== false
 
-  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
-    throw createError({ statusCode: 400, statusMessage: 'Inserisci un URL valido (http:// o https://).' })
+  function assertSafeOutboundUrl(input: string): URL {
+    let parsed: URL
+    try {
+      parsed = new URL(input)
+    } catch {
+      throw createError({ statusCode: 400, statusMessage: 'URL non valido (richiesto http:// o https://).' })
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw createError({ statusCode: 400, statusMessage: 'Solo URL http:// o https:// sono consentiti.' })
+    }
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+    if (
+      !host ||
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      host === '::1' ||
+      host === '::' ||
+      host.includes('::ffff:') ||
+      /^f[cd]/i.test(host) ||
+      /^fe80:/i.test(host) ||
+      /^\d+$/.test(host) ||
+      /^0x[0-9a-f]+$/i.test(host)
+    ) {
+      throw createError({ statusCode: 403, statusMessage: 'Host interno o riservato bloccato per sicurezza (anti-SSRF).' })
+    }
+    const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
+    if (ipv4) {
+      const a = Number(ipv4[1]); const b = Number(ipv4[2])
+      if (
+        a === 0 || a === 10 || a === 127 ||
+        (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        (a === 100 && b >= 64 && b <= 127)
+      ) {
+        throw createError({ statusCode: 403, statusMessage: 'Indirizzo IP privato o metadata bloccato per sicurezza (anti-SSRF).' })
+      }
+    }
+    return parsed
   }
+
+  const parsedTargetUrl = assertSafeOutboundUrl(rawUrl)
+  const trustedSiteOrigin = (() => {
+    try {
+      return new URL(String(process.env.NUXT_PUBLIC_SITE_URL || 'https://devkernelpulse.org')).origin
+    } catch {
+      return 'https://devkernelpulse.org'
+    }
+  })()
+  const isSameOriginTarget = parsedTargetUrl.origin === trustedSiteOrigin
 
   const db = await getDb()
   const sessionUser = extractDkpUserFromEvent(event)
@@ -52,7 +99,7 @@ export default defineEventHandler(async (event) => {
   const sentinel = runSentinelApiInspection({
     method,
     url: rawUrl,
-    headers: { ...__dkpCallerAuthHeaders, ...(headersInput || {}) },
+    headers: { ...(headersInput || {}) },
     body: requestBody,
     blockOnHighRisk
   })
@@ -76,8 +123,7 @@ export default defineEventHandler(async (event) => {
         statusText: 'Blocked by DKP Sentinel Network',
         latencyMs: 0,
         headers: {
-        ...(forwardedCookie ? { cookie: forwardedCookie } : {}),
-        ...(forwardedAuth ? { authorization: forwardedAuth } : {}), 'x-dkp-sentinel': 'BLOCKED' },
+        'x-dkp-sentinel': 'BLOCKED' },
         body: JSON.stringify(
           {
             error: 'SENTINEL_SECURITY_BLOCK',
@@ -113,9 +159,10 @@ export default defineEventHandler(async (event) => {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 15000)
 
-    const fetchRes = await fetch(rawUrl, {
+    const fetchRes = await fetch(parsedTargetUrl.toString(), {
       method,
-      headers: { ...__dkpCallerAuthHeaders, ...(cleanHeaders || {}) },
+      redirect: 'manual',
+      headers: { ...(isSameOriginTarget ? __dkpCallerAuthHeaders : {}), ...(cleanHeaders || {}) },
       body: ['GET', 'HEAD'].includes(method) ? undefined : requestBody || undefined,
       signal: controller.signal
     })
@@ -197,7 +244,7 @@ export default defineEventHandler(async (event) => {
       status: responseStatus,
       statusText: responseStatusText,
       latencyMs,
-      headers: { ...__dkpCallerAuthHeaders, ...(responseHeaders || {}) },
+      headers: { ...(responseHeaders || {}) },
       body: responseBodyText
     },
     openApiSpec,

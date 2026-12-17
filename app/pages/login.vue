@@ -1,6 +1,6 @@
 <!-- app/pages/login.vue -->
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getRoleHomeRoute } from '~/utils/rbac'
 
@@ -33,7 +33,7 @@ const registerEmail = ref('')
 const password = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
-const acceptedLegal = ref(true)
+const acceptedLegal = ref(false)
 
 const errorMessage = ref('')
 const successMessage = ref('')
@@ -74,6 +74,22 @@ function formatProviderName(raw: string): string {
   return map[raw.toLowerCase()] || raw
 }
 
+watch(
+  () => [route.query.mode, route.query.plan, route.query.redirect],
+  ([mode, plan, redirect]) => {
+    if (registrationCompleted.value || isLoading.value) return
+    const shouldRegister =
+      String(mode || '').toLowerCase() === 'register' ||
+      String(plan || '').toLowerCase() === 'free' ||
+      String(redirect || '').includes('tab=api')
+    if (shouldRegister) {
+      authMode.value = 'register'
+    } else if (String(mode || '').toLowerCase() === 'login') {
+      authMode.value = 'login'
+    }
+  }
+)
+
 onMounted(() => {
   const errCode = String(route.query.error || '').trim()
   const providerName = formatProviderName(String(route.query.provider || ''))
@@ -98,6 +114,7 @@ function switchMode(mode: 'login' | 'register') {
   successMessage.value = ''
   password.value = ''
   confirmPassword.value = ''
+  acceptedLegal.value = false
 }
 
 function syncClientUserState(userPayload: any) {
@@ -398,7 +415,7 @@ function handleSocialLogin(providerId: string) {
                 v-model="password"
                 :type="showPassword ? 'text' : 'password'"
                 :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'"
-                placeholder="Minimo 8 caratteri (lettere e numeri)"
+                :placeholder="authMode === 'login' ? 'Inserisci la password' : 'Minimo 8 caratteri (lettere e numeri)'"
                 :disabled="isLoading"
                 required
               />
@@ -426,17 +443,31 @@ function handleSocialLogin(providerId: string) {
             />
           </div>
 
-          <label v-if="authMode === 'register'" class="legal-check">
-            <input v-model="acceptedLegal" type="checkbox" required />
-            <span>
-              Accetto i
-              <NuxtLink to="/legal/terms" target="_blank" class="legal-link">Termini di servizio</NuxtLink>
-              e l'
-              <NuxtLink to="/legal/privacy" target="_blank" class="legal-link">Informativa privacy</NuxtLink>.
-            </span>
-          </label>
+          <div v-if="authMode === 'register'" class="legal-group">
+            <label class="legal-check">
+              <input
+                v-model="acceptedLegal"
+                type="checkbox"
+                :disabled="isLoading"
+                required
+              />
+              <span>
+                Accetto i
+                <NuxtLink to="/legal/terms" target="_blank" rel="noopener noreferrer" class="legal-link">Termini di servizio</NuxtLink>
+                e l'
+                <NuxtLink to="/legal/privacy" target="_blank" rel="noopener noreferrer" class="legal-link">Informativa privacy</NuxtLink>.
+              </span>
+            </label>
+            <p v-if="!acceptedLegal" class="legal-hint" role="status">
+              Spunta la casella per abilitare la creazione dell'account.
+            </p>
+          </div>
 
-          <button type="submit" class="submit-btn" :disabled="isLoading">
+          <button
+            type="submit"
+            class="submit-btn"
+            :disabled="isLoading || (authMode === 'register' && !acceptedLegal)"
+          >
             <span v-if="isLoading && !activeOAuthProvider">⚡ Creazione sessione sicura...</span>
             <span v-else-if="authMode === 'login'">Accedi alla Console DKP</span>
             <span v-else>Crea Account e Ottieni 1.000 Req Gratuite</span>
@@ -484,9 +515,9 @@ function handleSocialLogin(providerId: string) {
 
         <p class="oauth-legal-note">
           Continuando con OAuth accetti i
-          <NuxtLink to="/legal/terms" class="legal-link">Termini di servizio</NuxtLink>
+          <NuxtLink to="/legal/terms" target="_blank" rel="noopener noreferrer" class="legal-link">Termini di servizio</NuxtLink>
           e l'
-          <NuxtLink to="/legal/privacy" class="legal-link">Informativa privacy</NuxtLink>.
+          <NuxtLink to="/legal/privacy" target="_blank" rel="noopener noreferrer" class="legal-link">Informativa privacy</NuxtLink>.
         </p>
       </template>
     </div>
@@ -785,6 +816,10 @@ function handleSocialLogin(providerId: string) {
   padding: 0.2rem;
 }
 
+.legal-group {
+  margin-top: 0.1rem;
+}
+
 .legal-check {
   display: flex;
   align-items: flex-start;
@@ -798,6 +833,19 @@ function handleSocialLogin(providerId: string) {
 .legal-check input {
   margin-top: 0.2rem;
   accent-color: #00dc82;
+  flex-shrink: 0;
+}
+
+.legal-check input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.legal-hint {
+  margin: 0.35rem 0 0 1.4rem;
+  font-size: 0.74rem;
+  color: #fbbf24;
+  line-height: 1.35;
 }
 
 .legal-link {

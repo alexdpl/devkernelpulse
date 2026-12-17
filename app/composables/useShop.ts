@@ -35,7 +35,7 @@ export const DKP_SHOP_CATALOG_V26: ShopProduct[] = [
     features: [
       'Chiave API dkp_live_... attiva subito dopo la registrazione',
       'Nessuna carta di credito richiesta',
-      'Rate limit 30 req/ora • Reset mensile automatico',
+      'Rate limit 100 req/ora • Reset mensile automatico',
       'Upgrade istantaneo a Pro quando superi la quota'
     ],
     badge: 'GRATIS',
@@ -66,7 +66,7 @@ export const DKP_SHOP_CATALOG_V26: ShopProduct[] = [
     id: 'openui-bemyagent-saas',
     category: 'api_pass',
     title: 'OpenUI Studio + BEMYAGENT SaaS',
-    description: 'Generazione UI/Tailwind streaming in OpenUI Studio, audit SAST e workspace BEMYAGENT.md con telemetria TTEV.',
+    description: 'Crea interfacce e agenti AI per i tuoi progetti senza partire da zero: descrivi cosa ti serve e ottieni una base pronta da rifinire.',
     price: 39,
     xpPrice: 5000,
     billingCycle: 'monthly',
@@ -94,9 +94,9 @@ export const DKP_SHOP_CATALOG_V26: ShopProduct[] = [
     quotaLabel: '1.000.000 Req / mese',
     features: [
       '1.000.000 chiamate API/mese su dkp_live_...',
-      'Supporto prioritario dedicato (<2h)',
+      'Supporto prioritario via email (support@devkernelpulse.org)',
       'Rinnovo mensile • Disdetta in 1 clic dalla dashboard',
-      'Fatturazione elettronica su richiesta'
+      'Ricevuta digitale e quietanza intestata su richiesta (non soggetta ad IVA)'
     ],
     badge: 'ENTERPRISE',
     highlighted: false,

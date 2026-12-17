@@ -256,10 +256,6 @@ async function notarizeProofOfSafety(db: any, payload: {
 }
 
 export default defineEventHandler(async (event) => {
-  const forwardedCookie = getHeader(event, 'cookie') || '';
-  const forwardedAuth = getHeader(event, 'authorization') || '';
-  const forwardedDkpToken = getHeader(event, 'x-dkp-token') || '';
-  const forwardedDkpUser = getHeader(event, 'x-dkp-user') || '';
   const startedAt = performance.now()
   const body = await readBody(event)
   const code = String(body?.code || '')
@@ -290,18 +286,6 @@ export default defineEventHandler(async (event) => {
   const db = await getDb()
   let tier = 'GUEST'
   let keyRecord: any = null
-
-  if (rawApiKey) {
-    if (rawApiKey.startsWith('dkp_live_test') || rawApiKey.startsWith('DKP_live_test')) {
-      tier = 'PRO'
-    } else if (db) {
-      keyRecord = await verifyDkpApiKey(db, rawApiKey!, true)
-      if (!keyRecord) {
-        throw createError({ statusCode: 401, statusMessage: 'API Key DKP_live non valida o revocata.' })
-      }
-      tier = String(keyRecord.role || 'FREE').toUpperCase()
-    }
-  }
 
   const hourlyLimit = TIER_HOURLY_LIMITS[tier] || TIER_HOURLY_LIMITS.GUEST
   const bucketId = keyRecord ? `key:${keyRecord.source}:${keyRecord.id}` : `ip:${clientIp}:${tier}`
@@ -335,10 +319,6 @@ export default defineEventHandler(async (event) => {
       const aiRes: any = await $fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
-        ...(forwardedCookie ? { cookie: forwardedCookie } : {}),
-        ...(forwardedAuth ? { authorization: forwardedAuth } : {}),
-        ...(forwardedDkpToken ? { 'x-dkp-token': forwardedDkpToken } : {}),
-        ...(forwardedDkpUser ? { 'x-dkp-user': forwardedDkpUser } : {}),
           Authorization: `Bearer ${openRouterKey}`,
           'Content-Type': 'application/json'
         },
