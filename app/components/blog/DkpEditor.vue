@@ -485,7 +485,7 @@ async function runAiAssist(mode: 'generate_draft' | 'expand' | 'security_audit' 
       aiStatusMessage.value = `Completato (${res.source || 'AI Engine'})`
     }
   } catch (err: any) {
-    aiStatusMessage.value = `Errore AI: ${err?.message || 'Impossibile completare'}`
+    aiStatusMessage.value = `err?.statusCode === 524 || err?.response?.status === 524 ? 'Generazione lenta, riprova tra qualche secondo.' : 'Errore AI temporaneo, riprova.'`
   } finally {
     isAiGenerating.value = false
   }

@@ -1,6 +1,8 @@
 import { defineEventHandler, readBody } from 'h3';
 import { generateText } from 'ai';
 import { getSmartAIProvider } from '~~/server/utils/aiRouter';
+import { sql } from 'drizzle-orm';
+import { getDb } from '~~/server/utils/db';
 
 const BT = String.fromCharCode(96);
 const FENCE = BT + BT + BT;
@@ -55,6 +57,44 @@ function deterministicGrammarPolish(raw: string): string {
     .replace(/\s+([,.;:!?])(?=\s|$)/g, '$1')
     .replace(/(^|[.!?]\s+)([a-zàèéìòù])/g, (_m, sep, ch) => sep + ch.toUpperCase());
   return restore(polished);
+}
+
+let aiUsageSchemaReady = false;
+async function logAiUsage(entry: {
+  mode: string;
+  context: string;
+  model: string;
+  durationMs: number;
+  promptTokens: number;
+  completionTokens: number;
+  status: string;
+}) {
+  try {
+    const db = await getDb();
+    if (!db) return;
+    if (!aiUsageSchemaReady) {
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS dkp_ai_usage_logs (
+          id SERIAL PRIMARY KEY,
+          mode VARCHAR(48) NOT NULL,
+          context VARCHAR(32) NOT NULL,
+          model VARCHAR(120),
+          duration_ms INTEGER NOT NULL DEFAULT 0,
+          prompt_tokens INTEGER NOT NULL DEFAULT 0,
+          completion_tokens INTEGER NOT NULL DEFAULT 0,
+          status VARCHAR(32) NOT NULL DEFAULT 'ok',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `).catch(() => null);
+      aiUsageSchemaReady = true;
+    }
+    await db.execute(sql`
+      INSERT INTO dkp_ai_usage_logs (mode, context, model, duration_ms, prompt_tokens, completion_tokens, status)
+      VALUES (${entry.mode}, ${entry.context}, ${entry.model}, ${entry.durationMs}, ${entry.promptTokens}, ${entry.completionTokens}, ${entry.status});
+    `).catch(() => null);
+  } catch {
+    // Non bloccare mai la risposta AI per il logging
+  }
 }
 
 export default defineEventHandler(async (event) => {
@@ -115,7 +155,8 @@ export default defineEventHandler(async (event) => {
             ].join(' '),
             prompt: chunk,
             temperature: 0.1,
-            maxRetries: 0
+            maxRetries: 0,
+            abortSignal: AbortSignal.timeout(30000)
           });
           if (!text || !text.trim()) throw new Error('Risposta vuota');
           return text;
@@ -172,17 +213,45 @@ export default defineEventHandler(async (event) => {
         currentContent: content.slice(0, 12000)
       });
 
-      const { text } = await generateText({
-        model: client(modelName),
-        system: systemPrompt,
-        prompt: userPrompt,
-        temperature: 0.4,
-        maxRetries: 0
-      });
-
-      const jsonMatch = String(text || '').match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('JSON non valido');
-      return JSON.parse(jsonMatch[0]);
+      const startedAt = Date.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 45000);
+      try {
+        const res = await generateText({
+          model: client(modelName),
+          system: systemPrompt,
+          prompt: userPrompt,
+          temperature: 0.4,
+          maxRetries: 0,
+          abortSignal: controller.signal
+        });
+        const usage: any = res.usage || {};
+        void logAiUsage({
+          mode,
+          context,
+          model: String(modelName || 'dkp-coder'),
+          durationMs: Date.now() - startedAt,
+          promptTokens: Number(usage.promptTokens ?? usage.inputTokens ?? 0),
+          completionTokens: Number(usage.completionTokens ?? usage.outputTokens ?? 0),
+          status: 'ok'
+        });
+        const jsonMatch = String(res.text || '').match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error('JSON non valido');
+        return JSON.parse(jsonMatch[0]);
+      } catch (err: any) {
+        void logAiUsage({
+          mode,
+          context,
+          model: String(modelName || 'dkp-coder'),
+          durationMs: Date.now() - startedAt,
+          promptTokens: 0,
+          completionTokens: 0,
+          status: err?.name === 'AbortError' ? 'timeout_45s' : 'error'
+        });
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
     }, 'dkp-coder');
 
     if (aiParsed) {
