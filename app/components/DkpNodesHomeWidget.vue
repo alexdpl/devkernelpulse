@@ -36,7 +36,7 @@ function populateFallback() {
   stories.value = [
     {
       id: 50405263,
-      title: 'Show HN: OpenUI Studio v2.5 – Playground reattivo in Tailwind CSS',
+      title: 'Show HN: OpenUI Studio v2.8 – Playground reattivo in Tailwind CSS',
       slug: 'show-hn-openui-studio-v2-5-50405263',
       summary_it: 'Nuovo toolkit per la prototipazione rapida di interfacce Vue 3 con rendering nativo Tailwind e idratazione SSR azzerata.',
       hn_points: 142,

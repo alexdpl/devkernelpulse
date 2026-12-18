@@ -268,7 +268,7 @@ export const DKP_HOUSE_CAMPAIGNS: DkpAdCampaign[] = [
     id: 'house-sentinel-sast',
     title: 'Pulse Sentinel SAST • Strict JSON Engine',
     tagline: 'Audit statico del codice e firewall AI alimentato da OpenRouter Structured Outputs (strict: true) con risposta deterministica.',
-    badge: 'AI FIREWALL v2.6',
+    badge: 'AI FIREWALL v2.8',
     categoryTag: 'SECURITY',
     ctaText: 'Scopri Architettura',
     targetUrl: '/docs/ecosystem',

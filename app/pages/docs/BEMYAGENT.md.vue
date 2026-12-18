@@ -4,7 +4,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'BEMYAGENT.md — Protocollo Sentinelle & TTEV | DevKernelPulse',
-  description: 'Specifiche del manifesto BEMYAGENT.md per agenti autonomi, Sentinelle Pure SQL, Pulsebot e telemetria TTEV su DevKernelPulse v2.6.',
+  description: 'Specifiche del manifesto BEMYAGENT.md per agenti autonomi, Sentinelle Pure SQL, Pulsebot e telemetria TTEV su DevKernelPulse v2.8.',
   canonicalPath: '/docs/BEMYAGENT.md'
 })
 </script>

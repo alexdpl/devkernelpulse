@@ -81,7 +81,7 @@ const faqData: FaqCategory[] = [
     ]
   },
   {
-    title: 'DKP Mail Nexus 2.6 & Sicurezza Pure SQL',
+    title: 'DKP Mail Nexus 2.8 & Sicurezza Pure SQL',
     accentText: 'text-amber-400',
     accentBorder: 'border-amber-500/25',
     items: [
@@ -135,7 +135,7 @@ const filteredFaqData = computed(() => {
 
 useDkpSeo({
   title: 'Technical FAQ v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
-  description: 'FAQ tecniche complete su DevKernelPulse v2.6: Sentinel DocKeeper & ArchGuard, Blockchain Vault Ledger unificato, Albero Nodi e Pure SQL.',
+  description: 'FAQ tecniche complete su DevKernelPulse v2.8: Sentinel DocKeeper & ArchGuard, Blockchain Vault Ledger unificato, Albero Nodi e Pure SQL.',
   type: 'website',
   canonicalPath: '/docs/faq'
 })
@@ -150,7 +150,7 @@ useDkpSeo({
     <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-8 pb-16 font-sans rounded-2xl">
       <div class="max-w-5xl mx-auto flex flex-col gap-8">
 
-        <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.6 -->
+        <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.8 -->
         <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-center font-mono bg-[#090d16] border border-slate-800 p-3 rounded-2xl shadow-lg">
           <NuxtLink to="/news" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-emerald-400 text-emerald-400 font-extrabold text-xs rounded-xl transition-all no-underline">
             DKP Tech Feed

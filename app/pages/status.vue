@@ -12,7 +12,7 @@ useHead({
 
 // Metriche Allineate all'Architettura v2.8.0-PURE-SQL-NEXT
 const services = ref([
-  { name: 'DKP API Gateway v2.6', status: 'operational', baseLatency: 18, latency: '18ms', uptime: 'Live', desc: 'Rate Limiting & PURE-SQL Auth' },
+  { name: 'DKP API Gateway v2.8', status: 'operational', baseLatency: 18, latency: '18ms', uptime: 'Live', desc: 'Rate Limiting & PURE-SQL Auth' },
   { name: 'Pulse Sentinel AI WAF', status: 'operational', baseLatency: 8, latency: '8ms', uptime: 'Live', desc: 'Heuristic Firewall & IP Ban' },
   { name: 'Neon PostgreSQL Serverless', status: 'operational', baseLatency: 14, latency: '14ms', uptime: 'Live', desc: 'Database Principale (Pure SQL)' },
   { name: 'Proof of Code Vault Engine', status: 'operational', baseLatency: 32, latency: '32ms', uptime: 'Live', desc: 'Notarizzazione SHA-256' },

@@ -5,7 +5,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import RoadmapProgress from '~/components/RoadmapProgress.vue'
 
 useDkpSeo({
-  title: 'Documentazione - DevKernelPulse Kernel v2.6',
+  title: 'Documentazione - DevKernelPulse Kernel v2.8',
   description: 'Documentazione ufficiale di DevKernelPulse: API Gateway, CLI Automation, SDK, Ecosistema e FAQ.',
   type: 'website',
   canonicalPath: '/docs'
@@ -28,7 +28,7 @@ useDkpSeo({
         </NuxtLink>
         <NuxtLink to="/tools/nexus-api-explorer" class="bg-[#050914] border border-cyan-500/40 hover:border-cyan-300 rounded-xl p-4 no-underline">
           <div class="font-bold text-cyan-300 mb-1">⚡ Nexus API Explorer (Live Playground)</div>
-          <p class="text-xs text-slate-300 m-0">Esegui richieste reali contro il Gateway v2.6, ispeziona rate-limit ed esporta snippet.</p>
+          <p class="text-xs text-slate-300 m-0">Esegui richieste reali contro il Gateway v2.8, ispeziona rate-limit ed esporta snippet.</p>
         </NuxtLink>
         <NuxtLink to="/docs/cli-automation" class="bg-[#050914] border border-slate-800 hover:border-cyan-400/60 rounded-xl p-4 no-underline">
           <div class="font-bold text-white mb-1">CLI &amp; Automation</div>

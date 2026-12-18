@@ -51,7 +51,7 @@ const faqs = [
       <header class="bg-[#080e1e] border border-emerald-500/35 rounded-3xl p-6 sm:p-10 space-y-4 shadow-2xl">
         <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
           <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-extrabold">
-            DOCS &bull; DKP GAMIFICATION v2.6
+            DOCS &bull; DKP GAMIFICATION v2.8
           </span>
           <NuxtLink to="/user/dashboard?tab=gamification" class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold no-underline">
             ⚡ Il Mio Wallet XP

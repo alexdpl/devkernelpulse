@@ -3,9 +3,9 @@
 import { ref, computed, onMounted } from 'vue'
 
 useHead({
-  title: 'DKP API Console v2.6 — DevKernelPulse',
+  title: 'DKP API Console v2.8 — DevKernelPulse',
   meta: [
-    { name: 'description', content: 'Console di controllo API, metriche di traffico Pure SQL, latenza Nitro Engine v2.6 e gestione chiavi di accesso.' }
+    { name: 'description', content: 'Console di controllo API, metriche di traffico Pure SQL, latenza Nitro Engine v2.8 e gestione chiavi di accesso.' }
   ]
 })
 
@@ -43,7 +43,7 @@ const serverStatus = ref<string>('HEALTHY')
 const totalCallsCount = ref<string>('28,490')
 const errorRate = ref<string>('0.01%')
 
-// ⚡ Misura Telemetria e Latenza Reale Nitro Engine v2.6
+// ⚡ Misura Telemetria e Latenza Reale Nitro Engine v2.8
 async function fetchTelemetryData() {
   if (import.meta.server) return
   const startTime = performance.now()
@@ -136,7 +136,7 @@ onMounted(() => {
             <span class="text-3xl">🔌</span>
             <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight">DKP API Console</h1>
             <span class="bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-400 border border-emerald-500/40 px-3 py-0.5 rounded-full text-xs font-black uppercase font-mono shadow-[0_0_12px_rgba(0,220,130,0.25)]">
-              v2.6 PURE-SQL
+              v2.8 PURE-SQL
             </span>
           </div>
           <p class="text-slate-400 text-xs sm:text-sm max-w-2xl">
@@ -228,7 +228,7 @@ onMounted(() => {
             <div class="text-3xl font-black text-emerald-400 my-2 font-mono group-hover:scale-105 transition-transform">
               {{ realLatency }} ms
             </div>
-            <span class="text-xs font-bold text-emerald-400 font-mono">⚡ Nitro v2.6 Pure SQL Optimal</span>
+            <span class="text-xs font-bold text-emerald-400 font-mono">⚡ Nitro v2.8 Pure SQL Optimal</span>
           </div>
 
           <!-- CARD 3: VIOLETTO -->

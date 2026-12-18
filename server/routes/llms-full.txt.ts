@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
     '1. SYSTEM ARCHITECTURE & CORE CAPABILITIES (v2.8.0-PURE-SQL-NEXT)',
     '================================================================================',
     '- **Runtime & Framework**: Nuxt 4 + Nitro Server Engine deployato su Google Cloud Run (managed container, zero legacy ORM).',
-    '- **Database Layer**: Neon Serverless PostgreSQL interrogato esclusivamente tramite query SQL parametriche pure (`Pure-SQL v2.6`), con schema auto-migrativo idempotente.',
+    '- **Database Layer**: Neon Serverless PostgreSQL interrogato esclusivamente tramite query SQL parametriche pure (`Pure-SQL v2.8`), con schema auto-migrativo idempotente.',
     '- **AI Trinity Gateway & OpenUI Studio**: Orchestrazione multi-modello via OpenRouter (DKP-Flash, DKP-Coder, DKP-Pro) con generazione UI interattiva in tempo reale e API Key metering (`dkp_live_`).',
     '- **Pulse Sentinel SAST**: Motore di analisi statica della sicurezza e firewall AI con output JSON deterministico (`strict: true`).',
     '- **Proof of Code Vault & Blockchain Ledger**: Notarizzazione SHA-256 concatenata e Merkle Root verificabile pubblicamente per articoli tecnici, snippet e thread del forum.',

@@ -74,7 +74,7 @@ onMounted(loadQuests)
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/40 text-violet-300 text-xs font-extrabold">
-              🎯 DKP QUEST SYSTEM v2.6
+              🎯 DKP QUEST SYSTEM v2.8
             </span>
             <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
               Completate: {{ completedCount }} / {{ quests.length }}

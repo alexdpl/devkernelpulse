@@ -116,7 +116,7 @@ const endpoints: Endpoint[] = [
     costPerReq: '1 Richiesta API + Reward +50 XP al superamento della moderazione',
     params: [],
     bodyExample: `{
-  "title": "Nuxt 4 Nitro Server Handler Pattern v2.6",
+  "title": "Nuxt 4 Nitro Server Handler Pattern v2.8",
   "content": "Ecco come strutturare un middleware Pure SQL per la gestione dinamica delle API Keys...",
   "tags": ["nuxt", "typescript", "pure-sql"]
 }`,
@@ -182,7 +182,7 @@ const endpoints: Endpoint[] = [
   },
   "data": {
     "status": "OPERATIONAL",
-    "service": "DKP Commercial Suite v2.6",
+    "service": "DKP Commercial Suite v2.8",
     "timestamp": "2026-11-28T07:50:00.000Z"
   }
 }`
@@ -329,7 +329,7 @@ function copyCodeSnippet() {
 }
 
 useDkpSeo({
-  title: 'API Docs - DevKernelPulse v2.6',
+  title: 'API Docs - DevKernelPulse v2.8',
   description: 'Documentazione API di DevKernelPulse: autenticazione, endpoint tool, notarizzazione Vault e gestione errori.',
   type: 'website',
   canonicalPath: '/docs/api'
@@ -624,7 +624,7 @@ useDkpSeo({
             &larr; Ritorna ai Developer Tools
           </NuxtLink>
           <NuxtLink to="/docs/cli-automation" class="text-emerald-400 hover:underline font-bold no-underline">
-            Vai a DKP CLI &amp; Local Automation v2.6 &rarr;
+            Vai a DKP CLI &amp; Local Automation v2.8 &rarr;
           </NuxtLink>
         </div>
       </div>

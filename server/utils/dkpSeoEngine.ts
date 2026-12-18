@@ -23,7 +23,7 @@ export const DKP_STATIC_ROUTES: DkpStaticRouteEntry[] = [
   { path: '/show', changefreq: 'daily', priority: '0.8', title: 'Show DKP Projects', category: 'community' },
   { path: '/dkp_bounties', changefreq: 'daily', priority: '0.8', title: 'DKP Bounties & $PULSE', category: 'community' },
   { path: '/shop', changefreq: 'weekly', priority: '0.8', title: 'DKP Shop & API Pass', category: 'core' },
-  { path: '/roadmap', changefreq: 'weekly', priority: '0.8', title: 'DKP Roadmap v2.6', category: 'core' },
+  { path: '/roadmap', changefreq: 'weekly', priority: '0.8', title: 'DKP Roadmap v2.8', category: 'core' },
   { path: '/features', changefreq: 'weekly', priority: '0.8', title: 'Platform Features', category: 'core' },
   { path: '/about', changefreq: 'monthly', priority: '0.7', title: 'About DevKernelPulse', category: 'core' },
   { path: '/guidelines', changefreq: 'monthly', priority: '0.6', title: 'Community Guidelines', category: 'community' },
