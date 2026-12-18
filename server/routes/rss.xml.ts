@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
       <title><![CDATA[DevKernelPulse v2.8.0-PURE-SQL-NEXT: Architecture, AI Gateway & Proof of Code Vault]]></title>
       <link>${DKP_CANONICAL_ORIGIN}/roadmap</link>
       <guid isPermaLink="true">${DKP_CANONICAL_ORIGIN}/roadmap</guid>
-      <description><![CDATA[Ecosistema SaaS e community tecnica su Nuxt 4, Neon PostgreSQL Pure SQL, AI Trinity e notarizzazione SHA-256 on-chain.]]></description>
+      <description><![CDATA[Ecosistema SaaS e community tecnica su Nuxt 4, Neon PostgreSQL Pure SQL, AI Trinity e notarizzazione SHA-256 (Verifiable Hash-Chained Audit Ledger).]]></description>
       <pubDate>${currentDate}</pubDate>
     </item>`
   }

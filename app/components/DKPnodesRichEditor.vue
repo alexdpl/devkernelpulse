@@ -955,7 +955,7 @@ if (import.meta.client && !isEditMode.value) {
       </div>
 
       <div v-if="!isZenMode" class="font-mono text-xs">
-        <label class="block text-slate-400 mb-1">Vault SHA-256 Hash (Opzionale &mdash; auto-generato On-Chain se vuoto):</label>
+        <label class="block text-slate-400 mb-1">Vault SHA-256 Hash (Opzionale &mdash; auto-generato su Audit Ledger se vuoto):</label>
         <input v-model="newPostVaultHash" type="text" placeholder="Generazione automatica SHA-256 sul Proof-of-Code Vault..." class="w-full bg-[#030712] border border-slate-800 rounded-xl p-2.5 text-slate-200 outline-none" />
       </div>
 

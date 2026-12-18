@@ -15,7 +15,7 @@ export class VaultService {
       SELECT
         'Blockchain Vault',
         'blockchain-vault',
-        'Registro pubblico di notarizzazione crittografica SHA-256 e audit on-chain per tutti i thread e gli articoli dell''ecosistema DKP.',
+        'Registro pubblico di notarizzazione crittografica SHA-256 e audit su Hash-Chained Ledger per tutti i thread e gli articoli dell''ecosistema DKP.',
         '⛓️',
         '#10b981',
         '1. DKP Ecosystem & Core',

@@ -1400,7 +1400,7 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
                     <tr class="bg-[#090e1c] border-b border-slate-800 text-slate-400 uppercase text-[10px]">
                       <th class="p-3.5">Titolo Discussione</th>
                       <th class="p-3.5">Nodo</th>
-                      <th class="p-3.5">Vault On-Chain</th>
+                      <th class="p-3.5">Audit Ledger</th>
                       <th class="p-3.5">Karma</th>
                       <th class="p-3.5">Risposte</th>
                       <th class="p-3.5">Data</th>

@@ -72,7 +72,7 @@ export default defineEventHandler(async (event) => {
               propertyID: 'DKP-SHA256-VAULT',
               value: post.notarizationHash
             },
-            creativeWorkStatus: 'Verified On-Chain'
+            creativeWorkStatus: 'Verified Hash-Chained Audit Ledger'
           }
         : {})
     })),

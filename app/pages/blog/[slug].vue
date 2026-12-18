@@ -791,7 +791,7 @@ function handleLike() {
               <div class="flex items-center gap-2.5 flex-wrap">
                 <span class="text-lg">⛓️</span>
                 <h3 class="text-emerald-400 font-black text-sm sm:text-base tracking-wide uppercase m-0">
-                  Proof-of-Code On-Chain Vault v2.8
+                  Proof-of-Code Audit Ledger v2.8
                 </h3>
                 <span
                   v-if="vaultProof"

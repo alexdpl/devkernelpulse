@@ -71,7 +71,7 @@ const canEditProfile = computed(() => {
 const bio = computed(() => {
   const dbBio = userData.value.bio
   if (isAdmin.value && (!dbBio || dbBio === 'Admin' || dbBio.length < 15)) {
-    return 'Lead Engineer Architect & Core Creator of DevKernelPulse. Specializzato in architetture Cloud Native, database Neon Pure SQL e sistemi di notarizzazione on-chain SHA-256.'
+    return 'Lead Engineer Architect & Core Creator of DevKernelPulse. Specializzato in architetture Cloud Native, database Neon Pure SQL e sistemi di notarizzazione SHA-256 (Verifiable Hash-Chained Audit Ledger).'
   }
   return dbBio || 'DKP Kernel Developer & Sentinel Operator.'
 })

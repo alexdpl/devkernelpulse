@@ -27,17 +27,12 @@ function formatIsoDate(val: unknown): string | undefined {
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
   const baseUrl = (config.public?.siteUrl || 'https://devkernelpulse.org').replace(/\/+$/, '')
-  const nowIso = new Date().toISOString()
 
   const entries: SitemapEntry[] = [
-    { loc: `${baseUrl}/`, lastmod: nowIso, changefreq: 'hourly', priority: '1.0' },
-    { loc: `${baseUrl}/news`, lastmod: nowIso, changefreq: 'hourly', priority: '0.9' },
-    { loc: `${baseUrl}/newest`, lastmod: nowIso, changefreq: 'hourly', priority: '0.8' },
-    { loc: `${baseUrl}/ask`, lastmod: nowIso, changefreq: 'hourly', priority: '0.8' },
-    { loc: `${baseUrl}/show`, lastmod: nowIso, changefreq: 'hourly', priority: '0.8' },
-    { loc: `${baseUrl}/jobs`, lastmod: nowIso, changefreq: 'daily', priority: '0.8' },
-    { loc: `${baseUrl}/blog`, lastmod: nowIso, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/nodes`, lastmod: nowIso, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/`, changefreq: 'hourly', priority: '1.0' },
+    { loc: `${baseUrl}/blog`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/nodes`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/news`, changefreq: 'hourly', priority: '0.8' },
     { loc: `${baseUrl}/docs`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${baseUrl}/docs/faq`, changefreq: 'weekly', priority: '0.7' },
     { loc: `${baseUrl}/docs/ecosystem`, changefreq: 'weekly', priority: '0.7' },
@@ -72,33 +67,15 @@ export default defineEventHandler(async (event) => {
         const blogRows = Array.isArray(blogRes) ? blogRes : (blogRes as any)?.rows ?? []
         for (const row of blogRows) {
           if (!row?.slug) continue
-          if (row.status && String(row.status).toLowerCase() !== 'published') continue
-          if (row.published !== undefined && !row.published) continue
+          const st = String(row.status || '').trim().toLowerCase()
+          if (st === 'draft' || st === 'archived' || st === 'deleted') continue
+          if (row.published === false || row.published === 0 || row.published === 'false') continue
 
           entries.push({
             loc: `${baseUrl}/blog/${encodeURIComponent(String(row.slug))}`,
             lastmod: formatIsoDate(row.updated_at || row.published_at || row.created_at),
             changefreq: 'weekly',
             priority: '0.85'
-          })
-        }
-      } catch {}
-
-      try {
-        const storiesRes = await db.execute(sql`
-          SELECT id, created_at
-          FROM hn_stories
-          ORDER BY id DESC
-          LIMIT 2000
-        `)
-        const storyRows = Array.isArray(storiesRes) ? storiesRes : (storiesRes as any)?.rows ?? []
-        for (const row of storyRows) {
-          if (!row?.id) continue
-          entries.push({
-            loc: `${baseUrl}/item/${encodeURIComponent(String(row.id))}`,
-            lastmod: formatIsoDate(row.created_at),
-            changefreq: 'daily',
-            priority: '0.65'
           })
         }
       } catch {}

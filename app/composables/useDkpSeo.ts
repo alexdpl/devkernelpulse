@@ -190,7 +190,7 @@ export function useDkpSeo(options: DkpSeoOptions) {
             propertyID: 'DKP-SHA256-VAULT',
             value: notarizationHash
           },
-          creativeWorkStatus: 'Verified On-Chain'
+          creativeWorkStatus: 'Verified Hash-Chained Audit Ledger'
         }
       : {}
 

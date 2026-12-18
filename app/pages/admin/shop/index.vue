@@ -105,7 +105,7 @@ const apiPlans = ref<ApiPlanItem[]>([
   {
     id: 'dkp-api-vault-notary',
     title: 'DKP Blockchain Vault© Enterprise API',
-    category: 'ON-CHAIN LEDGER API',
+    category: 'HASH-CHAINED LEDGER API',
     price: 79.0,
     billingCycle: 'MONTHLY',
     quotaLimit: '250.000 req/mo',

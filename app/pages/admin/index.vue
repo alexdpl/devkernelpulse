@@ -62,7 +62,7 @@ const primaryHeroCards = [
     badge: 'DKP TALKS & VAULT',
     badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35',
     title: 'Gestione Nodi & Thread',
-    desc: 'Albero gerarchico DKP Talks, moderazione thread e notarizzazione SHA-256 on-chain'
+    desc: 'Albero gerarchico DKP Talks, moderazione thread e notarizzazione SHA-256 (Verifiable Hash-Chained Audit Ledger)'
   },
   {
     to: '/admin/blog',
@@ -337,7 +337,7 @@ onMounted(loadOverview)
             <span class="text-[10px] font-extrabold text-cyan-400 uppercase">SHA-256 VAULT LEDGER</span>
             <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[10px] font-bold">VERIFIED</span>
           </div>
-          <div class="text-base font-extrabold text-white">{{ stats.vaultTotal }} Certificati On-Chain</div>
+          <div class="text-base font-extrabold text-white">{{ stats.vaultTotal }} Certificati Audit Ledger</div>
           <div class="text-[10px] text-slate-400">Blog, Forum Threads &amp; Tools</div>
         </div>
 

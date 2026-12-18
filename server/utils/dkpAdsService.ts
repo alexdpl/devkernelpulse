@@ -229,7 +229,7 @@ export const DKP_HOUSE_CAMPAIGNS: DkpAdCampaign[] = [
   {
     id: 'house-sdk-v1',
     title: '@devkernelpulse/sdk v1.0.0 Stable',
-    tagline: 'Integra AI Trinity, notarizzazione SHA-256 on-chain e Pulse Sentinel SAST nelle tue app TypeScript/JS con 3 righe di codice.',
+    tagline: 'Integra AI Trinity, notarizzazione SHA-256 (Verifiable Hash-Chained Audit Ledger) e Pulse Sentinel SAST nelle tue app TypeScript/JS con 3 righe di codice.',
     badge: 'OFFICIAL NPM SDK',
     categoryTag: 'SDK',
     ctaText: 'Esplora Docs & Snippet',
@@ -249,7 +249,7 @@ export const DKP_HOUSE_CAMPAIGNS: DkpAdCampaign[] = [
     id: 'house-blockchain-vault',
     title: 'DKP Blockchain Vault© & Ledger Auditor',
     tagline: 'Notarizza thread, articoli e snippet con hash SHA-256 concatenato e Merkle Root verificabile pubblicamente su Pure-SQL.',
-    badge: 'ON-CHAIN SECURITY',
+    badge: 'HASH-CHAINED SECURITY',
     categoryTag: 'VAULT',
     ctaText: 'Apri Nodo Vault',
     targetUrl: '/nodes/n/blockchain-vault',

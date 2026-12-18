@@ -69,7 +69,7 @@ useDkpSeo({
               </div>
               <div class="bg-[#020420] border border-slate-800 rounded-2xl p-4">
                 <div class="text-violet-400 font-extrabold text-lg">SHA-256 Vault</div>
-                <div class="text-slate-400 mt-1">Impronta crittografica on-chain su ogni contributo tecnico e artefatto software.</div>
+                <div class="text-slate-400 mt-1">Impronta crittografica su Audit Ledger su ogni contributo tecnico e artefatto software.</div>
               </div>
             </div>
           </section>
@@ -133,7 +133,7 @@ useDkpSeo({
                 </div>
                 <strong class="text-base sm:text-lg text-white font-extrabold">Blockchain Vault Ledger©</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
-                  Notarizzazione on-chain e registro pubblico immutabile su <code>n/blockchain-vault</code>: ogni articolo, thread tecnico e snippet certificato riceve hash SHA-256, numero blocco e verifica crittografica pubblica.
+                  Notarizzazione su Verifiable Hash-Chained Audit Ledger e registro pubblico immutabile su <code>n/blockchain-vault</code>: ogni articolo, thread tecnico e snippet certificato riceve hash SHA-256, numero blocco e verifica crittografica pubblica.
                 </p>
               </div>
 
