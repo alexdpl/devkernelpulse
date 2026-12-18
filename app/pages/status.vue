@@ -92,7 +92,7 @@ useDkpSeo({
             <span class="text-white font-extrabold text-xl tracking-wide font-sans">Tutti i Sistemi Operativi</span>
           </div>
           <span class="text-slate-400 font-medium mt-4 sm:mt-0 font-sans">
-            Uptime Medio Globale: <strong class="text-emerald-400 text-lg ml-1 font-mono">99.98%</strong>
+            Stato Infrastruttura: <strong class="text-emerald-400 text-lg ml-1 font-mono">Cloud Run Live</strong>
           </span>
         </div>
       </header>
