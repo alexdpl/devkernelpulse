@@ -49,7 +49,7 @@ const changelogV26 = [
   },
   {
     area: 'Blockchain Vault Ledger Unificato & SDK v1.2.0 & Ruflo 2.7 Next',
-    badge: 'MAINNET-v2.8.0',
+    badge: 'VAULT-v2.8.0',
     items: [
       'Endpoint /api/vault/ledger unificato su Editorial Blog, Forum Thread e Developer Tools con Block Number, Previous Hash, Merkle Root e verificatore live su n/blockchain-vault.',
       'Rilascio @devkernelpulse/sdk v1.2.0 con moduli completi AI, Vault, Blog, Sentinel Scan (SAST + AI) e OpenUI Studio.'

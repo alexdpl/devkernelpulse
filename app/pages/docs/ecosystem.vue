@@ -195,7 +195,7 @@ useDkpSeo({
                     04. DKP Blockchain Vault Ledger Unificato
                   </h2>
                   <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 font-mono text-[10px] font-black px-2.5 py-1 rounded-full">
-                    MAINNET-v2.8
+                    VAULT-v2.8
                   </span>
                 </div>
                 <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">

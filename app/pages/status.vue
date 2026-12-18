@@ -12,12 +12,12 @@ useHead({
 
 // Metriche Allineate all'Architettura v2.8.0-PURE-SQL-NEXT
 const services = ref([
-  { name: 'DKP API Gateway v2.6', status: 'operational', baseLatency: 18, latency: '18ms', uptime: '99.99%', desc: 'Rate Limiting & PURE-SQL Auth' },
-  { name: 'Pulse Sentinel AI WAF', status: 'operational', baseLatency: 8, latency: '8ms', uptime: '100.0%', desc: 'Heuristic Firewall & IP Ban' },
-  { name: 'Neon PostgreSQL Serverless', status: 'operational', baseLatency: 14, latency: '14ms', uptime: '99.98%', desc: 'Database Principale (Pure SQL)' },
-  { name: 'Proof of Code Vault Engine', status: 'operational', baseLatency: 32, latency: '32ms', uptime: '99.95%', desc: 'Notarizzazione SHA-256' },
-  { name: 'Pulse Nexus Protocol', status: 'operational', baseLatency: 138, latency: '138ms', uptime: '99.92%', desc: 'Inference LLM & AI Chat' },
-  { name: 'GCP Cloud Run (europe-west4)', status: 'operational', baseLatency: 22, latency: '22ms', uptime: '100.0%', desc: 'Execution Runtime Container' }
+  { name: 'DKP API Gateway v2.6', status: 'operational', baseLatency: 18, latency: '18ms', uptime: 'Live', desc: 'Rate Limiting & PURE-SQL Auth' },
+  { name: 'Pulse Sentinel AI WAF', status: 'operational', baseLatency: 8, latency: '8ms', uptime: 'Live', desc: 'Heuristic Firewall & IP Ban' },
+  { name: 'Neon PostgreSQL Serverless', status: 'operational', baseLatency: 14, latency: '14ms', uptime: 'Live', desc: 'Database Principale (Pure SQL)' },
+  { name: 'Proof of Code Vault Engine', status: 'operational', baseLatency: 32, latency: '32ms', uptime: 'Live', desc: 'Notarizzazione SHA-256' },
+  { name: 'Pulse Nexus Protocol', status: 'operational', baseLatency: 138, latency: '138ms', uptime: 'Live', desc: 'Inference LLM & AI Chat' },
+  { name: 'GCP Cloud Run (europe-west4)', status: 'operational', baseLatency: 22, latency: '22ms', uptime: 'Live', desc: 'Execution Runtime Container' }
 ])
 
 // Variabili Gamification Centralizzata
@@ -157,7 +157,7 @@ useDkpSeo({
             <!-- Metriche Servizio -->
             <div class="flex items-center gap-4 sm:gap-6 w-full sm:w-auto justify-between sm:justify-end text-xs">
               <span class="text-sky-400 font-bold w-16 text-right"> {{ s.latency }}</span>
-              <span class="text-slate-400">{{ s.uptime }} Uptime</span>
+              <span class="text-slate-400">{{ s.uptime }}</span>
               <span class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-black px-2.5 py-1 rounded uppercase tracking-wider">Operativo</span>
             </div>
           </div>

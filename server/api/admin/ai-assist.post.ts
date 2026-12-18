@@ -222,6 +222,7 @@ export default defineEventHandler(async (event) => {
           system: systemPrompt,
           prompt: userPrompt,
           temperature: 0.4,
+          maxOutputTokens: 2048,
           maxRetries: 0,
           abortSignal: controller.signal
         });
@@ -235,9 +236,27 @@ export default defineEventHandler(async (event) => {
           completionTokens: Number(usage.completionTokens ?? usage.outputTokens ?? 0),
           status: 'ok'
         });
-        const jsonMatch = String(res.text || '').match(/\{[\s\S]*\}/);
-        if (!jsonMatch) throw new Error('JSON non valido');
-        return JSON.parse(jsonMatch[0]);
+        const rawText = String(res.text || '').trim();
+        if (!rawText) throw new Error('Risposta AI vuota');
+        const cleaned = rawText
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          try {
+            const parsed = JSON.parse(jsonMatch[0]);
+            if (parsed && typeof parsed === 'object') return parsed;
+          } catch {
+            // Se il JSON è sporco ma il modello ha risposto testo valido, usiamo comunque il Markdown
+          }
+        }
+        return {
+          title: title || topic,
+          summary: summary || `Analisi tecnica su ${topic}.`,
+          tags: [category, subCategory].filter(Boolean),
+          content: cleaned
+        };
       } catch (err: any) {
         void logAiUsage({
           mode,
@@ -267,8 +286,8 @@ export default defineEventHandler(async (event) => {
         }
       };
     }
-  } catch {
-    /* Fallback deterministico */
+  } catch (err: any) {
+    (globalThis as any).__dkpLastAiErr = String(err?.message || err).slice(0, 120); console.error('[ai-assist] FALLBACK ATTIVATO:', err?.message || err);
   }
 
   const cleanTags = Array.from(new Set([
@@ -347,7 +366,7 @@ export default defineEventHandler(async (event) => {
       '',
       '| Dimensione | Approccio Tradizionale | Architettura DKP v2.6 |',
       '| --- | --- | --- |',
-      '| Latenza Query | Overhead ORM & N+1 | **Pure SQL Deterministico (<15ms)** |',
+      '| Latenza Query | Overhead ORM & N+1 | **Pure SQL Deterministico (zero ORM)** |',
       '| Sicurezza | Controlli manuali post-deploy | **Pulse Sentinel SAST + WAF L7** |',
       '| Integrità Dati | Log mutabili | **Proof-of-Code Vault SHA-256** |'
     ].join('\n');

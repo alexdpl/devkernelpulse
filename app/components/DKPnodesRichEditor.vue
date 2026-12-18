@@ -445,7 +445,7 @@ async function runNodeAiAssist(mode: 'generate_draft' | 'expand' | 'security_aud
       aiFeedback.value = `Pronto (${res.source || 'DKP Ai Nexus'})`
     }
   } catch (err: any) {
-    aiFeedback.value = `err?.statusCode === 524 || err?.response?.status === 524 ? 'Generazione lenta, riprova tra qualche secondo.' : 'Errore AI temporaneo, riprova.'`
+    aiFeedback.value = err?.statusCode === 524 || err?.response?.status === 524 ? 'Generazione lenta, riprova tra qualche secondo.' : 'Errore AI temporaneo, riprova.'
   } finally {
     isAiLoading.value = false
   }

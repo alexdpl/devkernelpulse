@@ -8,7 +8,11 @@ const CIRCUIT_COOLDOWN_MS = 30000
 let openRouterCircuitOpenUntil = 0
 let openAICircuitOpenUntil = 0
 
-const PROVIDER_TIMEOUT_MS = 45000
+const PROVIDER_TIMEOUT_MS = 35000
+const BLOCKED_FREE_MODELS = new Set([
+  '~recursive/flint-latest:free',
+  'scaledown/toolcall-fast:free'
+])
 
 let cachedFreeModelIds: Set<string> | null = null
 let cachedFreeModelsFetchedAt = 0
@@ -86,9 +90,7 @@ export function getSmartAIProvider() {
     switch (dkpModel) {
       case 'dkp-coder':
         return [
-          'nvidia/nemotron-3.5-super-vl:free',
-          'nvidia/nemotron-3.5-lightning:free',
-          'nvidia/nemotron-3-ultra-550b-a55b:free',
+          'openai/gpt-4o-mini',
           'openrouter/free'
         ]
       case 'dkp-pro':
@@ -171,7 +173,8 @@ export function getSmartAIProvider() {
 
         if (liveFreeSet.size > 0) {
           for (const id of liveFreeSet) {
-            if (!verifiedCandidates.includes(id) && verifiedCandidates.length < 6) {
+            if (BLOCKED_FREE_MODELS.has(id)) continue
+            if (!verifiedCandidates.includes(id) && verifiedCandidates.length < 4) {
               verifiedCandidates.push(id)
             }
           }

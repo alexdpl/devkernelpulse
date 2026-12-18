@@ -126,7 +126,7 @@ const servicesList: ServiceItem[] = [
     id: 'proof-of-code',
     category: 'free',
     icon: '&#128272;',
-    badge: 'VAULT MAINNET • +100 XP',
+    badge: 'VAULT SHA-256 • +100 XP',
     tierLabel: 'FREE',
     title: 'Blockchain Vault Ledger© (Proof of Code)',
     description:

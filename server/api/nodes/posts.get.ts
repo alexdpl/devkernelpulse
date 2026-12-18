@@ -126,7 +126,7 @@ export default defineEventHandler(async (event) => {
         u.id AS "authorId",
         COALESCE(u.username, 'alexdpl') AS "authorUsername",
         COALESCE(u.username, 'alexdpl') AS "authorName",
-        'DKP-VAULT-MAINNET-v2.8' AS "vaultNetwork"
+        'DKP-VAULT-v2.8' AS "vaultNetwork"
       FROM node_posts p
       LEFT JOIN nodes n ON p.node_id = n.id
       LEFT JOIN users u ON p.author_id = u.id

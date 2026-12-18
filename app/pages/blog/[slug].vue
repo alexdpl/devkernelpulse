@@ -845,7 +845,7 @@ function handleLike() {
                 </div>
                 <div class="bg-[#090d16] border border-slate-800/80 rounded-lg p-2.5 truncate">
                   <span class="text-slate-500">Network:</span>
-                  <span class="text-sky-400 font-bold ml-1">{{ vaultProof?.chainNetwork || 'DKP-VAULT-MAINNET-v2.8' }}</span>
+                  <span class="text-sky-400 font-bold ml-1">{{ vaultProof?.chainNetwork || 'DKP-VAULT-v2.8' }}</span>
                 </div>
                 <div class="bg-[#090d16] border border-slate-800/80 rounded-lg p-2.5 truncate">
                   <span class="text-slate-500">Merkle Root:</span>
