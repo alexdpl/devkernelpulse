@@ -287,6 +287,20 @@ export default defineEventHandler(async (event) => {
   let tier = 'GUEST'
   let keyRecord: any = null
 
+  if (db && rawApiKey) {
+    keyRecord = await verifyDkpApiKey(db, rawApiKey, true).catch(() => null)
+    if (keyRecord) {
+      const rawTier = String((keyRecord as any).tier || (keyRecord as any).role || 'FREE').toUpperCase()
+      tier = rawTier === 'ADMIN'
+        ? 'ADMIN'
+        : rawTier === 'ENTERPRISE'
+          ? 'ENTERPRISE'
+          : rawTier === 'PRO'
+            ? 'PRO'
+            : 'FREE'
+    }
+  }
+
   const hourlyLimit = TIER_HOURLY_LIMITS[tier] || TIER_HOURLY_LIMITS.GUEST
   const bucketId = keyRecord ? `key:${keyRecord.source}:${keyRecord.id}` : `ip:${clientIp}:${tier}`
   const rl = checkRateLimit(bucketId, hourlyLimit)

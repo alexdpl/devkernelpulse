@@ -13,7 +13,7 @@ const pageSize = 20
 const items = ref<any[]>([])
 const counts = ref({ all: 0, blog: 0, forum: 0, tool: 0 })
 const pagination = ref({ page: 1, limit: pageSize, totalItems: 0, totalPages: 1 })
-const telemetry = ref({ dbLatencyMs: 10, latestBlock: 0, network: 'DKP-Mainnet-SHA256' })
+const telemetry = ref({ dbLatencyMs: 0, latestBlock: 0, network: 'DKP-VAULT-v2.8' })
 
 const isLoading = ref(true)
 const copiedUid = ref('')

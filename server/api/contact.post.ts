@@ -86,7 +86,7 @@ export default defineEventHandler(async (event) => {
     sentinelName: 'sentinel_ai',
     headline: `Nuovo messaggio da ${name} (${email})`,
     bodyMarkdown: `**Oggetto:** ${subject}\n**Consenso GDPR:** ${gdprAcceptedAt}\n**Ticket ID:** #${ticketId ?? 'n/a'}\n\n---\n${message}`,
-    actionUrl: '[https://devkernelpulse.org/admin/mail](https://devkernelpulse.org/admin/mail)'
+    actionUrl: 'https://devkernelpulse.org/admin/mail'
   }).catch(() => null)
 
   return {

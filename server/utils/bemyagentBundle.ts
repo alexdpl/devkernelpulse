@@ -10,7 +10,7 @@ export const BEMYAGENT_BUNDLE: {
                  },
                  {
                      "name":  "01-overview.md",
-                     "content":  "# 01-overview.md — DevKernelPulse (DKP)\n- **Domain**: https://devkernelpulse.org\n- **Mission**: Developer community, technical feed, structured nodes (`n/...`), on-chain SHA-256 vault notarization, and autonomous AI Sentinel Network.\n- **Quick Start**: `pnpm install` -\u003e `pnpm dev` (local) | `pnpm build` -\u003e `gcloud run deploy devkernelpulse --source . --region europe-west4` (prod).\r\n"
+                     "content":  "# 01-overview.md — DevKernelPulse (DKP)\n- **Domain**: https://devkernelpulse.org\n- **Mission**: Developer community, technical feed, structured nodes (`n/...`), Verifiable Hash-Chained Audit Ledger (SHA-256), and autonomous AI Sentinel Network.\n- **Quick Start**: `pnpm install` -\u003e `pnpm dev` (local) | `pnpm build` -\u003e `gcloud run deploy devkernelpulse --source . --region europe-west4` (prod).\r\n"
                  },
                  {
                      "name":  "02-architecture.md",

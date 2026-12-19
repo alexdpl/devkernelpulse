@@ -168,7 +168,7 @@ export function getSmartAIProvider() {
         const liveFreeSet = await getLiveOpenRouterFreeModels(baseURL)
         const rawCandidates = getCandidateList(dkpModel)
         const verifiedCandidates = liveFreeSet.size > 0
-          ? rawCandidates.filter(m => m === 'openrouter/free' || liveFreeSet.has(m))
+          ? rawCandidates.filter(m => m === 'openrouter/free' || !m.endsWith(':free') || liveFreeSet.has(m))
           : rawCandidates
 
         if (liveFreeSet.size > 0) {

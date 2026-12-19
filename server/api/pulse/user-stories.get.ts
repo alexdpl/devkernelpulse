@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   if (!db) {
     return {
       success: true,
-      telemetry: { dbLatencyMs: 12, globalFeedTotal: 0, sections: { news: 0, ask: 0, show: 0, jobs: 0 } },
+      telemetry: { dbLatencyMs: 0, globalFeedTotal: 0, sections: { news: 0, ask: 0, show: 0, jobs: 0 } },
       stories: []
     }
   }
@@ -69,7 +69,7 @@ export default defineEventHandler(async (event) => {
   } catch {
     return {
       success: true,
-      telemetry: { dbLatencyMs: 12, globalFeedTotal: 0, sections: { news: 0, ask: 0, show: 0, jobs: 0 } },
+      telemetry: { dbLatencyMs: 0, globalFeedTotal: 0, sections: { news: 0, ask: 0, show: 0, jobs: 0 } },
       stories: []
     }
   }

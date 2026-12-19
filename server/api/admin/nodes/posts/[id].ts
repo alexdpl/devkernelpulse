@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
           title: row.title,
           content: row.content
         })
-        return { success: true, message: 'Thread notarizzato on-chain!', proof, vaultHash: proof.vaultHash }
+        return { success: true, message: 'Thread notarizzato su Audit Ledger!', proof, vaultHash: proof.vaultHash }
       }
 
       // Modifica completa dei campi del thread (incluso spostamento nodo)

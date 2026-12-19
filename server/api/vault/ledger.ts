@@ -82,7 +82,7 @@ export default defineEventHandler(async (event) => {
       items: [],
       counts: { all: 0, blog: 0, forum: 0, tool: 0 },
       pagination: { page: 1, limit, totalItems: 0, totalPages: 1 },
-      telemetry: { dbLatencyMs: 0, latestBlock: 0, network: 'DKP-Mainnet-SHA256' }
+      telemetry: { dbLatencyMs: 0, latestBlock: 0, network: 'DKP-VAULT-v2.8' }
     }
   }
 
@@ -445,7 +445,7 @@ export default defineEventHandler(async (event) => {
     telemetry: {
       dbLatencyMs: Math.max(1, Date.now() - startedAt),
       latestBlock,
-      network: 'DKP-Mainnet-SHA256'
+      network: 'DKP-VAULT-v2.8'
     }
   }
 })

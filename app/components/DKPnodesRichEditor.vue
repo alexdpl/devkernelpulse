@@ -442,7 +442,7 @@ async function runNodeAiAssist(mode: 'generate_draft' | 'expand' | 'security_aud
       } else if (mode !== 'seo_optimize' && res.result.content) {
         newPostContent.value = res.result.content
       }
-      aiFeedback.value = `Pronto (${res.source || 'DKP Ai Nexus'})`
+      aiFeedback.value = res.source === 'dkp-sentinel-heuristic' ? 'Bozza rapida locale (AI momentaneamente occupata)' : 'Pronto con DKP Nexus AI'
     }
   } catch (err: any) {
     aiFeedback.value = err?.statusCode === 524 || err?.response?.status === 524 ? 'Generazione lenta, riprova tra qualche secondo.' : 'Errore AI temporaneo, riprova.'

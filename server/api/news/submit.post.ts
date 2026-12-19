@@ -1,22 +1,23 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import * as sessionUtils from '~~/server/utils/session'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import { sentinelAuditCrawlerItem } from '~~/server/utils/dkpCrawlerService'
 import { resolveNewsTable } from '~~/server/utils/dkpNewsRepo'
 
-async function resolveCurrentUser(event: any) {
-  const s = sessionUtils as Record<string, any>
-  const fn = s.getSessionUser || s.getUserSession || s.getDkpSessionUser || s.getAuthUser || s.verifySession
-  if (typeof fn === 'function') {
-    const res = await fn(event).catch(() => null)
-    return res?.user || res || null
-  }
-  return event.context?.user || null
+function slugifyNewsTitle(raw: string): string {
+  const base = String(raw || 'signal')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72)
+  return `${base || 'signal'}-${Date.now().toString(36)}`
 }
 
 export default defineEventHandler(async (event) => {
-  const user = await resolveCurrentUser(event)
+  const user = extractDkpUserFromEvent(event) || (event.context?.user as any) || null
   if (!user || !user.id) {
     throw createError({ statusCode: 401, statusMessage: 'Effettua il login per inviare un link e guadagnare +25 XP.' })
   }
@@ -42,12 +43,14 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  const authorName = String(user.username || 'dkp_builder').trim().replace(/^@+/, '')
+  const externalId = `user-${user.id}-${Date.now()}`
   const audit = sentinelAuditCrawlerItem({
-    externalId: `user-${user.id}-${Date.now()}`,
+    externalId,
     title,
     url: cleanUrl,
     domain,
-    author: user.username || 'dkp_builder',
+    author: authorName,
     points: 5,
     commentsCount: 0,
     feedChannel: channel as any,
@@ -61,45 +64,55 @@ export default defineEventHandler(async (event) => {
 
   const db = await getDb()
   const meta = await resolveNewsTable()
-  if (!db || !meta) throw createError({ statusCode: 500, statusMessage: 'Database non disponibile' })
+  if (!db || !meta) throw createError({ statusCode: 500, statusMessage: 'Database non disponibile.' })
 
   const tblIdent = sql.identifier(meta.tableName)
   const cols = meta.columns
   const authorCol = cols.has('author') ? 'author' : (cols.has('by') ? 'by' : null)
   const scoreCol = cols.has('points') ? 'points' : (cols.has('score') ? 'score' : null)
+  const storySlug = slugifyNewsTitle(title)
+  const syntheticHnId = -(Math.floor(Date.now() / 100) * 100 + Math.floor(Math.random() * 99))
 
-  const insertCols = [
-    sql.identifier('title'),
-    sql.identifier('url'),
-    sql.identifier('feed_channel'),
-    sql.identifier('source_provider'),
-    sql.identifier('sentinel_verified'),
-    sql.identifier('sentinel_hash')
-  ]
-  const insertVals = [
-    sql`${title}`,
-    sql`${cleanUrl}`,
-    sql`${channel}`,
-    sql`${'COMMUNITY_LINK'}`,
-    sql`TRUE`,
-    sql`${audit.sha256}`
-  ]
+  const insertCols = [sql.identifier('title')]
+  const insertVals = [sql`${title}`]
+
+  if (cols.has('url')) { insertCols.push(sql.identifier('url')); insertVals.push(sql`${cleanUrl}`) }
+  if (cols.has('original_url')) { insertCols.push(sql.identifier('original_url')); insertVals.push(sql`${cleanUrl}`) }
+  if (cols.has('slug')) { insertCols.push(sql.identifier('slug')); insertVals.push(sql`${storySlug}`) }
+  if (cols.has('hn_id')) { insertCols.push(sql.identifier('hn_id')); insertVals.push(sql`${syntheticHnId}`) }
+  if (cols.has('external_id')) { insertCols.push(sql.identifier('external_id')); insertVals.push(sql`${externalId}`) }
+  if (cols.has('feed_channel')) { insertCols.push(sql.identifier('feed_channel')); insertVals.push(sql`${channel}`) }
+  if (cols.has('category')) { insertCols.push(sql.identifier('category')); insertVals.push(sql`${channel}`) }
+  if (cols.has('type')) { insertCols.push(sql.identifier('type')); insertVals.push(sql`${channel === 'feed' ? 'news' : channel}`) }
+  if (cols.has('source_provider')) { insertCols.push(sql.identifier('source_provider')); insertVals.push(sql`${'COMMUNITY_LINK'}`) }
+  if (cols.has('sentinel_verified')) { insertCols.push(sql.identifier('sentinel_verified')); insertVals.push(sql`TRUE`) }
+  if (cols.has('sentinel_hash')) { insertCols.push(sql.identifier('sentinel_hash')); insertVals.push(sql`${audit.sha256}`) }
   if (cols.has('domain')) { insertCols.push(sql.identifier('domain')); insertVals.push(sql`${domain}`) }
-  if (authorCol) { insertCols.push(sql.identifier(authorCol)); insertVals.push(sql`${String(user.username || 'dkp_builder')}`) }
+  if (authorCol) { insertCols.push(sql.identifier(authorCol)); insertVals.push(sql`${authorName}`) }
+  if (cols.has('hn_by')) { insertCols.push(sql.identifier('hn_by')); insertVals.push(sql`${authorName}`) }
+  if (cols.has('author_id') && Number(user.id) > 0) { insertCols.push(sql.identifier('author_id')); insertVals.push(sql`${Number(user.id)}`) }
   if (scoreCol) { insertCols.push(sql.identifier(scoreCol)); insertVals.push(sql`5`) }
-  if (cols.has('type')) { insertCols.push(sql.identifier('type')); insertVals.push(sql`${channel}`) }
+  if (cols.has('hn_points')) { insertCols.push(sql.identifier('hn_points')); insertVals.push(sql`5`) }
   if (cols.has('created_at')) { insertCols.push(sql.identifier('created_at')); insertVals.push(sql`NOW()`) }
 
-  await db.execute(sql`
-    INSERT INTO ${tblIdent} (${sql.join(insertCols, sql`, `)})
-    VALUES (${sql.join(insertVals, sql`, `)});
-  `)
+  try {
+    await db.execute(sql`
+      INSERT INTO ${tblIdent} (${sql.join(insertCols, sql`, `)})
+      VALUES (${sql.join(insertVals, sql`, `)});
+    `)
+  } catch (err: any) {
+    console.error('[NEWS SUBMIT ERROR]', err)
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'Impossibile salvare il segnale in questo momento. Riprova tra qualche secondo.'
+    })
+  }
 
   await db.execute(sql`
     UPDATE users
     SET xp = COALESCE(xp, 0) + 25,
         karma = COALESCE(karma, 0) + 5
-    WHERE id = ${user.id};
+    WHERE id = ${Number(user.id)};
   `).catch(() => null)
 
   return {

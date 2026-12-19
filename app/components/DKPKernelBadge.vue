@@ -24,10 +24,10 @@ let leaveTimer: number | null = null
 
 const isExpanded = computed(() => isHovered.value || isPinned.value)
 
-const loadTime = ref<string>('118ms')
-const dbLatency = ref<number>(12)
+const loadTime = ref<string>('—')
+const dbLatency = ref<number | null>(null)
 const dbStatus = ref<string>('CONNECTED')
-const vaultBlock = ref<string>('#104829')
+const vaultBlock = ref<string>('—')
 
 const currentUser = computed(() => {
   if (isRef(auth.currentUser)) return auth.currentUser.value
@@ -108,21 +108,15 @@ async function syncTelemetryData(forceXp = false) {
   }
 
   try {
-    if (isAdmin.value) {
-      const diag: any = await $dkpAdmin('/api/admin/diagnostic')
-      if (diag?.success) {
-        dbStatus.value = diag.dbStatus || 'CONNECTED'
-        dbLatency.value = Number(diag.latencyMs || 12)
-      }
-    } else {
-      const t0 = performance.now()
-      await $fetch('/api/nodes/tree')
-      const elapsed = Math.max(8, Math.round(performance.now() - t0))
-      dbLatency.value = Math.min(elapsed, 95)
-      dbStatus.value = 'CONNECTED'
+    const res: any = await $fetch('/api/public/metrics')
+    const rawLat = res?.database?.latencyMs ?? res?.latencyMs ?? res?.db?.latencyMs
+    if (typeof rawLat === 'number' && Number.isFinite(rawLat) && rawLat >= 0) {
+      dbLatency.value = Math.round(rawLat)
     }
+    dbStatus.value = (res?.database?.badge || res?.dbStatus) ? String(res?.database?.badge || res?.dbStatus) : 'CONNECTED'
+    if (res?.vaultBlock) vaultBlock.value = String(res.vaultBlock)
   } catch {
-    dbStatus.value = 'CONNECTED'
+    dbStatus.value = 'UNAVAILABLE'
   }
 }
 
@@ -265,7 +259,7 @@ onUnmounted(() => {
             </div>
             <div class="flex justify-between items-center">
               <span class="text-slate-400">🗄️ Neon DB (Pure SQL):</span>
-              <span class="text-cyan-300 font-extrabold">{{ dbLatency }}ms &bull; {{ dbStatus }}</span>
+              <span class="text-cyan-300 font-extrabold">{{ dbLatency !== null ? `${dbLatency}ms` : '—' }} &bull; {{ dbStatus }}</span>
             </div>
             <div class="flex justify-between items-center">
               <span class="text-slate-400">📧 DKP Mail Nexus 2.8:</span>
@@ -314,7 +308,7 @@ onUnmounted(() => {
         <span class="text-slate-700 text-xs">|</span>
         <span class="text-[11px] font-bold text-amber-300 whitespace-nowrap">Lv.{{ displayLevel }}</span>
         <span class="text-slate-700 text-xs">|</span>
-        <span class="text-[11px] font-bold text-cyan-300 whitespace-nowrap">{{ dbLatency }}ms</span>
+        <span class="text-[11px] font-bold text-cyan-300 whitespace-nowrap">{{ dbLatency !== null ? `${dbLatency}ms` : '—' }}</span>
         <span class="text-slate-700 text-xs">|</span>
         <span class="text-[10px] font-extrabold text-violet-300 whitespace-nowrap">SENTINEL</span>
       </div>

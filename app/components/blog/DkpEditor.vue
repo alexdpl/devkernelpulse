@@ -482,7 +482,7 @@ async function runAiAssist(mode: 'generate_draft' | 'expand' | 'security_audit' 
       }
 
       syncToParent()
-      aiStatusMessage.value = `Completato (${res.source || 'AI Engine'})`
+      aiStatusMessage.value = res.source === 'dkp-sentinel-heuristic' ? 'Bozza rapida locale (AI momentaneamente occupata)' : 'Completato con DKP Nexus AI'
     }
   } catch (err: any) {
     aiStatusMessage.value = err?.statusCode === 524 || err?.response?.status === 524 ? 'Generazione lenta, riprova tra qualche secondo.' : 'Errore AI temporaneo, riprova.'

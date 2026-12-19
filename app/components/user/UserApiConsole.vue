@@ -116,7 +116,7 @@ function copyToClipboard(text: string) {
         <select v-model="selectedRole" class="bg-[#020420] border border-slate-800 px-4 py-3 rounded-xl text-slate-100 text-xs font-mono outline-none focus:border-cyan-500 transition-all">
           <option value="PRO">PRO Tier (1000 req/m)</option>
           <option value="ENTERPRISE">ENTERPRISE Tier (Unlimited)</option>
-          <option value="DEVELOPER">FREE Tier (100 req/m)</option>
+          <option value="DEVELOPER">FREE Tier (100 req/ora)</option>
         </select>
       </div>
 

@@ -9,7 +9,7 @@ const currentUser = computed(() => {
 
 const userPosts = ref<any[]>([])
 const telemetry = ref<any>({
-  dbLatencyMs: 12,
+  dbLatencyMs: 0,
   userStoriesCount: 0,
   userPointsTotal: 0,
   userXpEarned: 0,

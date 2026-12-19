@@ -3,30 +3,26 @@ import { ref, onMounted } from 'vue'
 
 const telemetry = ref({
   dbStatus: 'CONNECTED',
-  latencyMs: 12,
+  latencyMs: null as number | null,
   sentinelMode: 'ACTIVE • SAST STRICT',
   armorStatus: 'PROTECTED • L7 WAF',
-  vaultBlock: '#104829',
+  vaultBlock: '',
   storiesCount: 0
 })
 
 onMounted(async () => {
   try {
-    const res: any = await $dkpAdmin('/api/admin/diagnostic')
-    if (res?.success) {
-      telemetry.value.dbStatus = res.dbStatus || 'CONNECTED'
-      telemetry.value.latencyMs = Number(res.latencyMs || 12)
-      telemetry.value.storiesCount = Number(res.counts?.stories || 0)
-      return
+    const res: any = await $fetch('/api/public/metrics')
+    const rawLat = res?.database?.latencyMs ?? res?.latencyMs ?? res?.db?.latencyMs
+    if (typeof rawLat === 'number' && Number.isFinite(rawLat) && rawLat >= 0) {
+      telemetry.value.latencyMs = Math.round(rawLat)
     }
-  } catch {}
-
-  try {
-    const t0 = performance.now()
-    await $fetch('/api/nodes/tree')
-    telemetry.value.latencyMs = Math.min(95, Math.max(8, Math.round(performance.now() - t0)))
-    telemetry.value.dbStatus = 'CONNECTED'
-  } catch {}
+    if (res?.database?.badge || res?.dbStatus) telemetry.value.dbStatus = String(res?.database?.badge || res?.dbStatus)
+    if (res?.counts?.stories !== undefined) telemetry.value.storiesCount = Number(res.counts.stories || 0)
+    if (res?.vaultBlock) telemetry.value.vaultBlock = String(res.vaultBlock)
+  } catch {
+    telemetry.value.dbStatus = 'UNAVAILABLE'
+  }
 })
 </script>
 
@@ -40,7 +36,7 @@ onMounted(async () => {
         </div>
         <div class="flex items-center gap-3 text-slate-400">
           <span>KERNEL: <strong class="text-emerald-400">v2.8.0-PURE-SQL-NEXT</strong></span>
-          <span>PING: <strong class="text-cyan-300">{{ telemetry.latencyMs }}ms</strong></span>
+          <span>PING: <strong class="text-cyan-300">{{ telemetry.latencyMs !== null ? `${telemetry.latencyMs}ms` : '—' }}</strong></span>
         </div>
       </div>
 
@@ -69,7 +65,7 @@ onMounted(async () => {
             <span class="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 text-[9px] font-bold">SHA-256</span>
           </div>
           <div class="text-white font-bold text-xs">Proof-of-Code Notary</div>
-          <div class="text-[10px] text-slate-400">Merkle Root &bull; Block {{ telemetry.vaultBlock }}</div>
+          <div class="text-[10px] text-slate-400">{{ telemetry.vaultBlock ? `Merkle Root • Block ${telemetry.vaultBlock}` : 'Hash-Chained Audit Ledger' }}</div>
         </div>
 
         <div class="bg-[#02050e] border border-amber-500/35 rounded-xl p-3.5 flex flex-col justify-between gap-1.5">

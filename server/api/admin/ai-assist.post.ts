@@ -287,7 +287,7 @@ export default defineEventHandler(async (event) => {
       };
     }
   } catch (err: any) {
-    (globalThis as any).__dkpLastAiErr = String(err?.message || err).slice(0, 120); console.error('[ai-assist] FALLBACK ATTIVATO:', err?.message || err);
+    console.error('[ai-assist] FALLBACK ATTIVATO:', err?.message || err);
   }
 
   const cleanTags = Array.from(new Set([

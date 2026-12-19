@@ -159,7 +159,7 @@ export default defineEventHandler(async (event) => {
     return {
       success: true,
       message: vaultProof
-        ? `Thread pubblicato e notarizzato On-Chain (Block #${vaultProof.blockNumber})! +${rewardXp} XP ?`
+        ? `Thread pubblicato e notarizzato su Audit Ledger (Block #${vaultProof.blockNumber})! +${rewardXp} XP ?`
         : `Thread pubblicato con successo! +${rewardXp} XP ?`,
       data: newPost,
       vaultProof,

@@ -137,7 +137,7 @@ export default defineEventHandler(async (event) => {
 
     const syntheticHnId = -(Math.floor(Date.now() / 100) * 100 + Math.floor(Math.random() * 99))
     const storySlug = slugifyTitle(title)
-    const safeUrl = rawUrl || `[https://devkernelpulse.org/item/$](https://devkernelpulse.org/item/$){storySlug}`
+    const safeUrl = rawUrl || `https://devkernelpulse.org/item/${storySlug}`
     const vaultHash = notarizeSha256
       ? createHash('sha256')
           .update(`DKP-PULSE|${type}|${author}|${title}|${safeUrl}|${content}|${Date.now()}`)

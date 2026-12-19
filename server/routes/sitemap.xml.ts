@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
       } catch {}
 
       try {
-        const blogRes = await db.execute(sql`SELECT * FROM dkp_blog_posts ORDER BY id DESC LIMIT 1000`)
+        const blogRes = await db.execute(sql`SELECT * FROM blog_posts WHERE slug IS NOT NULL AND slug <> '' AND UPPER(COALESCE(status, 'PUBLISHED')) = 'PUBLISHED' ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 1000`)
         const blogRows = Array.isArray(blogRes) ? blogRes : (blogRes as any)?.rows ?? []
         for (const row of blogRows) {
           if (!row?.slug) continue
@@ -78,9 +78,9 @@ export default defineEventHandler(async (event) => {
             priority: '0.85'
           })
         }
-      } catch {}
+      } catch (err) { console.warn('[sitemap] blog_posts error:', err) }
     }
-  } catch {}
+  } catch (err) { console.warn('[sitemap] db error:', err) }
 
   const urlNodes = entries
     .map((entry) => {
