@@ -36,11 +36,26 @@ const isLoggedIn = computed(() =>
   Boolean(auth && auth.user && typeof auth.user === 'object' && 'value' in auth.user && auth.user.value)
 )
 
+function stripHtmlTags(input: string): string {
+  let result = ''
+  let depth = 0
+  for (const ch of input) {
+    if (ch === '<') {
+      depth++
+    } else if (ch === '>' && depth > 0) {
+      depth--
+    } else if (depth === 0) {
+      result += ch
+    }
+  }
+  return result.trim()
+}
+
 const cleanHeaderTag = computed(() =>
-  String(props.categoryTag || 'BIBLIOGRAFIA TECNICA • LETTURE CONSIGLIATE')
+  stripHtmlTags(
+    String(props.categoryTag || 'BIBLIOGRAFIA TECNICA • LETTURE CONSIGLIATE')
     .replace(/&bull;|&#8226;/gi, '•')
-    .replace(/<[^>]*>/g, '')
-    .trim()
+  )
 )
 
 function normalizeBookUrl(rawUrl?: string): string {
