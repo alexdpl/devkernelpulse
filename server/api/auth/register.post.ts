@@ -8,6 +8,7 @@ import {
   syncCrossSubdomainSessionCookie,
   signDkpSessionToken
 } from '~~/server/utils/session'
+import { recordFunnelEventFromEvent } from '~~/server/utils/dkpFunnel'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -113,6 +114,7 @@ export default defineEventHandler(async (event) => {
     }
 
     syncCrossSubdomainSessionCookie(event, sessionUser)
+    recordFunnelEventFromEvent(event, { eventType: 'signup', path: '/api/auth/register', userId: Number(createdUser.id), refId: 'email' })
     const signedToken = signDkpSessionToken(sessionUser)
 
     return {

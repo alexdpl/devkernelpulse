@@ -6,7 +6,8 @@ import DkpLayout from '~/components/DkpLayout.vue'
 
 useDkpSeo({
   title: 'Invia Segnale HN — DevKernelPulse v2.8.0-PURE-SQL-NEXT',
-  description: 'Pubblica notizie Tech Feed, domande Ask DKP, progetti Show DKP o offerte Tech Jobs nel Kernel Pure SQL di DevKernelPulse.'
+  description: 'Pubblica notizie Tech Feed, domande Ask DKP, progetti Show DKP o offerte Tech Jobs nel Kernel Pure SQL di DevKernelPulse.',
+  canonicalPath: "/submit"
 })
 
 const router = useRouter()

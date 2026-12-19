@@ -1,4 +1,7 @@
-﻿# 06-implementation-plan.md — Milestones
+# 06-implementation-plan.md - Milestones (Updated 2026-12-19)
 - [x] Milestone 1: Production Auth stabilization, DB Pure SQL alignment, Ghost user cleanup.
 - [x] Milestone 2.1: Seed 4 Sentinels, Brevo SMTP mailer, endpoint triggers (`posts`, `comments`, `nodes`).
-- [ ] Milestone 2.2: Deploy TTEV + CDM Sentinel upgrade, verify Brevo SMTP delivery, connect OpenUI Studio to `/api/admin/bemyagent`.
+- [x] Milestone 2.2: SEO alignment (`sitemap.xml` on `blog_posts`, slim `llms.txt`, `robots.txt`), Audit Ledger terminology, real telemetry (`/api/public/metrics`), OpenRouter primary `openai/gpt-4o-mini`, `news/submit` & `pulse/submit` fixes, API key tier enforcement (`FREE: 100 req/h`), CodeQL #526 fix, and Nexus SSRF guard (`nexusSsrfGuard.ts`).
+- [x] Milestone 2.3: Admin Metrics Funnel (`/admin/metrics`, cookieless `dkp_funnel_events` human vs crawler + `?s=` channels + `signup`/`api_key_created`/`api_first_call` hooks), telemetry table fixes, `HttpOnly`-only `dkp_session` auth (removed `dkp_token` & `localStorage` auth token), closed OAuth stubs & `vault/keys.ts` auth, 1x `scrypt` `apiGateway.ts` (no `?apiKey=`), `FREE` default API key tier, Cloudflare cache-safe SSR cookie defaults & private `routeRules`, removed fake `blockOnHighRisk` toggle.
+- [ ] Milestone 2.4: Monitor Cloudflare edge cache hit rate post-deploy, verify `/admin/metrics` with live events, clear remaining DB `on-chain` excerpts/node titles, align rate-limit copy in `docs/api.vue` & `UserApiConsole.vue`.
+- [ ] Milestone 3 (Proprietary Tools): Proof Badge for README/CI -> `BEMYAGENT.md` Validator -> Swarm Review API (40 Sentinels) -> Code/Knowledge GraphRAG on Sentinel Network.

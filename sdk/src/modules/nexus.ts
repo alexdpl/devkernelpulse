@@ -6,7 +6,6 @@ export interface NexusExecuteOptions {
   url: string;
   headers?: Record<string, string>;
   body?: Record<string, any> | string;
-  blockOnHighRisk?: boolean;
 }
 
 export interface SentinelMonitorReport {
@@ -59,8 +58,7 @@ export class NexusModule {
     const res = await this.send({
       method: 'GET',
       url: targetUrl,
-      headers,
-      blockOnHighRisk: true
+      headers
     });
 
     return {

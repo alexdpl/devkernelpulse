@@ -62,7 +62,7 @@ export default defineEventHandler(async (event) => {
       points: rewardXp
     }).catch(() => {})
 
-    setCookie(event, cookieName, 'true', { maxAge: 60 * 60 * 24 }) // 24 ore
+    setCookie(event, cookieName, 'true', { maxAge: 60 * 60 * 24, path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' }) // 24 ore
 
     return { 
       success: true, 

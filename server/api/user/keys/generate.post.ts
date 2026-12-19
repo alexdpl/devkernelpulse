@@ -4,6 +4,7 @@ import { randomBytes, scryptSync } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
 
 const MAX_ACTIVE_KEYS_PER_USER = 5
 
@@ -43,7 +44,7 @@ export default defineEventHandler(async (event) => {
 
     // 1. Verifica utente autenticato e ruolo reale su Neon DB (anti-privilege escalation)
     const userRes = await db.execute(sql`
-      SELECT id, role
+      SELECT id, username, email, role
       FROM users
       WHERE id = ${userId}
       LIMIT 1;
@@ -56,13 +57,34 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const isDbAdmin = String(dbUser.role || '').toUpperCase() === 'ADMIN'
-    const requestedRole = String(body.role || 'PRO').trim().toUpperCase()
+    const isDbAdmin = isServerSuperAdmin({ role: dbUser.role, username: dbUser.username })
+    const requestedRole = String(body.role || '').trim().toUpperCase()
+    const allowedAdminRoles = new Set(['ADMIN', 'ENTERPRISE', 'PRO', 'STARTER', 'FREE'])
 
-    // Solo un vero ADMIN su DB può generare una chiave ADMIN; agli altri viene assegnato PRO o USER
-    const safeRole = isDbAdmin && requestedRole === 'ADMIN'
-      ? 'ADMIN'
-      : (requestedRole === 'USER' ? 'USER' : 'PRO')
+    let safeRole = 'FREE'
+    if (isDbAdmin) {
+      safeRole = allowedAdminRoles.has(requestedRole) ? requestedRole : 'PRO'
+    } else if (requestedRole !== 'FREE' && dbUser.email) {
+      // Eleva il tier solo se esiste una licenza attiva reale associata all'email (fail-closed a FREE)
+      const licRes = await db.execute(sql`
+        SELECT LOWER(COALESCE(product_id, '')) AS "productId"
+        FROM licenses
+        WHERE LOWER(COALESCE(customer_email, '')) = LOWER(${String(dbUser.email)})
+          AND LOWER(COALESCE(status, '')) = 'active'
+        LIMIT 20;
+      `).catch(() => [])
+      const licRows = extractRows(licRes)
+      const hasEnterprise = licRows.some((r) => String(r.productId || '').includes('enterprise'))
+      const hasPro = licRows.some((r) => {
+        const pid = String(r.productId || '')
+        return pid === 'pro' || pid.includes('-pro') || pid.includes('_pro') || (pid.includes('sentinel') && pid.includes('pro'))
+      })
+      if (hasEnterprise) {
+        safeRole = requestedRole === 'PRO' ? 'PRO' : 'ENTERPRISE'
+      } else if (hasPro) {
+        safeRole = 'PRO'
+      }
+    }
 
     // 2. Assicura schema tabella api_keys (Pure SQL)
     await db.execute(sql`
@@ -70,7 +92,7 @@ export default defineEventHandler(async (event) => {
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL,
         usage_count INTEGER NOT NULL DEFAULT 0,
-        role VARCHAR(32) NOT NULL DEFAULT 'PRO',
+        role VARCHAR(32) NOT NULL DEFAULT 'FREE',
         status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
         name VARCHAR(120) NOT NULL DEFAULT 'Default Production API Key',
         key_hash TEXT NOT NULL,

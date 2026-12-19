@@ -1,6 +1,6 @@
 import { getRoleHomeRoute } from '~/utils/rbac'
 // app/composables/useAuthCore.ts
-import { ref, computed, useState, useCookie, useRouter } from '#imports'
+import { ref, computed, useState, useRouter } from '#imports'
 
 export interface DkpUser {
   id: number
@@ -20,12 +20,8 @@ const currentUser = ref<DkpUser | null>(null)
 const isAuthModalOpen = ref(false)
 
 export function getDkpAuthToken(): string {
-  if (import.meta.client) {
-    const lsToken = localStorage.getItem('dkp_auth_token')
-    if (lsToken) return lsToken
-  }
-  const tokenCookie = useCookie<string | null>('dkp_token')
-  return tokenCookie.value || ''
+  // Autenticazione gestita solo tramite cookie HttpOnly dkp_session (nessun token leggibile da JS)
+  return ''
 }
 
 
@@ -34,19 +30,7 @@ let __dkpXpListenerBound = false
 export async function syncUserXp() {
   if (!import.meta.client || !currentUser.value) return null
   try {
-    const token = getDkpAuthToken()
-    const headers: Record<string, string> = {}
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`
-      headers['x-dkp-token'] = token
-    }
-    if (currentUser.value?.username) {
-      headers['x-dkp-user'] = JSON.stringify({
-        id: currentUser.value.id,
-        username: currentUser.value.username
-      })
-    }
-    const res: any = await $fetch('/api/user/xp-sync', { headers }).catch(() => null)
+    const res: any = await $fetch('/api/user/xp-sync', { credentials: 'include' }).catch(() => null)
     if (res?.success && typeof res.xp === 'number' && currentUser.value) {
       currentUser.value = {
         ...currentUser.value,
@@ -73,10 +57,10 @@ export function useAuthCore() {
   async function initAuth() {
     if (!import.meta.client) return
 
-    const token = getDkpAuthToken()
     try {
+      localStorage.removeItem('dkp_auth_token')
       const data = await $fetch<{ authenticated: boolean; user: DkpUser | null }>('/api/auth/me', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        credentials: 'include'
       })
 
       if (data?.authenticated && data?.user) {
@@ -92,8 +76,6 @@ export function useAuthCore() {
         currentUser.value = null
         localStorage.removeItem('dkp_session_user')
         localStorage.removeItem('dkp_auth_token')
-        const tokenCookie = useCookie<string | null>('dkp_token')
-        tokenCookie.value = null
         return
       }
     } catch {
@@ -162,15 +144,7 @@ export function useAuthCore() {
 
     if (import.meta.client) {
       localStorage.setItem('dkp_session_user', JSON.stringify(userData))
-      if (res.token) {
-        localStorage.setItem('dkp_auth_token', res.token)
-        const tokenCookie = useCookie<string | null>('dkp_token', {
-          path: '/',
-          maxAge: 60 * 60 * 24 * 7,
-          sameSite: 'lax'
-        })
-        tokenCookie.value = res.token
-      }
+      localStorage.removeItem('dkp_auth_token')
     }
 
     closeAuthModal()
@@ -194,10 +168,8 @@ export function useAuthCore() {
     if (import.meta.client) {
       localStorage.removeItem('dkp_session_user')
       localStorage.removeItem('dkp_auth_token')
-      const tokenCookie = useCookie<string | null>('dkp_token', { path: '/' })
-      tokenCookie.value = null
     }
-    await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    await $fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
     const router = useRouter()
     await router.push('/')
   }

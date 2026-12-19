@@ -2,7 +2,7 @@
 <script setup lang="ts">
 useDkpSeo({
   title: 'Chi Siamo — DevKernelPulse Ecosistema SaaS & Kernel v2.8.0 Pure SQL',
-  description: 'Scopri l\'evoluzione di DevKernelPulse: Ecosistema SaaS alimentato da DKP Kernel v2.8.0 Pure SQL, DKP AI Nexus, Sentinel Network, Nexus API Explorer e Blockchain Vault Ledger, alimentato da DKP Kernel v2.8.0-PURE-SQL-NEXT.',
+  description: "Scopri DevKernelPulse: ecosistema developer con DKP Kernel v2.8 Pure SQL, Sentinel Network, Nexus API Explorer e Audit Ledger SHA-256.",
   type: 'website',
   canonicalPath: '/about'
 })

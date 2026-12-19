@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 useDkpSeo({
   title: 'Impostazioni Kernel, API Keys & Sentinel Network — DevKernelPulse v2.8.0',
   description:
-    'Gestisci le tue chiavi API dkp_live_..., verifica lo stato del Sentinel Network (DocKeeper, ArchGuard, Ruflo Ready), accedi alla SDK v1.2.0 e configura le preferenze del Kernel v2.8.0.',
+    "Gestisci chiavi API dkp_live_..., stato del Sentinel Network (DocKeeper, ArchGuard), SDK v1.2.0 e preferenze account DevKernelPulse.",
   noindex: true,
   canonicalPath: '/settings'
 })

@@ -5,7 +5,8 @@ import { ref, computed, onMounted } from 'vue'
 useHead({
   title: 'DKP API Console v2.8 — DevKernelPulse',
   meta: [
-    { name: 'description', content: 'Console di controllo API, metriche di traffico Pure SQL, latenza Nitro Engine v2.8 e gestione chiavi di accesso.' }
+    { name: 'description', content: 'Console di controllo API, metriche di traffico Pure SQL, latenza Nitro Engine v2.8 e gestione chiavi di accesso.' },
+    { name: 'robots', content: 'noindex,nofollow' }
   ]
 })
 

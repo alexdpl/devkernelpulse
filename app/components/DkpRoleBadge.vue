@@ -13,7 +13,7 @@ const props = defineProps<{
 
 const isSentinel = computed(() => {
   const u = String(props.username || '').toLowerCase()
-  return Boolean(props.isBot) || ['sentinel_ai', 'guardian_bot', 'snippet_master', 'security_watch'].includes(u)
+  return Boolean(props.isBot) || ['sentinel_ai', 'guardian_bot', 'snippet_master', 'security_watch', 'sentinel_archguard', 'sentinel_dockeeper'].includes(u)
 })
 
 const normalized = computed(() => normalizeDkpRole(props.role, props.username))

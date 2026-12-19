@@ -77,6 +77,16 @@ export default defineEventHandler(async (event) => {
       return
     }
 
+    // Evita doppia verifica/incremento se apiGateway ha gia validato la richiesta (/api/v1/*)
+    if (event.context.apiKey) {
+      return
+    }
+
+    // Evita doppia verifica/incremento se apiGateway ha gia validato la richiesta (/api/v1/*)
+    if (event.context.apiKey) {
+      return
+    }
+
     if (!apiKey) {
       return
     }
@@ -198,6 +208,6 @@ export default defineEventHandler(async (event) => {
     if (error?.statusCode) {
       throw error
     }
-    console.error('❌ Errore critico in v2.6 Rate Limit API:', error?.message)
+    console.error('❌ Errore critico in v2.8 Rate Limit API:', error?.message)
   }
 })

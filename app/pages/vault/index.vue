@@ -4,7 +4,8 @@ import DkpVaultLedgerView from '~/components/vault/DkpVaultLedgerView.vue'
 
 useDkpSeo({
   title: 'Blockchain Vault Ledger — DevKernelPulse v2.8.0-PURE-SQL-NEXT',
-  description: 'Registro pubblico unificato di notarizzazione crittografica SHA-256 per Editorial Blog, Forum/Thread e Tool Ecosystem su DevKernelPulse.'
+  description: 'Registro pubblico unificato di notarizzazione crittografica SHA-256 per Editorial Blog, Forum/Thread e Tool Ecosystem su DevKernelPulse.',
+  canonicalPath: '/vault'
 })
 </script>
 

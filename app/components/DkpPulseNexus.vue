@@ -10,34 +10,12 @@ const currentUser = computed(() => {
 })
 
 const isLogged = computed(() => {
-  if (auth.isAuthenticated?.value || auth.isAuthenticated) return true
-  if (currentUser.value?.id || currentUser.value?.username || currentUser.value?.email) return true
-
-  if (typeof document !== 'undefined') {
-    const match = document.cookie.match(/(?:^|;\s*)dkp_session=([^;]*)/)
-    if (match && match[1]) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(match[1]))
-        if (parsed && (parsed.username || parsed.id)) return true
-      } catch {}
-    }
-  }
-  return false
+  const authFlag = isRef(auth.isAuthenticated) ? auth.isAuthenticated.value : auth.isAuthenticated
+  if (Boolean(authFlag)) return true
+  return Boolean(currentUser.value?.id || currentUser.value?.username || currentUser.value?.email)
 })
 
-const userName = computed(() => {
-  if (currentUser.value?.username) return currentUser.value.username
-  if (typeof document !== 'undefined') {
-    const match = document.cookie.match(/(?:^|;\s*)dkp_session=([^;]*)/)
-    if (match && match[1]) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(match[1]))
-        if (parsed?.username) return parsed.username
-      } catch {}
-    }
-  }
-  return 'Socio'
-})
+const userName = computed(() => currentUser.value?.username || 'Socio')
 
 const userRole = computed(() => {
   const role = currentUser.value?.role?.toLowerCase()

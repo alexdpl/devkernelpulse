@@ -11,6 +11,10 @@ const route = useRoute()
 const router = useRouter()
 
 const currentPage = computed(() => Math.max(1, parseInt(route.params.page as string) || 1))
+
+useSeoMeta({
+  description: () => `Pagina ${currentPage.value} del Blog Vault DevKernelPulse: gli articoli tecnici e deep-dive architetturali pubblicati di recente.`
+})
 const itemsPerPage = 15
 
 // 1. Fetch agganciato al BLOG interno

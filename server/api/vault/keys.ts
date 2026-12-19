@@ -1,22 +1,21 @@
 // server/api/user/keys.ts
 import { randomBytes } from 'node:crypto'
+import { defineEventHandler, getMethod, readBody, getQuery, createError } from 'h3'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 export default defineEventHandler(async (event) => {
+  const sessionUser = extractDkpUserFromEvent(event)
+  if (!sessionUser?.id) {
+    throw createError({ statusCode: 401, statusMessage: 'Autenticazione richiesta.' })
+  }
+
   const method = getMethod(event)
   const storage = useStorage('db:user:apikeys')
-  const userId = 'alexdpl'
+  const userId = String(sessionUser.id)
   const userStorageKey = `user:${userId}`
 
   if (method === 'GET') {
-    const keys = await storage.getItem<any[]>(userStorageKey) || [
-      {
-        id: 'key-1',
-        name: 'CLI Terminal Local SDK',
-        prefix: 'dkp_live_98a...41b',
-        createdAt: new Date().toISOString(),
-        lastUsedAt: 'Oggi 14:20'
-      }
-    ]
+    const keys = (await storage.getItem<any[]>(userStorageKey)) || []
     return { success: true, data: keys }
   }
 

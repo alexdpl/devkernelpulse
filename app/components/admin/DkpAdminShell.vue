@@ -48,6 +48,7 @@ const allAdminNavItems = [
   { to: '/admin/jobs', label: 'Tech Jobs' },
   { to: '/admin/bounties', label: 'Bounties' },
   { to: '/admin/users', label: 'Utenti & RBAC' },
+  { to: '/admin/metrics', label: 'Metriche & Funnel' },
   { to: '/admin/telemetry', label: 'Live Telemetry' },
   { to: '/admin/diagnostic', label: 'Diagnostic' },
   { to: '/admin/seo', label: 'SEO & Sitemap' }

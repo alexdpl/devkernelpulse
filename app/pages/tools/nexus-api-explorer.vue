@@ -6,7 +6,8 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'DKP Nexus API Explorer — Intelligent API Client & Sentinel Guard',
-  description: 'Client API intelligente potenziato da Sentinel Network©, auto-documentazione OpenAPI 3.1 (BEMYAGENT.md), Auto-Healing e monitoraggio real-time.'
+  description: 'Client API intelligente potenziato da Sentinel Network©, auto-documentazione OpenAPI 3.1 (BEMYAGENT.md), Auto-Healing e monitoraggio real-time.',
+  canonicalPath: "/tools/nexus-api-explorer"
 })
 
 type ThemeMode = 'cyberpunk' | 'sepia'
@@ -78,7 +79,6 @@ const reqMethod = ref<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'>('GET')
 const reqUrl = ref('{{BASE_URL}}/api/user/profile?username=alexdpl')
 const reqHeadersText = ref('{\n  "Accept": "application/json"\n}')
 const reqBodyText = ref('')
-const blockOnHighRisk = ref(true)
 
 // Environments & Client-Side Crypto
 const envVars = ref<Record<string, string>>({
@@ -234,8 +234,7 @@ async function executeRequest() {
         method: reqMethod.value,
         url: finalUrl,
         headers: mergedOutboundHeaders,
-        body: finalBody,
-        blockOnHighRisk: blockOnHighRisk.value
+        body: finalBody
       }
     })
 
@@ -430,13 +429,13 @@ onMounted(() => {
         </div>
 
         <div class="flex items-center gap-2.5 flex-wrap font-mono text-xs">
-          <label
-            class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer select-none"
-            :class="themeMode === 'cyberpunk' ? 'border-slate-700/60' : 'border-stone-300 bg-[#f1e7d0]'"
+          <span
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border select-none font-bold"
+            :class="themeMode === 'cyberpunk' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-emerald-700/40 bg-emerald-50 text-emerald-900'"
+            title="I blocchi CRITICAL/HIGH (SSRF, SQLi, XSS) sono sempre attivi lato server"
           >
-            <input v-model="blockOnHighRisk" type="checkbox" class="accent-cyan-500" />
-            <span class="font-bold">Blocca SQLi/XSS/SSRF</span>
-          </label>
+            Sentinel Guard: Attivo
+          </span>
 
           <button
             type="button"

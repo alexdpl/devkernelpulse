@@ -3,9 +3,10 @@ import { watch } from 'vue'
 import { useCookie } from '#app'
 
 export const useDkpTheme = () => {
-  const currentTheme = useCookie<'dark' | 'sepia'>('dkp_theme', {
-    default: () => 'dark',
+  // Nessun default: evita Set-Cookie su SSR anonimo (preserva cache Cloudflare Edge)
+  const currentTheme = useCookie<'dark' | 'sepia' | null>('dkp_theme', {
     maxAge: 31536000, // 1 anno
+    sameSite: 'lax',
     path: '/'
   })
 
@@ -23,8 +24,9 @@ export const useDkpTheme = () => {
   }
 
   const toggleTheme = () => {
-    currentTheme.value = currentTheme.value === 'dark' ? 'sepia' : 'dark'
-    applyTheme(currentTheme.value)
+    const next = (currentTheme.value || 'dark') === 'dark' ? 'sepia' : 'dark'
+    currentTheme.value = next
+    applyTheme(next)
   }
 
   // Applica immediatamente lato client

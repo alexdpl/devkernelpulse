@@ -60,12 +60,12 @@ export default defineEventHandler(async (event) => {
       q(sql`SELECT COUNT(*)::int AS c FROM blog_posts;`),
       q(sql`SELECT COUNT(*)::int AS c FROM node_posts;`),
       q(sql`SELECT COUNT(*)::int AS c FROM node_comments;`),
-      q(sql`SELECT COUNT(*)::int AS c FROM dkp_ads;`),
-      q(sql`SELECT COUNT(*)::int AS c FROM vault_hashes;`),
-      q(sql`SELECT COUNT(*)::int AS c FROM bounties;`),
+      q(sql`SELECT COUNT(*)::int AS c FROM dkp_ads_campaigns;`),
+      q(sql`SELECT COUNT(*)::int AS c FROM dkp_vault_ledger;`),
+      q(sql`SELECT COUNT(*)::int AS c FROM dkp_bounties;`),
       q(sql`SELECT COUNT(*)::int AS c FROM users WHERE COALESCE(is_banned, false) = true OR COALESCE(shadowbanned, false) = true;`),
       q(sql`SELECT id, slug, name, description FROM nodes ORDER BY id ASC LIMIT 30;`),
-      q(sql`SELECT id, name, key_prefix, tier, is_active, created_at FROM api_keys ORDER BY created_at DESC LIMIT 20;`),
+      q(sql`SELECT id, name, key_prefix, role AS tier, (UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE') AS is_active, created_at FROM api_keys ORDER BY created_at DESC LIMIT 20;`),
       q(sql`SELECT session_key, ip_address, os_name, device_type, browser_name, current_path, username, is_authenticated, EXTRACT(EPOCH FROM (NOW() - last_seen))::int AS age_sec FROM dkp_active_sessions WHERE last_seen > NOW() - INTERVAL '5 minutes' ORDER BY last_seen DESC LIMIT 50;`)
     ])
 

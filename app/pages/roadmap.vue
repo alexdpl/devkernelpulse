@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'Roadmap & Changelog v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
-  description: 'Roadmap ufficiale e Changelog v2.8.0-PURE-SQL-NEXT: Albero Gerarchico Nodi, DKP Ai Nexus Safe-Diff Engine, DKP Mail Nexus (Resend + Brevo), SDK v1.2.0 & Ruflo 2.7 Next e Blockchain Vault.',
+  description: "Roadmap e Changelog DevKernelPulse v2.8 Pure SQL: albero nodi, AI Nexus Safe-Diff, Mail Nexus (Resend + Brevo) e SDK v1.2.0.",
   type: 'website',
   canonicalPath: '/roadmap'
 })
@@ -72,7 +72,7 @@ const changelogV26 = [
     ]
   },
   {
-    area: 'DKP Mail Nexus© 2.6 & Pulsebot',
+    area: 'DKP Mail Nexus© 2.8.0 & Pulsebot',
     badge: 'DUAL-PROVIDER',
     items: [
       'Adapter unificato IMailProvider con Resend API (Sentinel Network, alert critici) e Brevo (Newsletter Double Opt-In, autoresponder) con webhook idempotente su PostgreSQL.',

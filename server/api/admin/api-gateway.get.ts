@@ -25,15 +25,7 @@ export default defineEventHandler(async (event) => {
     );
   `)
 
-  const countRes = await db.execute(sql`SELECT COUNT(*)::int AS cnt FROM dkp_api_keys;`)
-  if (Number(extractRows(countRes)[0]?.cnt || 0) === 0) {
-    await db.execute(sql`
-      INSERT INTO dkp_api_keys (label, key_prefix, key_hash, tier, rate_limit_rpm, requests_count, is_active)
-      VALUES
-        ('DKP Internal Sentinel Worker', 'dkp_live_snt_98a1', 'sha256_internal_sentinel', 'ENTERPRISE', 1000, 48210, TRUE),
-        ('BEMYAGENT TTEV Telemetry Bridge', 'dkp_live_ttev_44f2', 'sha256_ttev_bridge', 'ENTERPRISE', 600, 19450, TRUE);
-    `)
-  }
+  // Nessun auto-seed di richieste finte su dkp_api_keys
 
   const rows = await db.execute(sql`
     SELECT

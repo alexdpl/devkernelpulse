@@ -4,7 +4,8 @@ import { getDb } from '~~/server/utils/db'
 import { apiLogs } from '~~/server/db/schema'
 
 export default defineEventHandler(async () => {
-  const db = getDb()
+  const db = await getDb()
+  if (!db) return { success: false, error: 'Database Neon non disponibile.' }
 
   try {
     // Aggregazione chiamate per endpoint/operazione CLI nelle ultime 24 ore

@@ -18,7 +18,7 @@ const props = defineProps<{
   node: Comment
 }>()
 
-const SENTINEL_BOTS = new Set(['sentinel_ai', 'guardian_bot', 'snippet_master', 'security_watch'])
+const SENTINEL_BOTS = new Set(['sentinel_ai', 'guardian_bot', 'snippet_master', 'security_watch', 'sentinel_archguard', 'sentinel_dockeeper'])
 
 const displayAuthor = computed(() => props.node.author || props.node.authorUsername || `anon_user_${props.node.id}`)
 const isSentinelBot = computed(() =>

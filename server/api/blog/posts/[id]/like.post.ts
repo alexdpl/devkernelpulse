@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
       `
     }
 
-    setCookie(event, cookieName, 'true', { maxAge: 60 * 60 * 24 })
+    setCookie(event, cookieName, 'true', { maxAge: 60 * 60 * 24, path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' })
 
     return { success: true, message: 'Karma assegnato!' }
   } catch (error: any) {

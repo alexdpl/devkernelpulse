@@ -8,7 +8,8 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'DevKernelPulse — Scansiona la sicurezza del tuo codice via API',
-  description: 'API di sicurezza SAST + AI per developer, team DevOps e agenzie software. Crea la tua chiave API gratuita fino a 1.000 richieste al mese.'
+  description: 'API di sicurezza SAST + AI per developer, team DevOps e agenzie software. Crea la tua chiave API gratuita fino a 1.000 richieste al mese.',
+  canonicalPath: "/"
 })
 
 const copiedHeroCurl = ref(false)

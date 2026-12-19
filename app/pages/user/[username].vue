@@ -297,7 +297,7 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_pub) {
   <DkpLayout
     :title="`@${username}`"
     :subtitle="`Developer Profile | ${reputationTier} | v2.6 Pure SQL`"
-    :seo-title="`@${username} — DKP Developer Profile v2.6`"
+    :seo-title="`@${username} — DKP Developer Profile v2.8`"
     :seo-description="`Profilo ufficiale di @${username} su DevKernelPulse.org: DKP Gamification, certificati Vault SHA-256, social, repository e contributi.`"
     :show-sidebar-ads="true"
   >

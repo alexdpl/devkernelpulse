@@ -427,11 +427,11 @@ const translations: Record<string, Record<string, string>> = {
 }
 
 export function useDkpTranslator() {
-  const langCookie = useCookie<string>('dkp_lang', {
+  // Nessun default: evita Set-Cookie su SSR anonimo (preserva cache Cloudflare Edge)
+  const langCookie = useCookie<string | null>('dkp_lang', {
     maxAge: 60 * 60 * 24 * 365,
     sameSite: 'lax',
-    path: '/',
-    default: () => 'IT'
+    path: '/'
   })
 
   const initialCode = OFFICIAL_LANGUAGES.some((l) => l.code === langCookie.value)

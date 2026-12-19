@@ -214,7 +214,11 @@ export function syncCrossSubdomainSessionCookie(event: H3Event, tokenOrUser: str
   }
 
   setCookie(event, 'dkp_session', token, cookieOpts)
-  setCookie(event, 'dkp_token', token, { ...cookieOpts, httpOnly: false })
+  // Solo dkp_session HttpOnly: revoca eventuale vecchio cookie dkp_token leggibile da JS
+  const clearLegacyOpts: any = { path: '/' }
+  if (isProdDomain) clearLegacyOpts.domain = '.devkernelpulse.org'
+  deleteCookie(event, 'dkp_token', clearLegacyOpts)
+  deleteCookie(event, 'dkp_token', { path: '/' })
 }
 
 export function clearCrossSubdomainSessionCookie(event: H3Event): void {

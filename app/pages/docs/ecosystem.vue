@@ -26,7 +26,7 @@ function scrollToSection(id: string) {
 
 useDkpSeo({
   title: 'Ecosystem Docs v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
-  description: 'Documentazione tecnica completa sull\'ecosistema DevKernelPulse v2.8.0-PURE-SQL-NEXT: Sentinel DocKeeper, ArchGuard, DKP Ai Nexus Safe-Diff, Blockchain Vault Ledger e Albero Nodi Gerarchico.',
+  description: "Documentazione tecnica DevKernelPulse v2.8 Pure SQL: DocKeeper, ArchGuard, AI Nexus Safe-Diff, Audit Ledger SHA-256 e nodi forum.",
   type: 'website',
   canonicalPath: '/docs/ecosystem'
 })

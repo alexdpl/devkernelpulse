@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 useDkpSeo({
   title: 'Servizi SaaS, Nexus API Explorer & Developer Tools — DevKernelPulse v2.8.0-PURE-SQL-NEXT',
   description:
-    'Esplora la suite completa di DevKernelPulse v2.8.0 Pure SQL: DKP Nexus API Explorer, Sentinel Network & BEMYAGENT.md, Blockchain Vault Ledger, OpenUI Studio AI, SDK v1.2.0 e Tools Gratuiti.',
+    "Suite completa DevKernelPulse v2.8: Sentinel Scan API, Nexus API Explorer, OpenUI Studio AI, SDK v1.2.0 e Audit Ledger SHA-256.",
   type: 'website',
   canonicalPath: '/features'
 })
@@ -109,13 +109,13 @@ const servicesList: ServiceItem[] = [
     id: 'dkp-sdk',
     category: 'saas',
     icon: '&#9881;&#65039;',
-    badge: 'SDK v1.2.0 & REST',
+    badge: 'SDK v2.8.0 & REST',
     tierLabel: 'SAAS',
     title: '@devkernelpulse/sdk & API Gateway v2.8.0',
     description:
       'Integra dkp.sentinel, dkp.openui, dkp.vault, dkp.ai e dkp.blog nelle tue app TypeScript, Python o Go con autenticazione Bearer SHA-256 e latenza sub-10ms.',
     primaryTo: '/docs/sdk',
-    primaryLabel: 'Guida SDK v1.2.0',
+    primaryLabel: 'Guida SDK v2.8.0',
     secondaryTo: '/docs/api',
     secondaryLabel: 'Docs API v2.8.0',
     tone: 'emerald'
@@ -508,12 +508,12 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
             Shop &amp; Chiavi dkp_live_...
           </NuxtLink>
           <NuxtLink to="/docs/sdk" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-violet-500/35 text-violet-300 font-bold no-underline hover:border-violet-400">
-            Docs SDK v1.2.0
+            Docs SDK v2.8.0
           </NuxtLink>
         </div>
 
         <NuxtLink to="/roadmap" class="text-emerald-300 hover:text-cyan-300 font-extrabold no-underline">
-          Kernel 2.7 Next &amp; Vision 3.0 &rarr;
+          Kernel 2.8 Next &amp; Vision 3.0 &rarr;
         </NuxtLink>
       </nav>
     </div>

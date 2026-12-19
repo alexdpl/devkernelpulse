@@ -2,6 +2,7 @@
 import { defineEventHandler, getRouterParam, getQuery, sendRedirect, createError, setResponseHeader } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
+import { recordFunnelEventFromEvent } from '~~/server/utils/dkpFunnel'
 
 const BUILTIN_SHORT_LINKS: Record<string, { url: string; isAffiliate?: boolean }> = {
   ig: {
@@ -157,6 +158,7 @@ export default defineEventHandler(async (event) => {
 
       const row = extractRows(res)[0]
       if (row?.target_url) {
+        recordFunnelEventFromEvent(event, { eventType: 'shortlink_click', path: `/go/${rawSlug}`, refId: rawSlug, channelOverride: clickChannel })
         const finalUrl = applySourceUtm(String(row.target_url), resolvedSource)
         return sendRedirect(event, finalUrl, 302)
       }

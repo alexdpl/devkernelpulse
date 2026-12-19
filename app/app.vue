@@ -4,12 +4,17 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useDkpTheme } from '~/composables/useDkpTheme'
 
 useHead({
-  htmlAttrs: { lang: 'it' }
+  htmlAttrs: { lang: 'it' },
+  titleTemplate: (titleChunk) => {
+    if (!titleChunk) return 'DevKernelPulse \u2014 API di sicurezza SAST + AI & Ecosistema Developer'
+    return /devkernelpulse/i.test(titleChunk)
+      ? titleChunk
+      : `${titleChunk} \u2014 DevKernelPulse`
+  }
 })
 
 useSeoMeta({
-  titleTemplate: 'DevKernelPulse | %s',
-  description: 'DevKernelPulse v2.8.0-PURE-SQL-NEXT - Ecosistema Developer, Sentinel Network & Proof of Code su GCP'
+  description: 'API di sicurezza SAST + AI per developer, team DevOps e agenzie software. Sentinel Network, forum tecnici, OpenUI Studio e Audit Ledger SHA-256.'
 })
 
 const { initAuth } = useAuthCore()

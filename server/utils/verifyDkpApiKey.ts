@@ -1,6 +1,7 @@
 // server/utils/verifyDkpApiKey.ts
 import crypto from 'node:crypto'
 import { sql } from 'drizzle-orm'
+import { recordFunnelEventDirect } from '~~/server/utils/dkpFunnel'
 
 const SCRYPT_COST_N = 32768
 const SCRYPT_LEGACY_N = 16384
@@ -109,19 +110,31 @@ export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage
       await db.execute(sql`UPDATE api_keys SET key_hash = ${upgraded} WHERE id = ${keyId};`).catch(() => null)
     }
     if (incrementUsage) {
-      await db.execute(sql`
+      const updRes = await db.execute(sql`
         UPDATE api_keys
         SET usage_count = COALESCE(usage_count, 0) + 1,
             last_used_at = NOW()
-        WHERE id = ${keyId};
+        WHERE id = ${keyId}
+        RETURNING usage_count;
       `).catch(() => null)
+      const returnedCount = extractRows(updRes)[0]?.usage_count
+      if (returnedCount !== undefined && Number(returnedCount) === 1) {
+        recordFunnelEventDirect({
+          eventType: 'api_first_call',
+          visitorKind: 'unknown',
+          channel: 'api',
+          path: null,
+          userId: Number(matchedUserKey.userId || 0) || null,
+          refId: `api_keys:${keyId}`
+        })
+      }
     }
 
     return {
       id: keyId,
       userId: Number(matchedUserKey.userId || 1),
       name: String(matchedUserKey.name || 'DKP API Key'),
-      role: String(matchedUserKey.role || 'PRO').toUpperCase(),
+      role: String(matchedUserKey.role || 'FREE').toUpperCase(),
       usageCount: Number(matchedUserKey.usageCount || 0) + (incrementUsage ? 1 : 0),
       source: 'api_keys',
       rateLimitRpm: 120
@@ -146,18 +159,31 @@ export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage
         await db.execute(sql`UPDATE dkp_api_keys SET key_hash = ${upgraded} WHERE id = ${keyId};`).catch(() => null)
       }
       if (incrementUsage) {
-        await db.execute(sql`
+        const updGwRes = await db.execute(sql`
           UPDATE dkp_api_keys
           SET requests_count = COALESCE(requests_count, 0) + 1
-          WHERE id = ${keyId};
+          WHERE id = ${keyId}
+          RETURNING requests_count;
         `).catch(() => null)
+        const returnedGwCount = extractRows(updGwRes)[0]?.requests_count
+        const isSystemSeed = storedHash === 'sha256_internal_sentinel' || storedHash === 'sha256_ttev_bridge'
+        if (!isSystemSeed && returnedGwCount !== undefined && Number(returnedGwCount) === 1) {
+          recordFunnelEventDirect({
+            eventType: 'api_first_call',
+            visitorKind: 'unknown',
+            channel: 'api',
+            path: null,
+            userId: null,
+            refId: `dkp_api_keys:${keyId}`
+          })
+        }
       }
 
       return {
         id: keyId,
         userId: 1,
         name: String(row.label || 'DKP Gateway Key'),
-        role: String(row.tier || 'ENTERPRISE').toUpperCase(),
+        role: String(row.tier || 'FREE').toUpperCase(),
         usageCount: Number(row.requestsCount || 0) + (incrementUsage ? 1 : 0),
         source: 'dkp_api_keys',
         rateLimitRpm: Number(row.rateLimitRpm || 120)

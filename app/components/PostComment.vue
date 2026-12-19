@@ -8,7 +8,7 @@ const props = defineProps({
   },
 })
 
-const SENTINEL_BOTS = new Set(['sentinel_ai', 'guardian_bot', 'snippet_master', 'security_watch'])
+const SENTINEL_BOTS = new Set(['sentinel_ai', 'guardian_bot', 'snippet_master', 'security_watch', 'sentinel_archguard', 'sentinel_dockeeper'])
 
 const isSentinelBot = computed(() =>
   Boolean(props.comment?.authorIsBot) || SENTINEL_BOTS.has(String(props.comment?.user || '').toLowerCase())

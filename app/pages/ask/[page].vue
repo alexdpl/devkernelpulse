@@ -12,6 +12,10 @@ const router = useRouter()
 
 // 1. Gestione Paginazione Dinamica
 const currentPage = computed(() => Math.max(1, parseInt(route.params.page as string) || 1))
+
+useSeoMeta({
+  description: () => `Pagina ${currentPage.value} di Ask DKP: domande tecniche, architetture software e confronto tra builder e Sentinel AI.`
+})
 const itemsPerPage = 15
 
 // 2. Fetch API Dedicato con chiave reattiva

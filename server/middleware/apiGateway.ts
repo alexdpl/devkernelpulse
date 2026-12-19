@@ -1,9 +1,9 @@
 // server/middleware/apiGateway.ts
-import { scryptSync } from 'node:crypto'
-import { eq, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { apiLogs } from '~~/server/db/schema'
 import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
+import { recordFunnelEventDirect } from '~~/server/utils/dkpFunnel'
 
 const TIER_QUOTAS: Record<string, number> = {
   FREE: 1000,
@@ -13,18 +13,13 @@ const TIER_QUOTAS: Record<string, number> = {
   ADMIN: 10000000
 }
 
-function verifyKeyHash(rawKey: string, storedKeyHash: string): boolean {
-  const cleanKey = rawKey.trim()
-  // Formato supportato: scrypt "salt:hash"
-  if (storedKeyHash.includes(':')) {
-    const parts = storedKeyHash.split(':')
-    if (parts.length !== 2) return false
-    const [salt, storedHash] = parts
-    const computedHash = scryptSync(cleanKey, salt, 64).toString('hex')
-    return computedHash === storedHash
-  }
-  // Legacy non sicuro non più supportato
-  return false
+const SYSTEM_SEED_NAMES = new Set([
+  'DKP Internal Sentinel Worker',
+  'BEMYAGENT TTEV Telemetry Bridge'
+])
+
+function extractRows(res: any): any[] {
+  return Array.isArray(res) ? res : (res?.rows || [])
 }
 
 export default defineEventHandler(async (event) => {
@@ -37,19 +32,15 @@ export default defineEventHandler(async (event) => {
 
   const startTime = performance.now()
   const reqHeaders = getRequestHeaders(event)
-  const reqQuery = getQuery(event)
 
+  // Accetta solo header (rimosso ?apiKey= in query string per evitare leak nei log HTTP e Referer)
   let rawApiKey = (reqHeaders['x-api-key'] || reqHeaders['X-API-Key']) as string | undefined
 
   if (!rawApiKey && reqHeaders.authorization) {
-    const parts = reqHeaders.authorization.split(' ')
+    const parts = reqHeaders.authorization.trim().split(/\s+/)
     if (parts.length === 2 && (parts[0].toLowerCase() === 'bearer' || parts[0].toLowerCase() === 'apikey')) {
       rawApiKey = parts[1]
     }
-  }
-
-  if (!rawApiKey && reqQuery.apiKey) {
-    rawApiKey = reqQuery.apiKey as string
   }
 
   if (!rawApiKey) {
@@ -62,9 +53,18 @@ export default defineEventHandler(async (event) => {
   }
 
   const db = await getDb()
+  if (!db) {
+    setResponseStatus(event, 503)
+    return {
+      success: false,
+      code: 'DB_UNAVAILABLE',
+      message: 'Database temporaneamente non disponibile.'
+    }
+  }
 
   try {
-    const keyRecord = await verifyDkpApiKey(db, rawApiKey!, false)
+    // Una sola verifica scrypt per richiesta (niente doppio scan DB)
+    const keyRecord = await verifyDkpApiKey(db, rawApiKey, false)
 
     if (!keyRecord) {
       setResponseStatus(event, 401)
@@ -77,15 +77,54 @@ export default defineEventHandler(async (event) => {
 
     const roleTier = (keyRecord.role || 'FREE').toUpperCase()
     const maxQuota = TIER_QUOTAS[roleTier] || TIER_QUOTAS.FREE
-    const currentUsage = keyRecord.usageCount || 0
+    const isAdminTier = roleTier === 'ADMIN'
 
-    const remaining = Math.max(0, maxQuota - currentUsage)
-    setResponseHeader(event, 'X-RateLimit-Limit', maxQuota)
-    setResponseHeader(event, 'X-RateLimit-Remaining', remaining)
-    setResponseHeader(event, 'X-RateLimit-Tier', roleTier)
+    // Incremento atomico condizionale su quota (race-safe, zero seconda verifica scrypt)
+    const updRes = keyRecord.source === 'api_keys'
+      ? await db.execute(
+          isAdminTier
+            ? sql`
+                UPDATE api_keys
+                SET usage_count = COALESCE(usage_count, 0) + 1,
+                    last_used_at = NOW()
+                WHERE id = ${keyRecord.id}
+                RETURNING usage_count AS cnt;
+              `
+            : sql`
+                UPDATE api_keys
+                SET usage_count = COALESCE(usage_count, 0) + 1,
+                    last_used_at = NOW()
+                WHERE id = ${keyRecord.id}
+                  AND COALESCE(usage_count, 0) < ${maxQuota}
+                RETURNING usage_count AS cnt;
+              `
+        )
+      : await db.execute(
+          isAdminTier
+            ? sql`
+                UPDATE dkp_api_keys
+                SET requests_count = COALESCE(requests_count, 0) + 1
+                WHERE id = ${keyRecord.id}
+                RETURNING requests_count AS cnt, key_hash;
+              `
+            : sql`
+                UPDATE dkp_api_keys
+                SET requests_count = COALESCE(requests_count, 0) + 1
+                WHERE id = ${keyRecord.id}
+                  AND COALESCE(requests_count, 0) < ${maxQuota}
+                RETURNING requests_count AS cnt, key_hash;
+              `
+        )
 
-    if (roleTier !== 'ADMIN' && currentUsage >= maxQuota) {
+    const updatedRow = extractRows(updRes)[0]
+
+    if (!updatedRow) {
+      const currentUsage = keyRecord.usageCount || maxQuota
+      setResponseHeader(event, 'X-RateLimit-Limit', maxQuota)
+      setResponseHeader(event, 'X-RateLimit-Remaining', 0)
+      setResponseHeader(event, 'X-RateLimit-Tier', roleTier)
       setResponseStatus(event, 429)
+
       const latencyMs = Math.round(performance.now() - startTime)
       const clientIp = (getRequestHeader(event, 'x-forwarded-for') || event.node.req.socket.remoteAddress || '127.0.0.1').split(',')[0].trim()
 
@@ -108,7 +147,28 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    await verifyDkpApiKey(db, rawApiKey!, true)
+    const nextUsage = Number(updatedRow.cnt || 1)
+    const remaining = Math.max(0, maxQuota - nextUsage)
+
+    setResponseHeader(event, 'X-RateLimit-Limit', isAdminTier ? 'Unlimited' : maxQuota)
+    setResponseHeader(event, 'X-RateLimit-Remaining', isAdminTier ? 'Unlimited' : remaining)
+    setResponseHeader(event, 'X-RateLimit-Tier', roleTier)
+
+    // Traccia la prima chiamata reale della chiave (escludendo eventuali chiavi seed interne)
+    const isSeedKey =
+      SYSTEM_SEED_NAMES.has(keyRecord.name) ||
+      updatedRow.key_hash === 'sha256_internal_sentinel' ||
+      updatedRow.key_hash === 'sha256_ttev_bridge'
+    if (!isSeedKey && nextUsage === 1) {
+      recordFunnelEventDirect({
+        eventType: 'api_first_call',
+        visitorKind: 'unknown',
+        channel: 'api',
+        path: url.pathname,
+        userId: keyRecord.source === 'api_keys' ? (Number(keyRecord.userId || 0) || null) : null,
+        refId: `${keyRecord.source}:${keyRecord.id}`
+      })
+    }
 
     event.context.apiKey = {
       id: keyRecord.id,
@@ -116,7 +176,7 @@ export default defineEventHandler(async (event) => {
       userId: keyRecord.userId,
       role: roleTier,
       source: keyRecord.source,
-      usageCount: currentUsage + 1,
+      usageCount: nextUsage,
       maxQuota
     }
 
@@ -136,7 +196,6 @@ export default defineEventHandler(async (event) => {
         errorMessage: statusCode >= 400 ? `HTTP_STATUS_${statusCode}` : null
       }).catch(err => console.error('Errore salvataggio asincrono api_log:', err))
     })
-
   } catch (err: any) {
     console.error('Errore critico Gateway API:', err)
     setResponseStatus(event, 500)

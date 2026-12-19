@@ -23,11 +23,11 @@ interface SidebarNavItem {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  title: 'Sentinel Network Control Panel',
+  title: '',
   subtitle: 'DKP PRO v2.8 \u2022 BEMYAGENT.md \u2022 Pure SQL & SHA-256 Vault',
   icon: '\u26A1',
-  seoTitle: 'DevKernelPulse \u2014 Piattaforma per Sviluppatori & Sentinel AI',
-  seoDescription: 'Notarizzazione crittografica del codice, strumenti di sicurezza e aggregatore tech ad alto segnale arricchito in tempo reale da Trinity AI.',
+  seoTitle: '',
+  seoDescription: '',
   noindex: false,
   hideSidebar: false,
   hideSectionHeader: false,
@@ -36,23 +36,19 @@ const props = withDefaults(defineProps<Props>(), {
 
 const route = useRoute()
 
-const resolvedSeoTitle = computed(() =>
-  props.seoTitle && props.seoTitle !== 'DevKernelPulse \u2014 Piattaforma per Sviluppatori & Sentinel AI'
-    ? props.seoTitle
-    : (props.title || 'DevKernelPulse')
-)
-
-const resolvedSeoDescription = computed(() =>
-  props.seoDescription && props.seoDescription !== 'Notarizzazione crittografica del codice, strumenti di sicurezza e aggregatore tech ad alto segnale arricchito in tempo reale da Trinity AI.'
-    ? props.seoDescription
-    : (props.subtitle || 'DevKernelPulse v2.8.0-PURE-SQL-NEXT')
-)
-
-useDkpSeo({
-  title: resolvedSeoTitle.value,
-  description: resolvedSeoDescription.value,
-  noindex: props.noindex
-})
+// Chiama useDkpSeo SOLO se la pagina passa esplicitamente seoTitle/seoDescription/noindex,
+// evitando di sovrascrivere il SEO di index.vue o di altre pagine con il titolo di default.
+if (props.seoTitle || props.seoDescription || props.noindex) {
+  useDkpSeo({
+    title: computed(() => props.seoTitle || props.title || 'DevKernelPulse'),
+    description: computed(() =>
+      props.seoDescription ||
+      props.subtitle ||
+      'API di sicurezza SAST + AI, Sentinel Network, forum tecnici e Audit Ledger SHA-256.'
+    ),
+    noindex: computed(() => Boolean(props.noindex))
+  })
+}
 
 const homeHubLink: SidebarNavItem = { to: '/', label: '\uD83C\uDFE0 Home Hub' }
 
@@ -85,7 +81,8 @@ const sentinelAgents = [
   { handle: '@sentinel_ai', role: 'Feed & Core' },
   { handle: '@guardian_bot', role: 'Zero-Trust' },
   { handle: '@snippet_master', role: 'Code Vault' },
-  { handle: '@security_watch', role: 'SAST Guard' }
+  { handle: '@security_watch', role: 'SAST Guard' },
+  { handle: '@sentinel_archguard', role: 'Arch Guard' }
 ]
 
 const isActive = (path: string) => computed(() => route.path === path)
@@ -122,7 +119,7 @@ function getToolBadgeClass(tone?: 'cyan' | 'emerald' | 'violet') {
           </div>
           <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-dkp-text flex items-center gap-2.5 m-0">
             <span class="text-dkp-accent">{{ icon }}</span>
-            <span>{{ title }}</span>
+            <span>{{ title || 'DevKernelPulse' }}</span>
           </h1>
         </div>
 

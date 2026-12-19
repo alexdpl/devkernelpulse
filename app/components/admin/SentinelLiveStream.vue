@@ -25,7 +25,7 @@ async function fetchTelemetry() {
         })
       } else {
         logs.value = [
-          `[${new Date().toLocaleTimeString()}] [TTEV-READY] 4 Sentinelle attive | ${docsCount.value} docs caricati | In attesa di eventi...`
+          `[${new Date().toLocaleTimeString()}] [TTEV-READY] 5 Sentinelle attive | ${docsCount.value} docs caricati | In attesa di eventi...`
         ]
       }
     }

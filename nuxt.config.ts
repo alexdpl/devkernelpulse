@@ -83,7 +83,56 @@ export default defineNuxtConfig({
         'CDN-Cache-Control': 'max-age=120, stale-while-revalidate=600'
       }
     },
-    // Pagine HTML SSR: evita cache Edge obsoleta dopo i deploy
+    // Rotte autenticate, dinamiche e pagamenti: mai in cache Edge/Cloudflare
+    '/login': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/user/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/auth/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/user/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/nexus/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/checkout/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/webhooks/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/ai/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/tools/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/feed/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/posts/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api/comments/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    // Pagine HTML SSR pubbliche: cache Edge breve (s-maxage=60) solo senza Set-Cookie
     '/sitemap.xml': {
       headers: {
         'Content-Type': 'application/xml; charset=utf-8',
@@ -149,13 +198,13 @@ export default defineNuxtConfig({
         { name: 'description', content: 'Piattaforma SaaS avanzata per Nuxt 4 con Neural Playground, OpenUI Studio, Proof-of-Code Vault e API Gateway protetto.' },
 
         { property: 'og:type', content: 'website' },
-        { property: 'og:site_name', content: 'DevKernelPulse v2.7.0-PURE-SQL-NEXT' },
+        { property: 'og:site_name', content: 'DevKernelPulse v2.8.0-PURE-SQL-NEXT' },
         { property: 'og:title', content: 'DevKernelPulse — The Next-Gen Developer & AI Ecosystem' },
         { property: 'og:description', content: 'Piattaforma SaaS avanzata per Nuxt 4 con Neural Playground, OpenUI Studio, Proof-of-Code Vault e API Gateway protetto.' },
         { property: 'og:image', content: 'https://devkernelpulse.org/og-cover.png' },
 
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:title', content: 'DevKernelPulse v2.7.0-PURE-SQL-NEXT' },
+        { name: 'twitter:title', content: 'DevKernelPulse v2.8.0-PURE-SQL-NEXT' },
         { name: 'twitter:description', content: 'Costruisci, proteggi e monetizza le tue app con Nuxt 4 e IA decentralizzata.' },
         { name: 'twitter:image', content: 'https://devkernelpulse.org/og-cover.png' }
       ],
