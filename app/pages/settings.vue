@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 useDkpSeo({
   title: 'Impostazioni Kernel, API Keys & Sentinel Network — DevKernelPulse v2.8.0',
   description:
-    "Gestisci chiavi API dkp_live_..., stato del Sentinel Network (DocKeeper, ArchGuard), SDK v1.2.0 e preferenze account DevKernelPulse.",
+    "Gestisci chiavi API dkp_live_..., stato del Sentinel Network (DocKeeper, ArchGuard), SDK v2.8.0 e preferenze account DevKernelPulse.",
   noindex: true,
   canonicalPath: '/settings'
 })
@@ -80,7 +80,7 @@ onMounted(() => {
 <template>
   <DkpLayout
     title="API Keys, Sentinel Status & Settings"
-    subtitle="Gestione chiavi dkp_live_..., integrazioni AI Sentinel Network© e documentazione SDK v1.2.0"
+    subtitle="Gestione chiavi dkp_live_..., integrazioni AI Sentinel Network© e documentazione SDK v2.8.0"
     :show-sidebar-ads="true"
   >
     <div class="max-w-5xl mx-auto py-6 pb-20 px-4 sm:px-6 flex flex-col gap-6 font-sans">
@@ -106,7 +106,7 @@ onMounted(() => {
         </h1>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
           Configura le tue chiavi live <code class="text-emerald-400 font-mono">dkp_live_...</code> per autenticare il
-          <strong class="text-cyan-300">Nexus API Explorer©</strong>, lo <strong class="text-emerald-400">SDK v1.2.0</strong> e gli agenti autonomi del
+          <strong class="text-cyan-300">Nexus API Explorer©</strong>, lo <strong class="text-emerald-400">SDK v2.8.0</strong> e gli agenti autonomi del
           <strong class="text-violet-300">Sentinel Network©</strong> governati dal contratto <code class="text-amber-300 font-mono">BEMYAGENT.md</code>.
         </p>
 
@@ -271,7 +271,7 @@ onMounted(() => {
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
           <NuxtLink to="/docs/sdk" class="bg-[#020420] border border-emerald-500/35 hover:border-emerald-400 rounded-xl p-4 no-underline flex flex-col gap-1 transition-all">
             <span class="text-emerald-400 font-extrabold">@devkernelpulse/sdk &rarr;</span>
-            <span class="text-slate-400 text-[11px]">Guida client TypeScript/Node v1.2.0</span>
+            <span class="text-slate-400 text-[11px]">Guida client TypeScript/Node v2.8.0</span>
           </NuxtLink>
           <NuxtLink to="/docs/api" class="bg-[#020420] border border-cyan-500/35 hover:border-cyan-400 rounded-xl p-4 no-underline flex flex-col gap-1 transition-all">
             <span class="text-cyan-300 font-extrabold">REST API Reference &rarr;</span>

@@ -107,7 +107,7 @@ function getToolBadgeClass(tone?: 'cyan' | 'emerald' | 'violet') {
       <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-violet-500/10 rounded-full blur-3xl"></div>
     </div>
 
-    <div class="relative z-10 px-4 sm:px-6 py-6 md:py-8 max-w-7xl mx-auto">
+    <div class="relative z-10 px-4 sm:px-6 pt-6 md:pt-8 pb-24 sm:pb-16 max-w-7xl mx-auto">
       <!-- Header Sezione DKP Pro con Fulmine nella Pillola -->
       <div
         v-if="!hideSectionHeader"
@@ -131,7 +131,7 @@ function getToolBadgeClass(tone?: 'cyan' | 'emerald' | 'violet') {
 
       <!-- Griglia Principale con Sidebar Verticale DKP Pro -->
       <div :class="hideSidebar ? 'grid grid-cols-1 gap-8' : 'grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8'">
-        <aside v-if="!hideSidebar" class="lg:col-span-1 space-y-5">
+        <aside v-if="!hideSidebar" class="order-2 lg:order-1 lg:col-span-1 space-y-5">
           <!-- Navigazione Ecosistema -->
           <div class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-4 card-glow">
             <h3 class="text-dkp-accent font-mono text-xs font-bold mb-3 uppercase tracking-wider m-0 px-2 flex items-center justify-between">
@@ -278,7 +278,7 @@ function getToolBadgeClass(tone?: 'cyan' | 'emerald' | 'violet') {
         </aside>
 
         <!-- Contenuto Principale -->
-        <section :class="hideSidebar ? 'col-span-1 space-y-6' : 'lg:col-span-3 space-y-6'">
+        <section :class="hideSidebar ? 'col-span-1 space-y-6' : 'order-1 lg:order-2 lg:col-span-3 space-y-6'">
           <slot />
         </section>
       </div>

@@ -557,7 +557,9 @@ export async function executeSentinelGraphRagQuery(
       sentinels.securityWatch.status === 'WARN' ||
       sentinels.snippetMaster.status === 'WARN'
     verdict = hasWarn ? 'WARN' : 'PASS'
-    confidence = Number(Math.min(0.98, Math.max(0.45, coverage * 0.7 + Math.min(0.28, edges.length * 0.07))).toFixed(2))
+    const normScore = Math.max(0, Math.min(1, bestScore))
+    const edgeBonus = Math.min(0.18, edges.length * 0.045)
+    confidence = Number(Math.min(0.98, Math.max(0.35, coverage * 0.45 + normScore * 0.35 + edgeBonus)).toFixed(2))
     answer = buildGroundedAnswer(nodes, edges, sentinels)
   }
 

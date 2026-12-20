@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { DkpAdsService } from '~~/server/utils/dkpAdsService'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 export default defineEventHandler(async (event) => {
   const id = decodeURIComponent(String(getRouterParam(event, 'id') || '')).trim()
@@ -7,19 +9,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'ID inserzione non valido.' })
   }
 
-  let callerUsername = ''
-  let callerRole = ''
-  const rawCookie = getCookie(event, 'dkp_user') || ''
-  if (rawCookie) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(rawCookie))
-      callerUsername = String(parsed?.username || '').toLowerCase()
-      callerRole = String(parsed?.role || '').toUpperCase()
-    } catch {
-      callerUsername = String(rawCookie).trim().toLowerCase()
-    }
+  const verified = extractDkpUserFromEvent(event)
+  if (!verified || !Number.isSafeInteger(Number(verified.id)) || Number(verified.id) <= 0) {
+    throw createError({ statusCode: 401, statusMessage: 'Autenticazione richiesta.' })
   }
-
+  const callerUsername = String(verified.username || '').trim().toLowerCase()
+  const callerRole = String(verified.role || '').trim().toUpperCase()
   const isAdmin = callerRole === 'ADMIN' || callerUsername === 'alexdpl'
 
   const db = await getDb()

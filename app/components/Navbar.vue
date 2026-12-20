@@ -245,7 +245,7 @@ const dkpTools = [
 const apiLinks = [
   { name: 'Documentazione API v2.8', description: 'Endpoint REST, payload e cURL live', icon: '📖', route: '/docs/api', tone: 'cyan' },
   { name: 'Docs Ecosistema & BEMYAGENT', description: 'Architettura Pure SQL & Policy AI', icon: '📘', route: '/docs/ecosystem', tone: 'violet' },
-  { name: 'SDK & Integrazione', description: 'Pacchetto @devkernelpulse/sdk v1.2.0', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
+  { name: 'SDK & Integrazione', description: 'Pacchetto @devkernelpulse/sdk v2.8.0', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
   { name: 'API & Ads Shop', description: 'Piani SaaS, chiavi dkp_live_ e Ads', icon: '💳', route: '/shop', tone: 'amber' },
   { name: 'API Status & Latency', description: 'Telemetria NeonDB & Cloud Run', icon: '🟢', route: '/status', tone: 'emerald' }
 ]
@@ -869,7 +869,7 @@ async function handleLogout() {
           type="button"
           aria-label="Apri menu navigazione"
           :aria-expanded="isMobileMenuOpen"
-          @click="toggleMobileMenu"
+          @click.stop="toggleMobileMenu"
           class="lg:hidden flex items-center justify-center w-9 h-9 rounded-xl bg-[#091022] border border-cyan-500/35 hover:border-emerald-400 text-slate-200 transition-colors cursor-pointer"
         >
           <span v-if="!isMobileMenuOpen" class="text-lg">☰</span>

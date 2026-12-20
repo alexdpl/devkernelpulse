@@ -104,11 +104,16 @@ const rawJsonText = computed(() => {
 })
 
 const curlSnippet = computed(() => {
-  const safeQ = (query.value || DEMO_VERIFIED).replace(/"/g, '\\"')
+  const payload = JSON.stringify({
+    query: query.value || DEMO_VERIFIED,
+    mode: mode.value,
+    maxHops: 1,
+    notarize: true
+  }).replace(/'/g, '\\u0027')
   return `curl -X POST https://devkernelpulse.org/api/v1/graphrag/query \\
   -H "Authorization: Bearer dkp_live_la_tua_chiave" \\
   -H "Content-Type: application/json" \\
-  -d '{"query":"${safeQ}","mode":"${mode.value}","maxHops":1,"notarize":true}'`
+  -d '${payload}'`
 })
 
 const citationByKey = computed(() => {
@@ -171,7 +176,7 @@ const answerStatements = computed(() => {
   const topCitations = r.citations.slice(0, 3)
   if (topCitations.length > 0) {
     items.push({
-      text: `Individuati ${r.citations.length} nodi verificati e ${r.evidencePath.length} relazioni direzionali pertinenti alla richiesta.`,
+      text: `Individuate ${r.citations.length} citazioni verificate e ${r.evidencePath.length} relazioni nell'Evidence Path (${graphView.value.totalNodesCount} nodi collegati).`,
       refs: topCitations.map((c, i) => ({ idx: i + 1, nodeKey: c.nodeKey }))
     })
   }
@@ -677,7 +682,7 @@ async function runQuery(preset?: string) {
                   {{ formatHumanTitle(cit.nodeKey, cit) }}
                 </h4>
 
-                <p class="text-xs text-slate-300 m-0 leading-relaxed line-clamp-3">
+                <p class="text-xs text-slate-300 m-0 leading-relaxed break-words">
                   {{ cit.label }}
                 </p>
 

@@ -72,7 +72,7 @@ export const roadmapMilestones: RoadmapMilestone[] = [
       'DKP Nexus API Explorer© con Session Passthrough autenticato e auto-idratazione chiavi dkp_live_...',
       'Single Source of Truth XP & Self-Healing Reconciliation tra users.xp, wallet.xp_balance e xp_transactions',
       'Sentinel Network — Knowledge Dependabot: Sentinel DocKeeper + Sentinel ArchGuard con RBAC dedicato su Neon PostgreSQL',
-      'Rilascio @devkernelpulse/sdk v1.2.0, OpenUI Studio + BEMYAGENT.md e condivisione social estesa (X, LinkedIn, Facebook, WhatsApp, Reddit, Telegram, Email)',
+      'Rilascio @devkernelpulse/sdk v2.8.0, OpenUI Studio + BEMYAGENT.md e condivisione social estesa (X, LinkedIn, Facebook, WhatsApp, Reddit, Telegram, Email)',
     ],
   },
   {

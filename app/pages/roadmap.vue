@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'Roadmap & Changelog v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
-  description: "Roadmap e Changelog DevKernelPulse v2.8 Pure SQL: albero nodi, AI Nexus Safe-Diff, Sentinel GraphRAG, Mail Nexus (Resend + Brevo) e SDK v1.2.0.",
+  description: "Roadmap e Changelog DevKernelPulse v2.8 Pure SQL: albero nodi, AI Nexus Safe-Diff, Sentinel GraphRAG, Mail Nexus (Resend + Brevo) e SDK v2.8.0.",
   type: 'website',
   canonicalPath: '/roadmap'
 })
@@ -57,11 +57,11 @@ const changelogV26 = [
     ]
   },
   {
-    area: 'Verifiable Hash-Chained Audit Ledger Unificato & SDK v1.2.0 & Ruflo 2.7 Next',
+    area: 'Verifiable Hash-Chained Audit Ledger Unificato & SDK v2.8.0 & Ruflo 2.7 Next',
     badge: 'VAULT-v2.8.0',
     items: [
       'Endpoint /api/vault/ledger unificato su Editorial Blog, Forum Thread e Developer Tools con Block Number, Previous Hash, Merkle Root e verificatore live su n/blockchain-vault.',
-      'Rilascio @devkernelpulse/sdk v1.2.0 con moduli completi AI, Vault, Blog, Sentinel Scan (SAST + AI) e OpenUI Studio.'
+      'Rilascio @devkernelpulse/sdk v2.8.0 con moduli completi AI, Vault, Blog, Sentinel Scan (SAST + AI) e OpenUI Studio.'
     ]
   },
   {

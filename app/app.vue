@@ -71,7 +71,7 @@ onUnmounted(() => {
         @click="scrollToTop"
         aria-label="Torna su"
         title="Torna all'inizio della pagina"
-        class="fixed bottom-6 left-6 z-[9990] inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#080e1e]/95 hover:bg-cyan-500/20 border border-cyan-500/45 hover:border-emerald-400 text-cyan-200 hover:text-emerald-300 font-mono text-xs font-extrabold shadow-[0_8px_30px_rgba(2,6,23,0.85)] backdrop-blur-md cursor-pointer transition-all"
+        class="fixed bottom-16 left-4 sm:bottom-6 sm:left-6 z-40 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#080e1e]/95 hover:bg-cyan-500/20 border border-cyan-500/45 hover:border-emerald-400 text-cyan-200 hover:text-emerald-300 font-mono text-xs font-extrabold shadow-[0_8px_30px_rgba(2,6,23,0.85)] backdrop-blur-md cursor-pointer transition-all"
       >
         <span class="text-emerald-400 text-sm leading-none">&#8593;</span>
         <span>Torna su</span>

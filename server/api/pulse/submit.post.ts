@@ -1,7 +1,7 @@
 // server/api/pulse/submit.post.ts
 import { defineEventHandler, readBody, createError, setResponseHeaders } from 'h3'
 import { sql } from 'drizzle-orm'
-import { createHash } from 'node:crypto'
+import { createHash, randomInt } from 'node:crypto'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import { grantUserXp } from '~~/server/utils/dkpGamification'
@@ -43,6 +43,12 @@ export default defineEventHandler(async (event) => {
     }
 
     const sessionUser = extractDkpUserFromEvent(event)
+    if (!sessionUser || !Number.isSafeInteger(Number(sessionUser.id)) || Number(sessionUser.id) <= 0) {
+      throw createError({
+        statusCode: 401,
+        statusMessage: 'Autenticazione richiesta per pubblicare su DKP Pulse.'
+      })
+    }
 
     const title = String(body?.title || '').trim()
     const rawUrl = String(body?.url || '').trim()
@@ -116,8 +122,8 @@ export default defineEventHandler(async (event) => {
         ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
     `).catch(() => null)
 
-    const author = String(sessionUser?.username || body?.author || 'community_user').trim().replace(/^@+/, '')
-    const authorId = sessionUser?.id ? Number(sessionUser.id) : (body?.authorId ? Number(body.authorId) : null)
+    const author = String(sessionUser.username || 'community_user').trim().replace(/^@+/, '')
+    const authorId = Number(sessionUser.id)
 
     let domain = 'devkernelpulse.org'
     if (rawUrl) {
@@ -135,7 +141,7 @@ export default defineEventHandler(async (event) => {
     }
     const xpBonus = xpMap[type] + (notarizeSha256 ? 15 : 0)
 
-    const syntheticHnId = -(Math.floor(Date.now() / 100) * 100 + Math.floor(Math.random() * 99))
+    const syntheticHnId = -(Date.now() * 100 + randomInt(0, 100))
     const storySlug = slugifyTitle(title)
     const safeUrl = rawUrl || `https://devkernelpulse.org/item/${storySlug}`
     const vaultHash = notarizeSha256

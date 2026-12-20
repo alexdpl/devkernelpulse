@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 useDkpSeo({
   title: 'Servizi SaaS, Nexus API Explorer & Developer Tools — DevKernelPulse v2.8.0-PURE-SQL-NEXT',
   description:
-    "Suite completa DevKernelPulse v2.8: Sentinel Scan API, Nexus API Explorer, OpenUI Studio AI, SDK v1.2.0 e Audit Ledger SHA-256.",
+    "Suite completa DevKernelPulse v2.8: Sentinel Scan API, Nexus API Explorer, OpenUI Studio AI, SDK v2.8.0 e Audit Ledger SHA-256.",
   type: 'website',
   canonicalPath: '/features'
 })
@@ -333,7 +333,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
             </h2>
           </div>
           <span class="text-xs font-mono text-amber-300 font-bold">
-            Nexus Explorer &bull; Sentinel SAST &bull; OpenUI &bull; SDK v1.2.0
+            Nexus Explorer &bull; Sentinel SAST &bull; OpenUI &bull; SDK v2.8.0
           </span>
         </div>
 
