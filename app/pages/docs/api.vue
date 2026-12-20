@@ -23,6 +23,64 @@ interface Endpoint {
 }
 
 const endpoints: Endpoint[] = [
+  {
+    id: 'post-graphrag-query',
+    method: 'POST',
+    path: '/api/v1/graphrag/query',
+    title: 'Sentinel GraphRAG (PulseGraph Engine) Query',
+    description:
+      'Interroga il grafo relazionale multi-tenant (Pure SQL search_tsv GIN + WITH RECURSIVE bidirezionale, pgvector pronto nello schema) con citazioni SHA-256, Evidence Path, verdetti Sentinelle e gate anti-allucinazione ABSTAIN. Protetto da API Gateway header-only (1x scrypt) e Cache-Control: no-store.',
+    protected: true,
+    rateLimit: '1.000 req/mese (Free, maxHops=1) | 50.000 req/mese (Pro, maxHops=2) | 1.000.000 req/mese (Enterprise, maxHops=2)',
+    costPerReq: '1 Richiesta API dal contatore mensile (0 token AI su ABSTAIN)',
+    params: [
+      { name: 'query', type: 'string', required: true, desc: 'Domanda tecnica (min 3, max 500 caratteri). Segreti/token redatti prima dell elaborazione.' },
+      { name: 'mode', type: 'string', required: false, desc: 'audit | fast | diff (default: audit)' },
+      { name: 'maxHops', type: 'number', required: false, desc: 'Profondita attraversamento grafo: clamp lato server a 1 (FREE) o 2 (PRO/ENTERPRISE)' },
+      { name: 'topK', type: 'number', required: false, desc: 'Numero massimo anchor iniziali (default: 5, max: 20)' },
+      { name: 'notarize', type: 'boolean', required: false, desc: 'Se true e verdict != ABSTAIN, genera vaultProof SHA-256 (default: false)' }
+    ],
+    bodyExample: '{"query":"Come funziona la sicurezza auth RBAC con sessione HttpOnly?","mode":"audit","maxHops":1,"topK":5,"notarize":true}',
+    responseExample: `{
+  "success": true,
+  "engine": "Sentinel GraphRAG / PulseGraph Engine v2.8.0",
+  "runId": 42,
+  "verdict": "PASS",
+  "confidence": 0.86,
+  "answer": "Trovati nodi verificati e relazioni nell Evidence Path...",
+  "matchedTokens": ["sicurezza", "auth", "rbac", "sessione", "httponly"],
+  "missingTokens": [],
+  "citations": [
+    {
+      "nodeKey": "RULE-HTTPONLY-SESSION",
+      "kind": "ARCH_RULE",
+      "label": "Autenticazione solo cookie HttpOnly dkp_session",
+      "refPath": "server/utils/session.ts",
+      "sha256": "<64-hex-sha256>",
+      "hop": 0,
+      "score": 0.92
+    }
+  ],
+  "evidencePath": [
+    {
+      "from": "FILE:server/utils/session.ts",
+      "relation": "DEPENDS_ON",
+      "to": "RULE-HTTPONLY-SESSION",
+      "weight": 0.96,
+      "sha256": "<64-hex-sha256>"
+    }
+  ],
+  "sentinels": {
+    "archGuard": { "status": "PASS", "note": "Nessuna violazione architetturale rilevata." },
+    "securityWatch": { "status": "PASS", "note": "Mitigazioni verificate SHA-256." },
+    "snippetMaster": { "status": "PASS", "note": "Integrita hash confermata." }
+  },
+  "hopsUsed": 1,
+  "degradedFallback": false,
+  "cached": false,
+  "latencyMs": 124
+}`
+  },
     {
     id: 'post-sentinel-scan',
     method: 'POST',

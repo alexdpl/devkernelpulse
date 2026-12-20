@@ -28,6 +28,7 @@ export default defineNuxtConfig({
     // Redirect permanenti 301 dalle vecchie route duplicate alle canoniche /docs/*
     '/faq': { redirect: { to: '/docs/faq', statusCode: 301 } },
     '/ecosystem': { redirect: { to: '/docs/ecosystem', statusCode: 301 } },
+    '/tools/graphrag': { redirect: { to: '/tools/sentinel-graphrag', statusCode: 301 } },
     // Pannello Admin & Webmail: Nessuna cache Edge, nessuna interferenza SSR
     '/admin/**': {
       ssr: false,

@@ -26,6 +26,10 @@ useDkpSeo({
           <div class="font-bold text-white mb-1">API &amp; Gateway</div>
           <p class="text-xs text-slate-300 m-0">Endpoint REST/Nitro, autenticazione e formati di risposta.</p>
         </NuxtLink>
+        <NuxtLink to="/tools/sentinel-graphrag" class="bg-[#050914] border border-emerald-500/40 hover:border-emerald-300 rounded-xl p-4 no-underline">
+          <div class="font-bold text-emerald-300 mb-1">🧠 Sentinel GraphRAG (PulseGraph Engine)</div>
+          <p class="text-xs text-slate-300 m-0">Query su grafo Pure SQL multi-tenant con citazioni SHA-256, Evidence Path, verdetti Sentinelle e gate ABSTAIN.</p>
+        </NuxtLink>
         <NuxtLink to="/tools/nexus-api-explorer" class="bg-[#050914] border border-cyan-500/40 hover:border-cyan-300 rounded-xl p-4 no-underline">
           <div class="font-bold text-cyan-300 mb-1">⚡ Nexus API Explorer (Live Playground)</div>
           <p class="text-xs text-slate-300 m-0">Esegui richieste reali contro il Gateway v2.8, ispeziona rate-limit ed esporta snippet.</p>

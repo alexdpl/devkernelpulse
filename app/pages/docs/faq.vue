@@ -47,13 +47,13 @@ const faqData: FaqCategory[] = [
     ]
   },
   {
-    title: 'DKP Blockchain Vault Ledger Unificato (Blog, Forum & Tools)',
+    title: 'DKP Verifiable Hash-Chained Audit Ledger (Blog, Forum & Tools)',
     accentText: 'text-emerald-400',
     accentBorder: 'border-emerald-500/25',
     items: [
       {
         id: 'vlt-1',
-        question: 'Cosa viene registrato nel Blockchain Vault Ledger unificato su n/blockchain-vault?',
+        question: 'Cosa viene registrato nel Verifiable Hash-Chained Audit Ledger su n/blockchain-vault?',
         answer: 'Il registro pubblico n/blockchain-vault (alimentato da /api/vault/ledger) unifica in una sola catena crittografica SHA-256 tre domini: gli articoli dell\'Editorial Blog, i thread notarizzati dei Nodi Forum (n/) e gli artefatti verificati nei Developer Tools. Ogni record espone Block Number, Hash SHA-256 a 64 caratteri, Previous Hash e Merkle Root.'
       },
       {
@@ -135,7 +135,7 @@ const filteredFaqData = computed(() => {
 
 useDkpSeo({
   title: 'Technical FAQ v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
-  description: 'FAQ tecniche complete su DevKernelPulse v2.8: Sentinel DocKeeper & ArchGuard, Blockchain Vault Ledger unificato, Albero Nodi e Pure SQL.',
+  description: 'FAQ tecniche complete su DevKernelPulse v2.8: Sentinel DocKeeper & ArchGuard, Verifiable Hash-Chained Audit Ledger, Albero Nodi e Pure SQL.',
   type: 'website',
   canonicalPath: '/docs/faq'
 })
@@ -175,7 +175,7 @@ useDkpSeo({
             Technical FAQ &amp; Architettura DKP
           </h1>
           <p class="text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto m-0">
-            Cerca risposte immediate su Sentinel DocKeeper, Sentinel ArchGuard, Blockchain Vault Ledger unificato, Albero DKP Talks e Mail Nexus.
+            Cerca risposte immediate su Sentinel DocKeeper, Sentinel ArchGuard, Verifiable Hash-Chained Audit Ledger, Albero DKP Talks e Mail Nexus.
           </p>
 
           <div class="max-w-xl mx-auto pt-2">

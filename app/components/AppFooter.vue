@@ -169,6 +169,11 @@ async function submitFooterNewsletter() {
             </NuxtLink>
           </li>
           <li>
+            <NuxtLink :to="getMainUrl('/tools/sentinel-graphrag')" external class="text-emerald-300 hover:text-emerald-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
+              <span>🧠</span> Sentinel GraphRAG
+            </NuxtLink>
+          </li>
+          <li>
             <NuxtLink :to="getMainUrl('/tools/nexus-api-explorer')" external class="text-cyan-300 hover:text-cyan-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
               <span>⚡</span> Nexus API Explorer
             </NuxtLink>

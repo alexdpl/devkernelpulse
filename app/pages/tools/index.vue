@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'Developer Tools & Utility - DevKernelPulse Kernel v2.8-NEXT',
-  description: "Suite developer DevKernelPulse: Sentinel Scan SAST, Nexus API Explorer, Proof of Code Vault SHA-256, OpenUI Studio e CLI Toolkit.",
+  description: "Suite developer DevKernelPulse: Sentinel GraphRAG, Sentinel Scan SAST, Nexus API Explorer, Proof of Code Vault SHA-256, OpenUI Studio e CLI Toolkit.",
   type: 'website',
   canonicalPath: '/tools'
 })
@@ -47,7 +47,15 @@ const heroCards = [
 ]
 
 const developerToolsCatalog = [
-  {
+    {
+    to: '/tools/sentinel-graphrag',
+    tag: 'GRAPHRAG',
+    badge: 'NEW • ABSTAIN',
+    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    title: 'Sentinel GraphRAG',
+    desc: 'Audit pre-PR su grafo Pure SQL multi-tenant con citazioni SHA-256, Evidence Path, verdetti Sentinelle e gate ABSTAIN.'
+  },
+{
     to: '/tools/sentinel-scan',
     tag: 'SENTINEL',
     badge: 'SAST + VAULT',

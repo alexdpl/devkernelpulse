@@ -57,6 +57,7 @@ export default defineEventHandler(async (event) => {
     { loc: `${baseUrl}/docs/gamification`, changefreq: 'weekly', priority: '0.6' },
     { loc: `${baseUrl}/docs/BEMYAGENT.md`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${baseUrl}/tools/sentinel-scan`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${baseUrl}/tools/sentinel-graphrag`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${baseUrl}/tools/nexus-api-explorer`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${baseUrl}/tools/openui-studio`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${baseUrl}/tools/proof-of-code`, changefreq: 'weekly', priority: '0.8' },

@@ -123,12 +123,27 @@ const servicesList: ServiceItem[] = [
 
   // === 2. DEVELOPER TOOLS GRATUITI & ECOSISTEMA COMMUNITY ===
   {
+    id: 'sentinel-graphrag',
+    category: 'free',
+    icon: '&#129504;',
+    badge: 'GRAPHRAG • ABSTAIN GATE',
+    tierLabel: 'FREE',
+    title: 'Sentinel GraphRAG (PulseGraph Engine)',
+    description:
+      'Audit pre-PR e security QA su grafo relazionale Pure SQL multi-tenant con citazioni SHA-256, Evidence Path, verdetti Sentinelle e gate anti-allucinazione ABSTAIN (maxHops 1 FREE, fino a 2 PRO/ENTERPRISE).',
+    primaryTo: '/tools/sentinel-graphrag',
+    primaryLabel: 'Apri Sentinel GraphRAG',
+    secondaryTo: '/docs/api',
+    secondaryLabel: 'API /v1/graphrag/query',
+    tone: 'emerald'
+  },
+  {
     id: 'proof-of-code',
     category: 'free',
     icon: '&#128272;',
     badge: 'VAULT SHA-256 • +100 XP',
     tierLabel: 'FREE',
-    title: 'Blockchain Vault Ledger© (Proof of Code)',
+    title: 'Verifiable Hash-Chained Audit Ledger (Proof of Code)',
     description:
       'Notarizza codice, articoli e artefatti con catena crittografica SHA-256 concatenata su Neon PostgreSQL, Block Number, Merkle Root e verificatore pubblico istantaneo.',
     primaryTo: '/tools/proof-of-code',
@@ -245,7 +260,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
 
         <p class="text-slate-300 text-sm sm:text-base max-w-3xl mx-auto mt-3 mb-7 leading-relaxed">
           Dal testing REST autenticato nel <strong class="text-cyan-300">DKP Nexus API Explorer©</strong> e la protezione multi-agente
-          <strong class="text-violet-300">Sentinel Network© (BEMYAGENT.md)</strong> fino al <strong class="text-emerald-400">Blockchain Vault Ledger©</strong>,
+          <strong class="text-violet-300">Sentinel Network© (BEMYAGENT.md)</strong> fino al <strong class="text-emerald-400">Verifiable Hash-Chained Audit Ledger</strong>,
           allo <strong class="text-amber-300">Shop API</strong> e alla suite gratuita per developer.
         </p>
 
@@ -406,7 +421,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
           <div class="flex items-center gap-2.5">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             <h2 class="text-lg sm:text-xl font-black text-white m-0">
-              Developer Tools Gratuiti &amp; Blockchain Vault Ledger©
+              Developer Tools Gratuiti &amp; Verifiable Hash-Chained Audit Ledger
             </h2>
           </div>
           <span class="text-xs font-mono text-emerald-400 font-bold">
@@ -502,7 +517,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
             Nexus API Explorer©
           </NuxtLink>
           <NuxtLink to="/nodes/n/blockchain-vault" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-emerald-500/35 text-emerald-300 font-bold no-underline hover:border-emerald-400">
-            Blockchain Vault Ledger©
+            Verifiable Hash-Chained Audit Ledger
           </NuxtLink>
           <NuxtLink to="/shop" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-amber-500/35 text-amber-300 font-bold no-underline hover:border-amber-400">
             Shop &amp; Chiavi dkp_live_...

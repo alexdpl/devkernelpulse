@@ -64,10 +64,11 @@ const newsHubSections: SidebarNavItem[] = [
 ]
 
 const toolsVaultSections: SidebarNavItem[] = [
+  { to: '/tools/sentinel-graphrag', label: '\uD83E\uDDE0 Sentinel GraphRAG', badge: 'NEW', badgeTone: 'cyan' },
   { to: '/tools/nexus-api-explorer', label: '\u26A1 Nexus API Explorer', badge: 'NEW', badgeTone: 'cyan' },
   { to: '/tools/sentinel-scan', label: '\uD83D\uDEE1\uFE0F Sentinel Scan', badge: 'SAST', badgeTone: 'violet' },
   { to: '/tools/openui-studio', label: '\uD83C\uDFA8 OpenUI Studio AI', badge: 'v2.8', badgeTone: 'violet' },
-  { to: '/nodes/n/blockchain-vault', label: '\uD83D\uDD10 Blockchain Vault', badge: 'SHA-256', badgeTone: 'emerald' },
+  { to: '/nodes/n/blockchain-vault', label: '\uD83D\uDD10 Audit Ledger Vault', badge: 'SHA-256', badgeTone: 'emerald' },
   { to: '/tools', label: '\uD83D\uDEE0\uFE0F Tutti i DKP Tools' },
   { to: '/tools/ai-repo-scanner', label: '\uD83E\uDD16 AI Repo Scanner' },
   { to: '/tools/terminal', label: '\uD83D\uDCBB Terminal Web Shell' },

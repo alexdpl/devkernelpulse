@@ -29,6 +29,14 @@ async function copyHeroCurl() {
 }
 
 const heroCards = [
+    {
+    to: '/tools/sentinel-graphrag',
+    icon: '🧠',
+    badge: 'GRAPHRAG • NEW',
+    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    title: 'Sentinel GraphRAG',
+    desc: 'Audit pre-PR Pure SQL con citazioni SHA-256, Evidence Path, verdetti Sentinelle e gate ABSTAIN.'
+  },
   {
     to: '/tools/sentinel-scan',
     icon: '🛡️',
@@ -198,7 +206,7 @@ const heroCards = [
         </NuxtLink>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 text-left">
         <NuxtLink
           v-for="card in heroCards"
           :key="card.to"

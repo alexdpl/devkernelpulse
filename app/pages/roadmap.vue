@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
   title: 'Roadmap & Changelog v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
-  description: "Roadmap e Changelog DevKernelPulse v2.8 Pure SQL: albero nodi, AI Nexus Safe-Diff, Mail Nexus (Resend + Brevo) e SDK v1.2.0.",
+  description: "Roadmap e Changelog DevKernelPulse v2.8 Pure SQL: albero nodi, AI Nexus Safe-Diff, Sentinel GraphRAG, Mail Nexus (Resend + Brevo) e SDK v1.2.0.",
   type: 'website',
   canonicalPath: '/roadmap'
 })
@@ -23,6 +23,15 @@ const milestones = computed<RoadmapMilestone[]>(() => {
 const overallCompletion = computed<number>(() => Number(roadmapRes.value?.completion || 69))
 
 const changelogV26 = [
+  {
+    area: 'Sentinel GraphRAG (PulseGraph Engine)',
+    badge: 'NEW • PURE SQL',
+    items: [
+      'Motore GraphRAG multi-tenant su Neon PostgreSQL (search_tsv GIN + WITH RECURSIVE bidirezionale, schema pgvector pronto) senza Neo4j o Pinecone.',
+      'Output OpenUI Studio ad allowlist chiusa (7 componenti tipizzati): Verdetti Sentinelle, citazioni verificabili SHA-256, Evidence Path e gate anti-allucinazione ABSTAIN.',
+      'API commerciale POST /api/v1/graphrag/query dietro API Gateway 1x scrypt (Cache-Control: no-store, maxHops clampato per tier) e demo pubblica su /tools/sentinel-graphrag.'
+    ]
+  },
   {
     area: 'DKP Ai Nexus© Safe-Diff & Undo Engine',
     badge: 'PATCHED & VERIFIED',
@@ -48,7 +57,7 @@ const changelogV26 = [
     ]
   },
   {
-    area: 'Blockchain Vault Ledger Unificato & SDK v1.2.0 & Ruflo 2.7 Next',
+    area: 'Verifiable Hash-Chained Audit Ledger Unificato & SDK v1.2.0 & Ruflo 2.7 Next',
     badge: 'VAULT-v2.8.0',
     items: [
       'Endpoint /api/vault/ledger unificato su Editorial Blog, Forum Thread e Developer Tools con Block Number, Previous Hash, Merkle Root e verificatore live su n/blockchain-vault.',
