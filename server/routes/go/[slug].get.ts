@@ -28,6 +28,9 @@ const BUILTIN_SHORT_LINKS: Record<string, { url: string; isAffiliate?: boolean }
   },
   shop: {
     url: 'https://devkernelpulse.org/shop?utm_source=social&utm_medium=organic&utm_campaign=dkp_shop'
+  },
+  graphrag: {
+    url: 'https://devkernelpulse.org/tools/sentinel-graphrag?utm_campaign=sentinel_graphrag'
   }
 }
 
