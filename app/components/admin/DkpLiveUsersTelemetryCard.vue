@@ -50,7 +50,7 @@ async function loadTelemetry() {
 
 onMounted(() => {
   loadTelemetry()
-  pollTimer = setInterval(loadTelemetry, 20000)
+  pollTimer = setInterval(() => { if (!document.hidden) loadTelemetry() }, 60000)
 })
 
 onUnmounted(() => {

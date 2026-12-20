@@ -4,6 +4,8 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { inspectPayloadWithSentinelShield } from '~~/server/utils/sentinelPromptShield'
 
+let sentinelSecSchemaReady = false
+
 const PROTECTED_PREFIXES = [
   '/api/tools/openui-studio',
   '/api/tools/ai-repo-scanner',
@@ -31,18 +33,22 @@ export default defineEventHandler(async (event) => {
     const db = await getDb()
     if (db) {
       const clientIp = getRequestIP(event, { xForwardedFor: true }) || 'unknown'
-      await db.execute(sql`
-        CREATE TABLE IF NOT EXISTS sentinel_security_logs (
-          id SERIAL PRIMARY KEY,
-          threat_id VARCHAR(32) NOT NULL,
-          endpoint VARCHAR(255) NOT NULL,
-          client_ip VARCHAR(128),
-          risk_score INT NOT NULL,
-          reasons TEXT,
-          obfuscation_flags TEXT,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-      `).catch(() => null)
+      if (!sentinelSecSchemaReady) {
+        let ddlOk = true
+        await db.execute(sql`
+          CREATE TABLE IF NOT EXISTS sentinel_security_logs (
+            id SERIAL PRIMARY KEY,
+            threat_id VARCHAR(32) NOT NULL,
+            endpoint VARCHAR(255) NOT NULL,
+            client_ip VARCHAR(128),
+            risk_score INT NOT NULL,
+            reasons TEXT,
+            obfuscation_flags TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+        `).catch(() => { ddlOk = false })
+        if (ddlOk) sentinelSecSchemaReady = true
+      }
 
       await db.execute(sql`
         INSERT INTO sentinel_security_logs (

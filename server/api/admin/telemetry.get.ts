@@ -4,12 +4,64 @@ import { getDb } from '~~/server/utils/db'
 import { resolveNewsTable } from '~~/server/utils/dkpNewsRepo'
 import { getLiveOnlineSessions } from '~~/server/api/telemetry/ping.post'
 
+const KPI_CACHE_TTL_MS = 60_000
+
+const g = globalThis as any
+if (!g.__dkpAdminTelemetryCache) {
+  g.__dkpAdminTelemetryCache = null
+}
+
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
 }
 
+function mergeOnlineSessions(sqlSessions: any[]) {
+  const memSessions = getLiveOnlineSessions().map((s) => ({
+    sessionKey: s.sessionKey,
+    ip: s.ip,
+    os: s.os,
+    device: s.device,
+    browser: s.browser,
+    path: s.path,
+    username: s.username,
+    isAuthenticated: s.isAuthenticated,
+    ageSec: Math.max(0, Math.round((Date.now() - s.lastSeenMs) / 1000))
+  }))
+
+  const byKey = new Map<string, any>()
+  for (const s of memSessions) byKey.set(s.sessionKey, s)
+  for (const r of sqlSessions) {
+    if (!byKey.has(r.session_key)) {
+      byKey.set(r.session_key, {
+        sessionKey: r.session_key,
+        ip: r.ip_address,
+        os: r.os_name,
+        device: r.device_type,
+        browser: r.browser_name,
+        path: r.current_path,
+        username: r.username,
+        isAuthenticated: Boolean(r.is_authenticated),
+        ageSec: Number(r.age_sec || 0)
+      })
+    }
+  }
+
+  return Array.from(byKey.values()).sort((a, b) => a.ageSec - b.ageSec)
+}
+
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
+
+  const now = Date.now()
+  const cached = g.__dkpAdminTelemetryCache
+  if (cached && now - cached.cachedAt < KPI_CACHE_TTL_MS) {
+    return {
+      ...cached.data,
+      onlineUsers: mergeOnlineSessions(cached.sqlSessions || []),
+      cached: true
+    }
+  }
+
   const t0 = Date.now()
   const db = await getDb()
   const newsMeta = await resolveNewsTable()
@@ -87,40 +139,7 @@ export default defineEventHandler(async (event) => {
     sqlSessions = sessData
   }
 
-  // Merge sessioni in memoria + Pure SQL
-  const memSessions = getLiveOnlineSessions().map((s) => ({
-    sessionKey: s.sessionKey,
-    ip: s.ip,
-    os: s.os,
-    device: s.device,
-    browser: s.browser,
-    path: s.path,
-    username: s.username,
-    isAuthenticated: s.isAuthenticated,
-    ageSec: Math.max(0, Math.round((Date.now() - s.lastSeenMs) / 1000))
-  }))
-
-  const byKey = new Map<string, any>()
-  for (const s of memSessions) byKey.set(s.sessionKey, s)
-  for (const r of sqlSessions) {
-    if (!byKey.has(r.session_key)) {
-      byKey.set(r.session_key, {
-        sessionKey: r.session_key,
-        ip: r.ip_address,
-        os: r.os_name,
-        device: r.device_type,
-        browser: r.browser_name,
-        path: r.current_path,
-        username: r.username,
-        isAuthenticated: Boolean(r.is_authenticated),
-        ageSec: Number(r.age_sec || 0)
-      })
-    }
-  }
-
-  const onlineUsers = Array.from(byKey.values()).sort((a, b) => a.ageSec - b.ageSec)
-
-  return {
+  const data = {
     success: true,
     dbLatencyMs,
     newsTable,
@@ -138,8 +157,19 @@ export default defineEventHandler(async (event) => {
       bountiesTotal,
       quarantinedCount
     },
-    onlineUsers,
     nodesList,
     apiKeysList
+  }
+
+  g.__dkpAdminTelemetryCache = {
+    cachedAt: Date.now(),
+    data,
+    sqlSessions
+  }
+
+  return {
+    ...data,
+    onlineUsers: mergeOnlineSessions(sqlSessions),
+    cached: false
   }
 })
