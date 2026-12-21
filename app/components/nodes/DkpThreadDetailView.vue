@@ -18,6 +18,7 @@ import {
   extractNodeThreadId
 } from '~/composables/useDkpNodes'
 import { useDynamicPrism } from '~/composables/useDynamicPrism'
+import { useBlog } from '~/composables/useBlog'
 
 useCodeCopy()
 const { highlightDomElement, ensurePrismLanguages, extractLanguagesFromMarkdown, prismRegistryVersion } = useDynamicPrism()
@@ -55,6 +56,18 @@ const thread = computed<any>(() => threadRes.value)
 const authorBadges = computed<string[]>(() =>
   Array.isArray(thread.value?.authorBadges) ? thread.value.authorBadges : []
 )
+const { getAuthorRank } = useBlog()
+const authorRank = computed(() => getAuthorRank(Number(thread.value?.authorXp || 0)))
+const authorAvatarError = ref(false)
+const safeAuthorAvatar = computed(() => {
+  const raw = String(thread.value?.authorAvatar || '').trim()
+  if (!raw) return ''
+  if (/^https?:\/\//i.test(raw) || (raw.startsWith('/') && !raw.startsWith('//'))) return raw
+  return ''
+})
+watch(() => thread.value?.authorAvatar, () => {
+  authorAvatarError.value = false
+})
 const resolvedId = computed<number>(() => Number(thread.value?.id || extractNodeThreadId(props.threadIdOrSlug) || 0))
 const nodeLabel = computed(() => cleanNodeLabel(thread.value?.nodeName || thread.value?.nodeSlug || 'General'))
 const nodeSlugClean = computed(() => String(thread.value?.nodeSlug || 'general').replace(/^(n\/)+/i, '').toLowerCase())
@@ -306,12 +319,38 @@ watch(() => props.threadIdOrSlug, async () => {
 
         <div class="bg-[#030712] border border-slate-800/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3 font-mono text-xs">
-            <div class="w-10 h-10 rounded-full bg-violet-500/20 border border-violet-400/60 flex items-center justify-center text-violet-300 font-extrabold">
-              {{ String(thread.authorUsername || 'A').charAt(0).toUpperCase() }}
+            <div
+              class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white font-extrabold border-2 shrink-0"
+              :style="{
+                background: `linear-gradient(135deg, ${authorRank.color}, #0f172a)`,
+                borderColor: authorRank.color
+              }"
+            >
+              <img
+                v-if="safeAuthorAvatar && !authorAvatarError"
+                :src="safeAuthorAvatar"
+                :alt="thread.authorUsername || 'Autore'"
+                class="w-full h-full object-cover"
+                loading="lazy"
+                @error="authorAvatarError = true"
+              />
+              <span v-else>{{ String(thread.authorUsername || 'A').charAt(0).toUpperCase() }}</span>
             </div>
             <div>
-              <div class="text-white font-bold text-sm">@{{ thread.authorUsername || 'alexdpl' }}</div>
-              <DkpUserBadges :badges="authorBadges" :compact="true" />
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-white font-bold text-sm">@{{ thread.authorUsername || 'alexdpl' }}</span>
+                <span
+                  class="text-[0.65rem] px-2 py-0.5 rounded uppercase tracking-wider border font-bold flex items-center gap-1"
+                  :style="{
+                    backgroundColor: `${authorRank.color}15`,
+                    color: authorRank.color,
+                    borderColor: `${authorRank.color}40`
+                  }"
+                >
+                  <span>{{ authorRank.badge }}</span> Lvl. {{ authorRank.level }} - {{ authorRank.title }}
+                </span>
+              </div>
+              <DkpUserBadges v-if="authorBadges.length > 0" :badges="authorBadges" :compact="true" class="mt-1" />
               <div class="text-slate-400 flex flex-wrap items-center gap-3 mt-0.5">
                 <span>{{ thread.createdAt ? new Date(thread.createdAt).toLocaleDateString('it-IT') : 'Oggi' }}</span>
                 <span class="text-amber-300 font-bold">&#9650; {{ displayedKarma }} karma</span>

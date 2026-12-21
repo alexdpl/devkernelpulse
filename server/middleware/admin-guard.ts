@@ -2,9 +2,11 @@
 import { defineEventHandler, getHeader, createError, setResponseHeader } from 'h3'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import { canStaffAccessApiPath, isServerSuperAdmin } from '~~/server/utils/rbac'
+import { isCanaryDecoyPath } from '~~/server/utils/canaryAof'
 
 export default defineEventHandler(async (event) => {
   if (!event.path.startsWith('/api/admin')) return
+  if (isCanaryDecoyPath(event.path)) return
 
   setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 

@@ -1,6 +1,7 @@
 // server/api/tools/graphrag.post.ts
 // Public read-only demo endpoint for /tools/sentinel-graphrag (locked to dkp_public, FREE, maxHops=1)
 import { executeSentinelGraphRagQuery } from '~~/server/utils/dkpGraphRag'
+import { detectCanaryToken, recordCanaryEvent, applyCanaryParityDelay, isAuthorizedCanaryTest } from '~~/server/utils/canaryAof'
 
 const RATE_WINDOW_MS = 60_000
 const RATE_MAX_REQ = 20
@@ -38,6 +39,30 @@ export default defineEventHandler(async (event) => {
   }
 
   const body = (await readBody(event).catch(() => null)) || {}
+  const canaryHit = detectCanaryToken(body?.query)
+  if (canaryHit.matched) {
+    const isTest = isAuthorizedCanaryTest(event)
+    const [, res] = await Promise.all([
+      applyCanaryParityDelay(),
+      recordCanaryEvent(event, {
+        eventType: 'PROMPT_TRIPWIRE',
+        route: '/api/tools/graphrag',
+        tokenMatched: canaryHit.tokenHint,
+        payloadSummary: `kind:${canaryHit.kind}`,
+        severity: 'CRITICAL',
+        riskScore: 100,
+        forceFlush: isTest
+      })
+    ])
+    if (isTest) {
+      setResponseHeader(event, 'X-DKP-Canary-Mode', res.mode)
+      setResponseHeader(event, 'X-DKP-Canary-Threat-Id', res.threatId)
+      setResponseHeader(event, 'X-DKP-Canary-Vault-Block', String(res.vaultBlockNumber ?? ''))
+      setResponseHeader(event, 'X-DKP-Canary-Db-Logged', String(res.dbLogged))
+    }
+    setResponseStatus(event, 400)
+    return { success: false, code: 'INVALID_QUERY', message: 'Inserisci una domanda tecnica valida.' }
+  }
   const query = sanitizeInputQuery(body?.query)
   if (query.length < 3) {
     setResponseStatus(event, 400)

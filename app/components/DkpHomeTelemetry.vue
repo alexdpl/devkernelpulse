@@ -1,27 +1,67 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 
+const isLoading = ref(true)
 const telemetry = ref({
-  dbStatus: 'CONNECTED',
+  dbStatus: 'CHECKING',
   latencyMs: null as number | null,
-  sentinelMode: 'ACTIVE • SAST STRICT',
-  armorStatus: 'PROTECTED • L7 WAF',
+  httpRttMs: null as number | null,
+  dbLatencyMs: null as number | null,
+  sentinelMode: 'ACTIVE \u2022 SAST STRICT',
+  armorStatus: 'PROTECTED \u2022 L7 WAF',
   vaultBlock: '',
   storiesCount: 0
 })
 
+const dbBadgeClass = computed(() => {
+  const s = telemetry.value.dbStatus.toUpperCase()
+  if (s === 'CONNECTED' || s === 'ONLINE' || s === 'HEALTHY') {
+    return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+  }
+  if (s === 'CHECKING') {
+    return 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+  }
+  return 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+})
+
+const pingDisplay = computed(() => {
+  if (telemetry.value.latencyMs !== null) return `${telemetry.value.latencyMs}ms`
+  return isLoading.value ? '...' : 'N/D'
+})
+
+const pingTitle = computed(() => {
+  const parts: string[] = []
+  if (telemetry.value.dbLatencyMs !== null) parts.push(`DB: ${telemetry.value.dbLatencyMs}ms`)
+  if (telemetry.value.httpRttMs !== null) parts.push(`RTT HTTP: ${telemetry.value.httpRttMs}ms`)
+  return parts.join(' \u2022 ') || 'Misurazione latenza reale'
+})
+
 onMounted(async () => {
+  const t0 = performance.now()
   try {
-    const res: any = await $fetch('/api/public/metrics')
+    const res: any = await $fetch('/api/public/metrics', { cache: 'no-store' })
+    const rtt = Math.max(0, Math.round(performance.now() - t0))
+    telemetry.value.httpRttMs = rtt
+
     const rawLat = res?.database?.latencyMs ?? res?.latencyMs ?? res?.db?.latencyMs
-    if (typeof rawLat === 'number' && Number.isFinite(rawLat) && rawLat >= 0) {
-      telemetry.value.latencyMs = Math.round(rawLat)
+    const parsedDbLat = rawLat !== null && rawLat !== undefined && rawLat !== '' ? Number(rawLat) : NaN
+    if (Number.isFinite(parsedDbLat) && parsedDbLat >= 0) {
+      const dbMs = Math.round(parsedDbLat)
+      telemetry.value.dbLatencyMs = dbMs
+      telemetry.value.latencyMs = dbMs
+    } else if (res?.success) {
+      telemetry.value.latencyMs = rtt
     }
-    if (res?.database?.badge || res?.dbStatus) telemetry.value.dbStatus = String(res?.database?.badge || res?.dbStatus)
+
+    telemetry.value.dbStatus = String(
+      res?.database?.badge || res?.dbStatus || (res?.success ? 'CONNECTED' : 'UNAVAILABLE')
+    )
     if (res?.counts?.stories !== undefined) telemetry.value.storiesCount = Number(res.counts.stories || 0)
     if (res?.vaultBlock) telemetry.value.vaultBlock = String(res.vaultBlock)
   } catch {
     telemetry.value.dbStatus = 'UNAVAILABLE'
+  } finally {
+    isLoading.value = false
   }
 })
 </script>
@@ -36,7 +76,7 @@ onMounted(async () => {
         </div>
         <div class="flex items-center gap-3 text-slate-400">
           <span>KERNEL: <strong class="text-emerald-400">v2.8.0-PURE-SQL-NEXT</strong></span>
-          <span>PING: <strong class="text-cyan-300">{{ telemetry.latencyMs !== null ? `${telemetry.latencyMs}ms` : '—' }}</strong></span>
+          <span :title="pingTitle">PING: <strong class="text-cyan-300">{{ pingDisplay }}</strong></span>
         </div>
       </div>
 
@@ -71,7 +111,7 @@ onMounted(async () => {
         <div class="bg-[#02050e] border border-amber-500/35 rounded-xl p-3.5 flex flex-col justify-between gap-1.5">
           <div class="flex items-center justify-between">
             <span class="text-[10px] font-extrabold text-amber-400 uppercase tracking-wider">⚡ NEON &amp; TTEV CORE</span>
-            <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[9px] font-bold">{{ telemetry.dbStatus }}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold" :class="dbBadgeClass">{{ telemetry.dbStatus }}</span>
           </div>
           <div class="text-white font-bold text-xs">Serverless SQL Engine</div>
           <div class="text-[10px] text-slate-400">BEMYAGENT Telemetry &bull; Low Latency</div>

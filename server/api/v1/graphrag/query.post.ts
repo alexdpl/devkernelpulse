@@ -2,6 +2,7 @@
 // Commercial API endpoint behind apiGateway.ts (1x scrypt, header-only, atomic quota)
 import { executeSentinelGraphRagQuery, redactSecrets } from '~~/server/utils/dkpGraphRag'
 import { generateVaultProof } from '~~/server/utils/vaultCrypto'
+import { detectCanaryToken, recordCanaryEvent, applyCanaryParityDelay, isAuthorizedCanaryTest } from '~~/server/utils/canaryAof'
 
 function sanitizeInputQuery(raw: string): string {
   return String(raw || '')
@@ -25,6 +26,30 @@ export default defineEventHandler(async (event) => {
   }
 
   const body = (await readBody(event).catch(() => null)) || {}
+  const canaryHit = detectCanaryToken(body?.query)
+  if (canaryHit.matched) {
+    const isTest = isAuthorizedCanaryTest(event)
+    const [, res] = await Promise.all([
+      applyCanaryParityDelay(),
+      recordCanaryEvent(event, {
+        eventType: 'PROMPT_TRIPWIRE',
+        route: '/api/v1/graphrag/query',
+        tokenMatched: canaryHit.tokenHint,
+        payloadSummary: `kind:${canaryHit.kind}`,
+        severity: 'CRITICAL',
+        riskScore: 100,
+        forceFlush: isTest
+      })
+    ])
+    if (isTest) {
+      setResponseHeader(event, 'X-DKP-Canary-Mode', res.mode)
+      setResponseHeader(event, 'X-DKP-Canary-Threat-Id', res.threatId)
+      setResponseHeader(event, 'X-DKP-Canary-Vault-Block', String(res.vaultBlockNumber ?? ''))
+      setResponseHeader(event, 'X-DKP-Canary-Db-Logged', String(res.dbLogged))
+    }
+    setResponseStatus(event, 400)
+    return { success: false, code: 'INVALID_QUERY', message: 'Campo "query" non valido.' }
+  }
   const query = sanitizeInputQuery(body?.query)
   if (query.length < 3) {
     setResponseStatus(event, 400)

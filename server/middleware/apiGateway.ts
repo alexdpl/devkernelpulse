@@ -4,6 +4,7 @@ import { getDb } from '~~/server/utils/db'
 import { apiLogs } from '~~/server/db/schema'
 import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 import { recordFunnelEventDirect } from '~~/server/utils/dkpFunnel'
+import { isCanaryDecoyPath, detectCanaryToken, recordCanaryEvent, applyCanaryParityDelay, isAuthorizedCanaryTest } from '~~/server/utils/canaryAof'
 
 const TIER_QUOTAS: Record<string, number> = {
   FREE: 1000,
@@ -30,6 +31,10 @@ export default defineEventHandler(async (event) => {
     return
   }
 
+  if (isCanaryDecoyPath(url.pathname)) {
+    return
+  }
+
   const startTime = performance.now()
   const reqHeaders = getRequestHeaders(event)
 
@@ -40,6 +45,37 @@ export default defineEventHandler(async (event) => {
     const parts = reqHeaders.authorization.trim().split(/\s+/)
     if (parts.length === 2 && (parts[0].toLowerCase() === 'bearer' || parts[0].toLowerCase() === 'apikey')) {
       rawApiKey = parts[1]
+    }
+  }
+
+  if (rawApiKey) {
+    const canaryHit = detectCanaryToken(rawApiKey)
+    if (canaryHit.matched) {
+      const isTest = isAuthorizedCanaryTest(event)
+      const [, res] = await Promise.all([
+        applyCanaryParityDelay(),
+        recordCanaryEvent(event, {
+          eventType: 'HONEY_TOKEN_REUSE',
+          route: url.pathname,
+          tokenMatched: canaryHit.tokenHint,
+          payloadSummary: 'honey-token in API auth header',
+          severity: 'CRITICAL',
+          riskScore: 100,
+          forceFlush: isTest
+        })
+      ])
+      if (isTest) {
+        setResponseHeader(event, 'X-DKP-Canary-Mode', res.mode)
+        setResponseHeader(event, 'X-DKP-Canary-Threat-Id', res.threatId)
+        setResponseHeader(event, 'X-DKP-Canary-Vault-Block', String(res.vaultBlockNumber ?? ''))
+        setResponseHeader(event, 'X-DKP-Canary-Db-Logged', String(res.dbLogged))
+      }
+      setResponseStatus(event, 401)
+      return {
+        success: false,
+        code: 'INVALID_API_KEY',
+        message: 'API Key non valida o revocata.'
+      }
     }
   }
 
