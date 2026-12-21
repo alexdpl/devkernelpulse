@@ -335,7 +335,13 @@ export async function recordCanaryEvent(
     autoBanned: false
   }
 
-  const db = await getDb().catch(() => null)
+  let db: any = null
+  try {
+    db = await getDb()
+  } catch (err: any) {
+    console.error('[canaryAof] getDb failed:', err?.message || err)
+    db = null
+  }
   if (db) {
     const vaultProof = await notarizeCanaryBlock(db, {
       threatId,
@@ -491,6 +497,7 @@ export function buildDecoyResponse(pathname: string, event?: H3Event): Record<st
 
 export async function handleCanaryDecoyRequest(event: H3Event) {
   setResponseHeader(event, 'Cache-Control', 'no-store, max-age=0')
+  setResponseHeader(event, 'CDN-Cache-Control', 'no-store')
   setResponseHeader(event, 'X-Robots-Tag', 'noindex, nofollow')
 
   const pathname = getRequestURL(event).pathname
