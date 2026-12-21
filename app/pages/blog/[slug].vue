@@ -29,6 +29,8 @@ interface BlogPost {
   isVerified?: boolean
   authorXp?: number
   authorName?: string
+  authorUsername?: string | null
+  authorAvatar?: string | null
   createdAt?: string
   updatedAt?: string
   date?: string
@@ -288,6 +290,17 @@ const parsedContent = computed(() => {
     if (!validEmbed) return ''
     return `<div class="dkp-video-wrapper not-prose"><iframe src="${validEmbed}" title="Video embed" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`
   })
+})
+
+const authorAvatarError = ref(false)
+const safeAuthorAvatar = computed(() => {
+  const raw = String(post.value?.authorAvatar || '').trim()
+  if (!raw) return ''
+  if (/^https?:\/\//i.test(raw) || (raw.startsWith('/') && !raw.startsWith('//'))) return raw
+  return ''
+})
+watch(() => post.value?.authorAvatar, () => {
+  authorAvatarError.value = false
 })
 
 const authorRank = computed<AuthorRank>(() => {
@@ -719,13 +732,21 @@ function handleLike() {
           >
             <div class="flex items-center gap-4">
               <div
-                class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-lg border-2 shrink-0"
+                class="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center text-white font-bold text-xl shadow-lg border-2 shrink-0"
                 :style="{
                   background: `linear-gradient(135deg, ${authorRank.color}, #0f172a)`,
                   borderColor: authorRank.color
                 }"
               >
-                {{ (post.authorName || 'D')[0].toUpperCase() }}
+                <img
+                  v-if="safeAuthorAvatar && !authorAvatarError"
+                  :src="safeAuthorAvatar"
+                  :alt="post.authorName || 'Autore'"
+                  class="w-full h-full object-cover"
+                  loading="lazy"
+                  @error="authorAvatarError = true"
+                />
+                <span v-else>{{ (post.authorName || 'D')[0].toUpperCase() }}</span>
               </div>
 
               <div>

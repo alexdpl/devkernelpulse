@@ -50,7 +50,9 @@ export default defineEventHandler(async (event) => {
         sc.name AS subcategory_name,
         sc.slug AS subcategory_slug,
         COALESCE(u.username, 'Alessandro De Paola') AS author_name,
-        COALESCE(u.xp, 0)::int AS author_xp
+        COALESCE(u.xp, 0)::int AS author_xp,
+        u.username AS author_username,
+        u.avatar_url AS author_avatar
       FROM blog_posts p
       LEFT JOIN blog_categories c ON p.category_id = c.id
       LEFT JOIN blog_subcategories sc ON p.subcategory_id = sc.id
@@ -130,6 +132,8 @@ export default defineEventHandler(async (event) => {
       subcategoryName: row.subcategory_name || '',
       subCategory: row.subcategory_name || '',
       authorName: row.author_name || 'Alessandro De Paola',
+      authorUsername: row.author_username || null,
+      authorAvatar: row.author_avatar || null,
       authorXp: Number(row.author_xp || 0),
       isVerified: Boolean(row.is_verified),
       vaultCertificateId: row.vault_certificate_id || `DKP-VAULT-BLOG-${postId}`,

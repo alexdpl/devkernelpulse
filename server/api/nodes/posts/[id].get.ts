@@ -77,6 +77,8 @@ export default defineEventHandler(async (event) => {
           COALESCE(u.username, 'alexdpl') AS "authorUsername",
           COALESCE(u.username, 'alexdpl') AS "authorName",
           u.avatar_url AS "authorAvatar",
+          COALESCE(u.xp, 0)::int AS "authorXp",
+          u.role AS "authorRole",
           COALESCE(u.is_bot, FALSE) AS "authorIsBot",
           u.bot_specialty AS "authorBotSpecialty"
         FROM node_posts p
@@ -113,6 +115,8 @@ export default defineEventHandler(async (event) => {
           COALESCE(u.username, 'alexdpl') AS "authorUsername",
           COALESCE(u.username, 'alexdpl') AS "authorName",
           u.avatar_url AS "authorAvatar",
+          COALESCE(u.xp, 0)::int AS "authorXp",
+          u.role AS "authorRole",
           COALESCE(u.is_bot, FALSE) AS "authorIsBot",
           u.bot_specialty AS "authorBotSpecialty"
         FROM node_posts p
@@ -149,6 +153,8 @@ export default defineEventHandler(async (event) => {
       nodeSlug: cleanNodeSlug,
       parentNodeName: post.parentNodeName || null,
       nodeIcon: post.nodeIcon || '#',
+      authorAvatar: post.authorAvatar || post.author_avatar || null,
+      authorXp: Number(post.authorXp ?? post.author_xp ?? 0),
       vaultHash,
       vaultCertificateId: `DKP-NODE-${post.id}`
     }
