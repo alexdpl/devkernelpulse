@@ -45,7 +45,7 @@ function buildLocalKernelFallback(userText: string, username: string, xpEarned: 
     return `⚡ [Nexus v2.8-NEXT]: Puoi verificare in tempo reale articoli, thread e certificati SHA-256 nel registro unificato su /nodes/n/blockchain-vault. Messaggio registrato (+${xpEarned} XP).`
   }
   if (lower.includes('sentinel') || lower.includes('sicurezza') || lower.includes('audit')) {
-    return `🛡️ [Nexus v2.8-NEXT]: Per un audit statico immediato con sigillatura Proof of Safety, esegui lo scan su /tools/sentinel-scan. Messaggio archiviato (+${xpEarned} XP).`
+    return `🛡️ [Nexus v2.8-NEXT]: Per un audit statico immediato con sigillatura Scan Attestation, esegui lo scan su /tools/sentinel-scan. Messaggio archiviato (+${xpEarned} XP).`
   }
   if (lower.includes('sql') || lower.includes('neon') || lower.includes('drizzle')) {
     return `🧠 [Nexus v2.8-NEXT]: Su DevKernelPulse usa sempre query parametriche Pure SQL (db.execute(sql\`...\`)) su Neon PostgreSQL evitando interpolazioni stringa. +${xpEarned} XP accreditati a @${username}.`

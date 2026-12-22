@@ -12,7 +12,7 @@ useDkpSeo({
 <template>
   <DkpLayout
     title="Blockchain Vault Ledger"
-    subtitle="Registro Pubblico Immutabile SHA-256 | Blog, Forum/Thread & Tool Ecosystem"
+    subtitle="Registro Pubblico Hash-Chained SHA-256 | Blog, Forum/Thread & Tool Ecosystem"
     seo-title="Blockchain Vault Ledger — DevKernelPulse v2.8.0-PURE-SQL-NEXT"
     seo-description="Registro pubblico unificato di notarizzazione crittografica SHA-256 per Editorial Blog, Forum/Thread e Tool Ecosystem su DevKernelPulse."
     :show-sidebar-ads="true"

@@ -15,7 +15,7 @@ const dkpV28 = createDkpClient({ apiKey: process.env.DKP_LIVE_API_KEY })
 
 // 1. Inizializzazione del client unificato v2.8.0-PURE-SQL-NEXT
 const dkp = new DKPClient({
-  apiKey: process.env.DKP_API_KEY, // Chiave SaaS DKP_live_... o dkp_live_...
+  apiKey: process.env.DKP_API_KEY, // Chiave SaaS dkp_live_...
   environment: 'production'
 })
 
@@ -335,7 +335,7 @@ useDkpSeo({
 
             <div v-if="activeCliCmd === 'vault'">
               <h4 class="text-white font-bold text-base mb-1.5">Notarizzazione Crittografica nel Vault</h4>
-              <p class="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">Genera la marcatura SHA-256 e ottieni il certificato immutabile di notarizzazione (+100 XP):</p>
+              <p class="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">Genera la marcatura SHA-256 e ottieni l'attestato SHA-256 verificabile di notarizzazione (+100 XP):</p>
               <pre class="bg-[#050811] border border-slate-800 p-4 rounded-xl text-emerald-400 font-mono text-xs sm:text-sm m-0 overflow-x-auto"><code>dkp vault notarize ./dist/bundle.js --title "Release v2.8.0-PURE-SQL-NEXT"</code></pre>
             </div>
 
@@ -379,7 +379,7 @@ useDkpSeo({
               <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-mono font-bold">SAAS KEY</span>
             </div>
             <p class="text-slate-300 leading-relaxed m-0">
-              Obbligatoria per <code class="text-emerald-300">dkp.sentinel.scan()</code> ad alta quota con Proof of Safety SHA-256, <code class="text-purple-300">dkp.openui.generate()</code>, <code class="text-purple-300">dkp.openui.notarizeProof()</code> e telemetria <code class="text-emerald-300">dkp.openui.bemyAgentWorkspace()</code> (protocollo <code class="text-white">BEMYAGENT.md</code> / TTEV).
+              Obbligatoria per <code class="text-emerald-300">dkp.sentinel.scan()</code> ad alta quota con Scan Attestation SHA-256, <code class="text-purple-300">dkp.openui.generate()</code>, <code class="text-purple-300">dkp.openui.notarizeProof()</code> e telemetria <code class="text-emerald-300">dkp.openui.bemyAgentWorkspace()</code> (protocollo <code class="text-white">BEMYAGENT.md</code> / TTEV).
             </p>
           </div>
         </div>
@@ -392,7 +392,7 @@ const scan = await dkp.sentinel.scan({
   filename: 'service.ts',
   useAi: true
 })
-console.log('Proof of Safety Block:', scan.vaultProof?.blockNumber)
+console.log('Scan Attestation Block:', scan.vaultProof?.blockNumber)
 
 const uiStream = await dkp.openui.generate({
   model: 'dkp-coder',

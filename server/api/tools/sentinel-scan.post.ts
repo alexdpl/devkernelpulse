@@ -221,7 +221,7 @@ async function notarizeProofOfSafety(db: any, payload: {
     const vaultNodeRow = (Array.isArray(vaultNodeRes) ? vaultNodeRes : (vaultNodeRes?.rows || []))[0]
     if (vaultNodeRow?.id) {
       const nodeId = Number(vaultNodeRow.id)
-      const postTitle = '[Proof of Safety #' + nextBlock + '] ' + payload.language.toUpperCase() + ' (' + payload.grade + ' ' + payload.score + '/100)'
+      const postTitle = '[Scan Attestation #' + nextBlock + '] ' + payload.language.toUpperCase() + ' (' + payload.grade + ' ' + payload.score + '/100)'
       const postBody = 'Certificazione SHA-256 generata da Sentinel Scan\n\n- Block: #' + nextBlock + '\n- Vault Hash: `' + vaultHash + '`\n- Merkle Root: `' + merkleRoot + '`'
       await db.execute(sql`
         INSERT INTO node_posts (node_id, author_id, title, content, vault_hash, vault_block_number)
@@ -315,7 +315,7 @@ export default defineEventHandler(async (event) => {
     return {
       success: false,
       code: 'RATE_LIMIT_EXCEEDED',
-      message: `Limite orario raggiunto per il tier ${tier} (${hourlyLimit} req/ora). Usa una chiave DKP_live_... PRO per aumentare la quota.`,
+      message: `Limite orario raggiunto per il tier ${tier} (${hourlyLimit} req/ora). Usa una chiave dkp_live_... PRO per aumentare la quota.`,
       rateLimit: { tier, limit: hourlyLimit, remaining: 0, resetAt: new Date(rl.resetEpochSec * 1000).toISOString() }
     }
   }
@@ -426,7 +426,7 @@ export default defineEventHandler(async (event) => {
       grade,
       passed: score >= 75 && !findings.some((f) => f.severity === 'CRITICAL'),
       summary: aiSummary || (findings.length === 0
-        ? 'Nessuna vulnerabilità critica o secret leak rilevato. Artefatto idoneo alla certificazione Proof of Safety.'
+        ? 'Nessuna vulnerabilità critica o secret leak rilevato. Artefatto coperto da Scan Attestation (SHA-256).'
         : `Rilevate ${findings.length} segnalazioni di sicurezza (${findings.filter((f) => f.severity === 'CRITICAL').length} critiche). Applica le remediation consigliate prima del deploy.`),
       findings,
       hardenedPatch

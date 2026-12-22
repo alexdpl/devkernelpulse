@@ -68,7 +68,7 @@ const changelogV26 = [
     area: 'OpenUI Studio AI & BEMYAGENT.md',
     badge: 'SAAS + TTEV',
     items: [
-      'Streaming Tailwind/HTML in OpenUI Studio con audit automatico Sentinel e sigillo Proof of Safety.',
+      'Streaming Tailwind/HTML in OpenUI Studio con audit automatico Sentinel e sigillo Scan Attestation (SHA-256).',
       'Integrazione workspace BEMYAGENT.md e telemetria TTEV / Sentinelle accessibile anche via SDK (dkp.openui.bemyAgentWorkspace).'
     ]
   },

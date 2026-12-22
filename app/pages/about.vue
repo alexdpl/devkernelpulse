@@ -133,7 +133,7 @@ useDkpSeo({
                 </div>
                 <strong class="text-base sm:text-lg text-white font-extrabold">Blockchain Vault Ledger©</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
-                  Notarizzazione su Verifiable Hash-Chained Audit Ledger e registro pubblico immutabile su <code>n/blockchain-vault</code>: ogni articolo, thread tecnico e snippet certificato riceve hash SHA-256, numero blocco e verifica crittografica pubblica.
+                  Notarizzazione su Verifiable Hash-Chained Audit Ledger e registro pubblico append-only hash-chained su <code>n/blockchain-vault</code>: ogni articolo, thread tecnico e snippet certificato riceve hash SHA-256, numero blocco e verifica crittografica pubblica.
                 </p>
               </div>
 

@@ -84,7 +84,7 @@ const heroCards = [
     badge: 'VAULT VERIFIED',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
     title: 'DKP Editorial Hub',
-    desc: 'Deep-dive tecnici con certificazione SHA-256 immutabile'
+    desc: 'Deep-dive tecnici con attestazione SHA-256 verificabile'
   }
 ]
 
@@ -780,19 +780,11 @@ function handleLike() {
             {{ post.excerpt || post.summary }}
           </p>
 
-          <ClientOnly>
-            <div
-              ref="articleBodyRef"
-              class="post-content prose prose-invert max-w-none text-slate-200 mb-12 dkp-preview-content relative z-10"
-              v-html="parsedContent"
-            ></div>
-
-            <template #fallback>
-              <div class="py-10 text-center text-slate-500 animate-pulse font-mono mb-12">
-                ⏳ Formattazione Vault in corso...
-              </div>
-            </template>
-          </ClientOnly>
+          <div
+            ref="articleBodyRef"
+            class="post-content prose prose-invert max-w-none text-slate-200 mb-12 dkp-preview-content relative z-10"
+            v-html="parsedContent"
+          ></div>
 
           <div v-if="post.tags && post.tags.length > 0" class="flex flex-wrap gap-2 mb-10 relative z-10">
             <span

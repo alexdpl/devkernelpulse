@@ -53,7 +53,7 @@ const servicesList: ServiceItem[] = [
     tierLabel: 'SAAS',
     title: 'Sentinel Network© & SAST Vault Audit',
     description:
-      'Rete multi-agente governata da contratto etico BEMYAGENT.md (DocKeeper, ArchGuard & SecuritySentinel) con audit statico CWE, rilevamento SQLi/XSS e certificati Proof of Safety SHA-256.',
+      'Rete multi-agente governata da contratto etico BEMYAGENT.md (DocKeeper, ArchGuard & SecuritySentinel) con audit statico CWE, rilevamento SQLi/XSS e attestati Scan Attestation SHA-256.',
     primaryTo: '/tools/sentinel-scan',
     primaryLabel: 'Avvia Sentinel Scan',
     secondaryTo: '/docs/BEMYAGENT.md',

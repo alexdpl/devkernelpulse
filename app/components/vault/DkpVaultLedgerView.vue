@@ -141,7 +141,7 @@ async function submitQuickProofOfSafety() {
       verifyBanner.value = {
         uid: 'quick-ok',
         ok: true,
-        message: 'Proof of Safety registrato su n/blockchain-vault (Block #' + blk + ', Grade ' + (res.audit?.grade || 'A+') + '): ' + vHash
+        message: 'Scan Attestation registrato su n/blockchain-vault (Block #' + blk + ', Grade ' + (res.audit?.grade || 'A+') + '): ' + vHash
       }
       quickTitle.value = ''
       quickCode.value = ''
@@ -152,7 +152,7 @@ async function submitQuickProofOfSafety() {
     verifyBanner.value = {
       uid: 'quick-fail',
       ok: false,
-      message: err?.data?.statusMessage || err?.data?.message || 'Errore durante la notarizzazione Proof of Safety.'
+      message: err?.data?.statusMessage || err?.data?.message || 'Errore durante la notarizzazione Scan Attestation.'
     }
   } finally {
     isSubmittingSafety.value = false
@@ -193,7 +193,7 @@ async function verifyRecord(item: any) {
         uid: item.uid,
         ok: isOk,
         message: isOk
-          ? 'Integrita crittografica confermata (' + item.uid + '): firma SHA-256 valida sul registro immutabile.'
+          ? 'Integrita crittografica confermata (' + item.uid + '): firma SHA-256 valida sul registro append-only hash-chained.'
           : 'Attenzione: stato verifica ' + (res?.status || 'MISMATCH') + ' per ' + item.uid + '.'
       }
     } else {
@@ -202,7 +202,7 @@ async function verifyRecord(item: any) {
         uid: item.uid,
         ok: isHex64,
         message: isHex64
-          ? 'Certificato Tool Ecosystem / Proof of Safety (' + item.uid + ') valido: digest SHA-256 a 256-bit verificato.'
+          ? 'Attestato Tool Ecosystem / Scan Attestation (' + item.uid + ') valido: digest SHA-256 a 256-bit verificato.'
           : 'Formato digest non standard per ' + item.uid + '.'
       }
     }
@@ -247,7 +247,7 @@ onMounted(fetchLedger)
         </NuxtLink>
       </div>
       <span class="text-[11px] text-slate-400">
-        Pure SQL &bull; SHA-256 Proof of Safety
+        Pure SQL &bull; SHA-256 Scan Attestation
       </span>
     </nav>
 
@@ -268,10 +268,10 @@ onMounted(fetchLedger)
           </div>
 
           <h2 class="text-xl sm:text-2xl font-extrabold text-white font-display m-0">
-            Registro Unificato Proof-of-Code &amp; Proof of Safety SHA-256
+            Registro Unificato Proof-of-Code &amp; Scan Attestation SHA-256
           </h2>
           <p class="text-xs sm:text-sm text-slate-300 font-sans m-0 max-w-3xl leading-relaxed">
-            Aggregazione cronologica immutabile di <strong class="text-amber-300">Articoli Editorial Blog</strong>, <strong class="text-violet-300">Thread Forum / DKP Nodes</strong> e <strong class="text-cyan-300">Certificati Sentinel Scan / OpenUI / Tool</strong> firmati nel database Neon Pure SQL.
+            Registro append-only hash-chained di <strong class="text-amber-300">Articoli Editorial Blog</strong>, <strong class="text-violet-300">Thread Forum / DKP Nodes</strong> e <strong class="text-cyan-300">Certificati Sentinel Scan / OpenUI / Tool</strong> firmati nel database Neon Pure SQL.
           </p>
         </div>
 
@@ -281,7 +281,7 @@ onMounted(fetchLedger)
             @click="showQuickSafetyForm = !showQuickSafetyForm"
             class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer transition-colors"
           >
-            + Proof of Safety Vault
+            + Scan Attestation Vault
           </button>
           <NuxtLink
             to="/tools/sentinel-scan"
@@ -302,7 +302,7 @@ onMounted(fetchLedger)
       <!-- FORM RAPIDO PROOF OF SAFETY SU n/blockchain-vault -->
       <div v-if="showQuickSafetyForm" class="bg-[#030712] border border-emerald-500/40 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold text-emerald-300">Notarizzazione Rapida Proof of Safety su n/blockchain-vault</span>
+          <span class="text-xs font-extrabold text-emerald-300">Notarizzazione Rapida Scan Attestation su n/blockchain-vault</span>
           <button type="button" @click="showQuickSafetyForm = false" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">Chiudi</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
@@ -324,7 +324,7 @@ onMounted(fetchLedger)
           <input
             v-model="quickApiKey"
             type="password"
-            placeholder="Opzionale: DKP_live_..."
+            placeholder="Opzionale: dkp_live_..."
             class="bg-[#050914] border border-slate-800 text-slate-200 px-3 py-2 rounded-xl outline-none focus:border-emerald-400"
           />
         </div>
@@ -369,7 +369,7 @@ onMounted(fetchLedger)
         </div>
 
         <div class="bg-[#030712]/90 border border-cyan-500/30 rounded-xl p-4">
-          <div class="text-[10px] uppercase text-cyan-300 font-bold">3. Tool &amp; Proof of Safety</div>
+          <div class="text-[10px] uppercase text-cyan-300 font-bold">3. Tool &amp; Scan Attestation</div>
           <div class="text-2xl font-extrabold text-cyan-300 mt-1">{{ counts.tool }}</div>
           <div class="text-[10px] text-slate-400 mt-0.5">Sentinel, OpenUI, PoC &amp; CLI</div>
         </div>

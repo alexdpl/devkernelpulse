@@ -199,7 +199,7 @@ useDkpSeo({
                   </span>
                 </div>
                 <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">
-                  L'endpoint <code class="text-sky-400 font-mono">/api/vault/ledger</code> e la vista pubblica <NuxtLink to="/nodes/n/blockchain-vault" class="text-emerald-400 underline">n/blockchain-vault</NuxtLink> aggregano in un unico registro immutabile le notarizzazioni SHA-256 di <strong>Editorial Blog</strong>, <strong>Forum Thread (<code class="text-emerald-300">n/</code>)</strong> e <strong>Developer Tools</strong>, completi di numero blocco, catena <code class="text-emerald-400 font-mono">previous_hash</code>, <code class="text-emerald-400 font-mono">merkle_root</code> e verificatore interattivo di impronte a 64 caratteri.
+                  L'endpoint <code class="text-sky-400 font-mono">/api/vault/ledger</code> e la vista pubblica <NuxtLink to="/nodes/n/blockchain-vault" class="text-emerald-400 underline">n/blockchain-vault</NuxtLink> aggregano in un unico registro append-only hash-chained le notarizzazioni SHA-256 di <strong>Editorial Blog</strong>, <strong>Forum Thread (<code class="text-emerald-300">n/</code>)</strong> e <strong>Developer Tools</strong>, completi di numero blocco, catena <code class="text-emerald-400 font-mono">previous_hash</code>, <code class="text-emerald-400 font-mono">merkle_root</code> e verificatore interattivo di impronte a 64 caratteri.
                 </p>
               </div>
             </section>
@@ -254,7 +254,7 @@ useDkpSeo({
                 </span>
               </div>
               <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">
-                L'ecosistema espone i moduli ufficiali di <code class="text-emerald-400 font-mono">@devkernelpulse/sdk v2.8.0</code> (<code class="text-cyan-300">dkp.sentinel</code>, <code class="text-cyan-300">dkp.openui</code>, <code class="text-cyan-300">dkp.vault</code>, <code class="text-cyan-300">dkp.ai</code>, <code class="text-cyan-300">dkp.blog</code>), la certificazione <strong class="text-white">Proof of Safety SHA-256</strong> su <NuxtLink to="/nodes/n/blockchain-vault" class="text-emerald-400 underline">n/blockchain-vault</NuxtLink> e il gateway <NuxtLink to="/shop" class="text-purple-300 underline">DKP Shop &amp; Stripe</NuxtLink> per chiavi SaaS <code class="text-emerald-400 font-mono">dkp_live_...</code>, pacchetti crediti Vault e campagne Ads (Visualizzazioni, Click, Ibrido).
+                L'ecosistema espone i moduli ufficiali di <code class="text-emerald-400 font-mono">@devkernelpulse/sdk v2.8.0</code> (<code class="text-cyan-300">dkp.sentinel</code>, <code class="text-cyan-300">dkp.openui</code>, <code class="text-cyan-300">dkp.vault</code>, <code class="text-cyan-300">dkp.ai</code>, <code class="text-cyan-300">dkp.blog</code>), la certificazione <strong class="text-white">Scan Attestation SHA-256</strong> su <NuxtLink to="/nodes/n/blockchain-vault" class="text-emerald-400 underline">n/blockchain-vault</NuxtLink> e il gateway <NuxtLink to="/shop" class="text-purple-300 underline">DKP Shop &amp; Stripe</NuxtLink> per chiavi SaaS <code class="text-emerald-400 font-mono">dkp_live_...</code>, pacchetti crediti Vault e campagne Ads (Visualizzazioni, Click, Ibrido).
               </p>
             </section>
 

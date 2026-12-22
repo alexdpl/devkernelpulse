@@ -96,7 +96,7 @@ async function runSecuritySentinelNode(task: RufloSwarmTask): Promise<RufloAgent
         : 'Scansione SAST base completata (modalita pubblica).',
     recommendation: hasSecretLeak
       ? 'Revocare immediatamente la chiave esposta e spostarla in Google Secret Manager / GitHub Secrets.'
-      : 'Pronto per la notarizzazione Proof of Safety SHA-256 nel Blockchain Vault Ledger.',
+      : 'Pronto per la notarizzazione Scan Attestation SHA-256 nel Blockchain Vault Ledger.',
     bemyAgentCompliant: true,
     vaultProofHash: computeVaultProof('SecuritySentinel', task.taskId, task.payload),
     latencyMs: Math.max(1, Date.now() - t0)

@@ -501,7 +501,7 @@ async function notarizeToVault() {
             >
               Carica KV
             </button>
-            <button v-if="messages.length > 0" type="button" @click="clearChat" class="bg-slate-950 border border-slate-700 text-slate-300 px-2.5 py-1.5 text-xs font-bold rounded-xl hover:border-purple-500/50 hover:text-purple-300 transition-colors cursor-pointer">Nuova Chat</button><button type="button" @click="notarizeToVault" :disabled="isNotarizing || !lastAiMessage" class="bg-slate-950 border border-emerald-500/40 text-emerald-400 px-3 py-1.5 text-xs font-bold rounded-xl hover:bg-emerald-500/10 transition-colors disabled:opacity-40 cursor-pointer shadow-sm">{{ isNotarizing ? 'Audit SAST & Vault...' : 'Proof of Safety + Vault' }}</button>
+            <button v-if="messages.length > 0" type="button" @click="clearChat" class="bg-slate-950 border border-slate-700 text-slate-300 px-2.5 py-1.5 text-xs font-bold rounded-xl hover:border-purple-500/50 hover:text-purple-300 transition-colors cursor-pointer">Nuova Chat</button><button type="button" @click="notarizeToVault" :disabled="isNotarizing || !lastAiMessage" class="bg-slate-950 border border-emerald-500/40 text-emerald-400 px-3 py-1.5 text-xs font-bold rounded-xl hover:bg-emerald-500/10 transition-colors disabled:opacity-40 cursor-pointer shadow-sm">{{ isNotarizing ? 'Audit SAST & Vault...' : 'Scan Attestation + Vault' }}</button>
           </div>
         </div>
 

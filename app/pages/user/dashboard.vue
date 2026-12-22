@@ -1603,7 +1603,7 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-xl sm:text-2xl font-bold text-white font-display m-0">Proof of Code Vault</h2>
-            <p class="text-slate-400 text-xs mt-1 font-sans">Notarizza sorgenti con impronta SHA-256 immutabile.</p>
+            <p class="text-slate-400 text-xs mt-1 font-sans">Notarizza sorgenti con impronta SHA-256 verificabile.</p>
           </div>
           <span class="bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 px-3 py-1 rounded-full text-xs font-bold self-start sm:self-auto">
             🛡️ {{ vaultCertificates.length }} Certificati

@@ -42,7 +42,7 @@ const heroCards = [
     badge: 'VAULT VERIFIED',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
     title: 'DKP Editorial Hub',
-    desc: 'Deep-dive tecnici con certificazione SHA-256 immutabile'
+    desc: 'Deep-dive tecnici con attestazione SHA-256 verificabile'
   }
 ]
 
@@ -60,8 +60,8 @@ const developerToolsCatalog = [
     tag: 'SENTINEL',
     badge: 'SAST + VAULT',
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-    title: 'Sentinel Scan & Proof of Safety',
-    desc: 'Audit SAST CWE, rilevamento secret hardcoded e certificazione SHA-256 Proof of Safety via API DKP_live.'
+    title: 'Sentinel Scan & Scan Attestation',
+    desc: 'Audit SAST CWE, rilevamento secret hardcoded e attestazione SHA-256 (Scan Attestation) via API (dkp_live_...).'
   },  {
     to: '/tools/proof-of-code',
     tag: 'VAULT',

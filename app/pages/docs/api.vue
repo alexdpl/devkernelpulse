@@ -85,9 +85,9 @@ const endpoints: Endpoint[] = [
     id: 'post-sentinel-scan',
     method: 'POST',
     path: '/api/tools/sentinel-scan',
-    title: 'Sentinel Scan SAST + AI & Proof of Safety',
+    title: 'Sentinel Scan SAST + AI & Scan Attestation',
     description:
-      'Esegue analisi statica SAST (CWE, secret hardcoded, SQLi/XSS) potenziata da Sentinel AI e genera un certificato crittografico SHA-256 Proof of Safety salvato su Neon Pure SQL.',
+      'Esegue analisi statica SAST (CWE, secret hardcoded, SQLi/XSS) potenziata da Sentinel AI e genera un attestato crittografico SHA-256 (Scan Attestation) salvato su Neon Pure SQL.',
     protected: true,
     rateLimit: '100 req/ora (Free) | 1.000 req/ora (Pro)',
     costPerReq: '1 Richiesta API (usage_count +1)',
@@ -118,7 +118,7 @@ const endpoints: Endpoint[] = [
     path: '/api/vault/ledger',
     title: 'Blockchain Vault Ledger (Verifica Pubblica)',
     description:
-      'Restituisce il registro cronologico delle notarizzazioni SHA-256 (articoli, snippet e certificati Proof of Safety) archiviate su Pure SQL.',
+      'Restituisce il registro cronologico delle notarizzazioni SHA-256 (articoli, snippet e attestati Scan Attestation) archiviate su Pure SQL.',
     protected: false,
     rateLimit: '60 req/min per IP',
     costPerReq: 'Gratuito (Endpoint Pubblico)',
@@ -199,7 +199,7 @@ const endpoints: Endpoint[] = [
     path: '/api/v2/vault/notarize',
     title: 'Notarizzazione Proof of Code Vault',
     description:
-      'Calcola l’hash crittografico SHA-256 e genera un certificato immutabile per un frammento di codice, documento tecnico o articolo salvandolo tramite query parametrizzate Pure SQL su Neon DB.',
+      'Calcola l’hash crittografico SHA-256 e genera un attestato SHA-256 verificabile per un frammento di codice, documento tecnico o articolo salvandolo tramite query parametrizzate Pure SQL su Neon DB.',
     protected: true,
     rateLimit: '10 req/min (Free) | 200 req/min (Pro)',
     costPerReq: '1 Richiesta API + Reward +100 XP automatici nel Vault',
@@ -552,12 +552,17 @@ useDkpSeo({
           </div>
 
           <div class="lg:col-span-4 text-xs text-slate-300 bg-[#020617] border border-amber-500/30 p-4 rounded-xl font-mono">
-            <strong class="text-amber-300 block mb-2">Quote Mensili Disponibili:</strong>
+            <strong class="text-amber-300 block mb-2">Quote Mensili &amp; Rate Limit Orari:</strong>
             <ul class="flex flex-col gap-1.5 m-0 p-0 list-none">
-              <li><span class="text-slate-200 font-extrabold">FREE:</span> 1.000 req/mese (DKP-Flash)</li>
-              <li><span class="text-emerald-400 font-extrabold">PRO:</span> 50.000 req/mese (Coder &amp; Pro)</li>
-              <li><span class="text-amber-400 font-extrabold">ENTERPRISE:</span> 1.000.000 req/mese</li>
+              <li><span class="text-slate-400 font-extrabold">GUEST:</span> demo senza chiave &bull; 5 req/ora</li>
+              <li><span class="text-slate-200 font-extrabold">FREE:</span> 1.000 req/mese &bull; 100 req/ora</li>
+              <li><span class="text-emerald-400 font-extrabold">PRO:</span> 50.000 req/mese &bull; 5.000 req/ora</li>
+              <li><span class="text-amber-400 font-extrabold">ENTERPRISE:</span> 1.000.000 req/mese &bull; 100.000 req/ora</li>
+              <li><span class="text-cyan-300 font-extrabold">ADMIN:</span> 1.000.000 req/ora</li>
             </ul>
+            <div class="mt-3 pt-2.5 border-t border-slate-800 text-[10px] leading-relaxed text-slate-400">
+              Base URL canonico: <span class="text-slate-200">https://devkernelpulse.org</span> (alias attivo: <span class="text-slate-200">api.devkernelpulse.org</span>). Chiave: <span class="text-slate-200">dkp_live_...</span>.
+            </div>
           </div>
         </section>
 

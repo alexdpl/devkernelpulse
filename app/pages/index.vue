@@ -56,7 +56,7 @@ const heroCards = [
   {
     to: '/nodes/n/blockchain-vault',
     icon: '🔐',
-    badge: 'PROOF OF SAFETY',
+    badge: 'SCAN ATTESTATION',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
     title: 'Proof-of-Code Vault',
     desc: 'Notarizzazione crittografica SHA-256 su PostgreSQL per certificare codice e audit tecnici.'

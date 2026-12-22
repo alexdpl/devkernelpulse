@@ -383,12 +383,12 @@ export default defineEventHandler(async (event) => {
       unified.push({
         uid: (isOpenUi ? 'OPENUI-' : 'SAFETY-') + row.id,
         category: 'tool',
-        badgeLabel: 'PROOF OF SAFETY',
+        badgeLabel: 'SCAN ATTESTATION',
         subType: isOpenUi ? 'OPENUI STUDIO SAAS' : 'SENTINEL SCAN SAST',
         entityId: Number(row.entityId || row.id),
         title: isOpenUi
-          ? 'OpenUI Studio Proof of Safety #' + row.blockNumber
-          : 'Sentinel Scan Proof of Safety #' + row.blockNumber,
+          ? 'OpenUI Studio Scan Attestation #' + row.blockNumber
+          : 'Sentinel Scan Attestation #' + row.blockNumber,
         author: 'sentinel-ai',
         hash,
         blockNumber: row.blockNumber ? Number(row.blockNumber) : null,

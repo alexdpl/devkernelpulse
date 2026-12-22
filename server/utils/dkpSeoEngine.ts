@@ -36,7 +36,7 @@ export const DKP_STATIC_ROUTES: DkpStaticRouteEntry[] = [
   { path: '/tools', changefreq: 'weekly', priority: '0.8', title: 'DKP Developer Tools Suite', category: 'tools' },
   { path: '/tools/terminal', changefreq: 'weekly', priority: '0.7', title: 'DKP Web Terminal', category: 'tools' },
   { path: '/tools/sentinel-graphrag', changefreq: 'weekly', priority: '0.9', title: 'Sentinel GraphRAG (PulseGraph Engine)', category: 'tools' },
-  { path: '/tools/sentinel-scan', changefreq: 'weekly', priority: '0.8', title: 'Sentinel Scan (SAST + Proof of Safety)', category: 'tools' },
+  { path: '/tools/sentinel-scan', changefreq: 'weekly', priority: '0.8', title: 'Sentinel Scan (SAST + Scan Attestation)', category: 'tools' },
   { path: '/tools/nexus-api-explorer', changefreq: 'weekly', priority: '0.8', title: 'Nexus API Explorer', category: 'tools' },
   { path: '/tools/openui-studio', changefreq: 'weekly', priority: '0.8', title: 'OpenUI Studio AI', category: 'tools' },
   { path: '/tools/cli-toolkit', changefreq: 'weekly', priority: '0.7', title: 'DKP CLI Toolkit', category: 'tools' },

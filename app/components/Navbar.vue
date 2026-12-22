@@ -233,7 +233,7 @@ const newsCategories = [
 const dkpTools = [
   { name: 'Sentinel GraphRAG', description: 'Audit pre-PR Pure SQL con Evidence Path e ABSTAIN', icon: '🧠', route: '/tools/sentinel-graphrag', badge: 'NEW', tone: 'emerald' },
   { name: 'Nexus API Explorer', description: 'Playground live API v2.8, OpenAPI & Auto-Heal', icon: '⚡', route: '/tools/nexus-api-explorer', badge: 'NEW', tone: 'cyan' },
-  { name: 'Sentinel Scan (SAST)', description: 'Audit CWE & Proof of Safety SHA-256', icon: '🛡️', route: '/tools/sentinel-scan', badge: 'SAAS', tone: 'violet' },
+  { name: 'Sentinel Scan (SAST)', description: 'Audit CWE & Scan Attestation SHA-256', icon: '🛡️', route: '/tools/sentinel-scan', badge: 'SAAS', tone: 'violet' },
   { name: 'OpenUI Studio AI', description: 'Generatore interfacce e preview live', icon: '🎨', route: '/tools/openui-studio', badge: 'AI', tone: 'violet' },
   { name: 'AI Repo Scanner', description: 'Analizza repository GitHub con IA', icon: '🤖', route: '/tools/ai-repo-scanner', tone: 'cyan' },
   { name: 'Proof of Code (Vault)', description: 'Notarizzazione crittografica SHA-256', icon: '🔐', route: '/tools/proof-of-code', badge: '+100 XP', tone: 'emerald' },

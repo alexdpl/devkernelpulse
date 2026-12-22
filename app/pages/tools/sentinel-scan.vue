@@ -8,7 +8,7 @@ import { useDkpPuter } from '~/composables/useDkpPuter'
 
 useDkpSeo({
   title: 'Sentinel Scan v2.8.0: SAST Audit, Vault & AI Prompt Shield — DevKernelPulse',
-  description: 'Audit SAST, difesa attiva contro Prompt Injection/Jailbreak offuscati e certificazione crittografica SHA-256 Proof of Safety via API dkp_live.',
+  description: 'Audit SAST, difesa attiva contro Prompt Injection/Jailbreak offuscati e attestazione crittografica SHA-256 (Scan Attestation) via API dkp_live_.',
   type: 'website',
   canonicalPath: '/tools/sentinel-scan'
 })
@@ -19,7 +19,7 @@ const activeMode = ref<'sast' | 'shield'>('sast')
 const selectedLang = ref('typescript')
 const filename = ref('auth-gateway.ts')
 const apiKeyInput = ref('')
-const useAiAudit = ref(true)
+const useAiAudit = ref(false)
 const isScanning = ref(false)
 const scanError = ref('')
 const { isProcessing: isOcrProcessing, lastError: puterOcrError, extractCodeFromScreenshot } = useDkpPuter()
@@ -183,7 +183,7 @@ const scoreColorClass = computed(() => {
 const curlSnippet = computed(() => {
   return `curl -X POST https://devkernelpulse.org/api/tools/sentinel-scan \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer DKP_live_YOUR_API_KEY" \\
+  -H "Authorization: Bearer dkp_live_YOUR_API_KEY" \\
   -d '{"language":"${selectedLang.value}","filename":"${filename.value}","code":"..."}'`
 })
 
@@ -226,7 +226,7 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
         Sentinel Scan <span class="bg-gradient-to-r from-emerald-400 via-cyan-400 to-purple-400 bg-clip-text text-transparent">SAST &amp; AI Shield</span>
       </h1>
       <p class="text-slate-300 text-sm sm:text-base max-w-3xl leading-relaxed m-0 mb-5">
-        Analisi statica CWE con certificazione <strong>Proof of Safety SHA-256</strong> e scudo attivo contro <strong>Prompt Injection, Jailbreak e offuscamenti Unicode/Leetspeak</strong>.
+        Analisi statica CWE con certificazione <strong>Scan Attestation SHA-256</strong> e scudo attivo contro <strong>Prompt Injection, Jailbreak e offuscamenti Unicode/Leetspeak</strong>.
       </p>
 
       <!-- SELETTORE MODALITÀ SAST / PROMPT SHIELD -->
@@ -241,7 +241,7 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
               : 'bg-transparent text-slate-300 border-transparent hover:text-white'
           ]"
         >
-          🛡️ Code SAST &amp; Proof of Safety
+          🛡️ Code SAST &amp; Scan Attestation
         </button>
         <button
           type="button"
@@ -333,8 +333,11 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
             </div>
             <label class="sm:col-span-5 inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
               <input v-model="useAiAudit" type="checkbox" class="accent-emerald-500" />
-              <span>Abilita Hybrid AI Deep Audit</span>
+              <span>Abilita AI Deep Audit (opt-in)</span>
             </label>
+            <p class="sm:col-span-12 text-[10px] leading-relaxed text-slate-400 m-0 font-sans">
+              Off di default (solo motore SAST deterministico sul server). Se abilitato, fino a 6.000 caratteri vengono inviati a OpenRouter per sintesi AI e patch suggerita: non attivare su segreti reali.
+            </p>
           </div>
 
           <div v-if="scanError" class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-mono text-xs">
@@ -351,7 +354,7 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
               @click="runSentinelScan"
               class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono font-extrabold text-xs border-none cursor-pointer disabled:opacity-50 shadow-[0_0_20px_rgba(16,185,129,0.25)]"
             >
-              {{ isScanning ? 'Scansione SAST & Notarizzazione...' : 'Avvia Sentinel Scan + Proof of Safety' }}
+              {{ isScanning ? 'Scansione SAST & Notarizzazione...' : 'Avvia Sentinel Scan + Attestation' }}
             </button>
           </div>
         </div>
@@ -360,7 +363,7 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
           <div v-if="!scanResult" class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-6 card-glow font-mono text-xs text-slate-400 space-y-3">
             <div class="text-sm font-extrabold text-white">Pronto per l'ispezione SAST</div>
             <p class="m-0 leading-relaxed">
-              Premi <strong>Avvia Sentinel Scan</strong> per eseguire l'analisi delle vulnerabilità CWE, verificare la quota API e generare un certificato SHA-256 <strong>Proof of Safety</strong> nel registro DKP Vault.
+              Premi <strong>Avvia Sentinel Scan</strong> per eseguire l'analisi delle vulnerabilità CWE, verificare la quota API e generare un attestato SHA-256 <strong>Scan Attestation</strong> nel registro DKP Vault.
             </p>
           </div>
 
@@ -400,7 +403,7 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
 
             <div v-if="scanResult.vaultProof" class="bg-[#041612] border border-emerald-500/45 rounded-2xl p-5 card-glow font-mono text-xs flex flex-col gap-2.5">
               <div class="flex items-center justify-between">
-                <span class="text-emerald-300 font-black">PROOF OF SAFETY CERTIFICATE</span>
+                <span class="text-emerald-300 font-black">SCAN ATTESTATION (SHA-256)</span>
                 <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">
                   BLOCK #{{ scanResult.vaultProof.blockNumber }}
                 </span>
@@ -409,6 +412,9 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
                 <span class="text-slate-500 block text-[9px]">VAULT SHA-256 HASH</span>
                 {{ scanResult.vaultProof.vaultHash }}
               </div>
+              <p class="text-[10px] leading-relaxed text-slate-400 m-0 font-sans">
+                Attesta l'integrit&agrave; del report al momento della scansione sul registro append-only hash-chained. Non garantisce l'assenza di vulnerabilit&agrave; e non sostituisce code review manuale o penetration test.
+              </p>
               <button
                 type="button"
                 @click="copyText(scanResult.vaultProof.vaultHash, 'cert')"

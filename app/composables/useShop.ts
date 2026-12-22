@@ -46,7 +46,7 @@ export const DKP_SHOP_CATALOG_V26: ShopProduct[] = [
     id: 'sentinel-saas-pro',
     category: 'api_pass',
     title: 'Sentinel Scan SaaS — Pro',
-    description: 'Chiave API dkp_live_... con quota estesa per Sentinel Scan SAST + AI audit e certificazione Proof of Safety SHA-256.',
+    description: 'Chiave API dkp_live_... con quota estesa per Sentinel Scan SAST + AI audit e attestazione Scan Attestation SHA-256.',
     price: 19,
     xpPrice: 2500,
     billingCycle: 'monthly',
@@ -54,7 +54,7 @@ export const DKP_SHOP_CATALOG_V26: ShopProduct[] = [
     quotaLabel: '50.000 Scan / mese',
     features: [
       'Attivazione immediata su chiave API dkp_live_...',
-      'Proof of Safety SHA-256 su n/blockchain-vault',
+      'Scan Attestation SHA-256 su n/blockchain-vault',
       'Rinnovo mensile • Disdetta in 1 clic dalla dashboard',
       'A quota esaurita: upgrade o credit pack senza blocco dati'
     ],

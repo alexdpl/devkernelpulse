@@ -48,7 +48,7 @@ const heroCards = [
     badge: 'VAULT VERIFIED',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
     title: 'DKP Editorial Hub',
-    desc: 'Deep-dive tecnici con certificazione SHA-256 immutabile'
+    desc: 'Deep-dive tecnici con attestazione SHA-256 verificabile'
   }
 ]
 

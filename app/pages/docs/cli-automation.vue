@@ -236,7 +236,7 @@ useDkpSeo({
                 </span>
               </div>
               <p class="text-xs sm:text-sm text-slate-400 mb-3 leading-relaxed">
-                Invia uno snippet di codice o un documento tecnico al <strong class="text-slate-200">Code Vault</strong> per la notarizzazione crittografica SHA-256 immutabile.
+                Invia uno snippet di codice o un documento tecnico al <strong class="text-slate-200">Code Vault</strong> per la notarizzazione crittografica SHA-256 hash-chained.
               </p>
               <code class="block font-mono text-xs text-sky-400 bg-black/70 p-3 rounded-lg border border-slate-800/80">dkp vault:push architecture-docs.md</code>
             </div>
