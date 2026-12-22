@@ -862,7 +862,7 @@ function handleLike() {
                 </div>
                 <div class="bg-[#090d16] border border-slate-800/80 rounded-lg p-2.5 truncate">
                   <span class="text-slate-500">Merkle Root:</span>
-                  <span class="text-purple-400 ml-1">{{ vaultProof?.merkleRoot ? `${vaultProof.merkleRoot.slice(0, 16)}…` : 'Generazione...' }}</span>
+                  <span class="text-purple-400 ml-1">{{ vaultProof?.merkleRoot ? `${vaultProof.merkleRoot.slice(0, 16)}…` : (post?.vaultHash ? 'In verifica...' : 'N/D') }}</span>
                 </div>
               </div>
             </div>

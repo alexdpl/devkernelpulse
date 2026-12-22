@@ -46,7 +46,7 @@ async function handleOcrFileChange(event: Event) {
     return
   }
   codeInput.value = extracted
-  ocrNotice.value = `Estratti ${extracted.length} caratteri via Puter OCR (client-side). Verifica lo snippet prima di avviare Sentinel Scan.`
+  ocrNotice.value = `Estratti ${extracted.length} caratteri tramite Puter OCR (servizio remoto User-Pays). Verifica e oscura eventuali segreti prima di avviare Sentinel Scan.`
 }
 const copiedCert = ref(false)
 const copiedCurl = ref(false)
@@ -291,7 +291,7 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
                 type="button"
                 :disabled="isOcrProcessing"
                 @click="triggerOcrUpload"
-                title="Estrae codice o stack trace da uno screenshot nel browser via Puter.js (opt-in, costo backend 0 EUR)"
+                title="Opt-in: invia lo screenshot al servizio remoto Puter OCR (modello User-Pays, zero costo backend DKP; può usare la quota del tuo account Puter). Non caricare segreti o dati personali."
                 class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 font-bold cursor-pointer disabled:opacity-50"
               >
                 {{ isOcrProcessing ? 'OCR in corso...' : 'Importa da Screenshot (OCR)' }}
@@ -313,6 +313,11 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
           >
             {{ ocrNotice }}
           </div>
+          <p class="m-0 text-[11px] text-slate-400 leading-relaxed">
+            OCR opt-in: lo screenshot viene inviato al servizio remoto
+            <a href="https://docs.puter.com/user-pays-model/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Puter (modello User-Pays)</a>
+            e non elaborato solo in locale; può richiedere accesso Puter e usare la tua quota. Oscura chiavi, token e dati personali prima del caricamento.
+          </p>
 
           <textarea
             v-model="codeInput"

@@ -12,7 +12,7 @@ const DKP_KV_PREFIX = 'dkp_v28_'
 const MAX_OCR_BYTES = 10 * 1024 * 1024
 const MAX_DRAFT_BYTES = 250_000
 const FORBIDDEN_KEY_PATTERN = /(vault|canary|secret|token|apikey|api_key|password|bemyagent)/i
-const SENSITIVE_CONTENT_PATTERN = /\bdkp_(?:live|canary)_[a-z0-9_-]{8,}\b/i
+const SENSITIVE_CONTENT_PATTERN = /(?:\bdkp_(?:live|canary)_[a-z0-9_-]{8,}\b|\bsk-(?:proj-|ant-|or-)?[a-z0-9_-]{20,}\b|\bgh[pousr]_[a-z0-9_]{20,}\b|\bgithub_pat_[a-z0-9_]{20,}\b|\bakia[0-9a-z]{16}\b|\baiza[0-9a-z_-]{30,}\b|\bxox[baprs]-[a-z0-9-]{10,}\b|\beyj[a-z0-9_-]{10,}\.eyj[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}\b|-----begin [a-z0-9 ]{1,32}private key-----|\bbearer\s+[a-z0-9._-]{20,})/i
 
 let cachedPuter: any = null
 let loadPromise: Promise<any> | null = null
@@ -55,6 +55,7 @@ export const useDkpPuter = () => {
       .catch((err: any) => {
         lastError.value = err?.message || 'Impossibile inizializzare Puter SDK'
         loadPromise = null
+        isLoaded.value = Boolean(cachedPuter)
         return null
       })
 
@@ -71,6 +72,15 @@ export const useDkpPuter = () => {
     const msg = String(raw || '').trim()
     if (/401|unauthoriz|not\s*signed|login|non\s*autorizz/i.test(msg)) {
       return 'Sessione Puter non autorizzata (401). Completa il popup di login Puter su questo dominio (localhost e produzione hanno sessioni separate).'
+    }
+    if (/402|429|quota|credit|insufficient|rate\s*limit|usage/i.test(msg)) {
+      return 'Quota o crediti Puter insufficienti (modello User-Pays). Verifica il tuo account Puter e riprova più tardi.'
+    }
+    if (/cancel|abort|denied|permission|forbidden|403/i.test(msg)) {
+      return 'Autorizzazione Puter negata o annullata. Concedi il permesso nel popup Puter per continuare.'
+    }
+    if (/network|failed to fetch|offline|timeout|econn|unavailable|503|502/i.test(msg)) {
+      return 'Servizio Puter momentaneamente non raggiungibile. Controlla la connessione e riprova.'
     }
     return msg || fallback
   }
@@ -126,7 +136,7 @@ export const useDkpPuter = () => {
       }
       return trimmed
     } catch (err: any) {
-      lastError.value = err?.message || 'Errore durante analisi OCR'
+      lastError.value = extractPuterError(err, 'Errore durante analisi OCR')
       return null
     } finally {
       isProcessing.value = false
@@ -143,11 +153,14 @@ export const useDkpPuter = () => {
     try {
       fullKey = normalizeSlotKey(slotKey)
       serialized = JSON.stringify(payload)
-      if (serialized.length > MAX_DRAFT_BYTES) {
-        throw new Error('Bozza troppo grande per il salvataggio rapido KV (max 250 KB).')
+      const byteLength = typeof TextEncoder !== 'undefined'
+        ? new TextEncoder().encode(serialized).byteLength
+        : serialized.length
+      if (byteLength > MAX_DRAFT_BYTES) {
+        throw new Error('Bozza troppo grande per il salvataggio rapido KV (max 250 KB UTF-8).')
       }
       if (SENSITIVE_CONTENT_PATTERN.test(serialized)) {
-        throw new Error('Rilevata possibile chiave DKP nella bozza: salvataggio su Puter KV bloccato.')
+        throw new Error('Rilevata possibile chiave, token o segreto nella bozza: rimuovilo prima di salvare su Puter KV.')
       }
     } catch (err: any) {
       lastError.value = err?.message || 'Payload bozza non valido'
@@ -189,7 +202,7 @@ export const useDkpPuter = () => {
       const raw = await puter.kv.get(fullKey)
       if (!raw) return null
       const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
-      if (!parsed || typeof parsed.content !== 'string') return null
+      if (!parsed || typeof parsed !== 'object' || typeof parsed.content !== 'string' || (parsed.updatedAt !== undefined && (typeof parsed.updatedAt !== 'number' || !Number.isFinite(parsed.updatedAt)))) return null
       return parsed as PuterDraftPayload
     } catch (err: any) {
       lastError.value = extractPuterError(err, 'Errore lettura KV')

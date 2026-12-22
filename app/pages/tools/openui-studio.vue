@@ -129,9 +129,14 @@ const {
   isProcessing: isPuterKvBusy,
   lastError: puterKvError,
   saveClientDraft,
-  getClientDraft
+  getClientDraft,
+  deleteClientDraft
 } = useDkpPuter()
 const OPENUI_DRAFT_SLOT = 'openui_studio_draft'
+const ALLOWED_OPENUI_MODELS = new Set(['dkp-flash', 'dkp-coder', 'dkp-pro'])
+const MAX_DRAFT_FIELD_CHARS = 20_000
+const MAX_DRAFT_MESSAGE_CHARS = 40_000
+const MAX_DRAFT_MESSAGES = 20
 
 async function saveOpenUiDraft() {
   if (!input.value.trim() && messages.value.length === 0) {
@@ -159,7 +164,7 @@ async function saveOpenUiDraft() {
   })
   triggerToast(
     ok
-      ? 'Bozza salvata su Puter KV (senza API key ne NeonDB).'
+      ? 'Bozza salvata su Puter KV remoto (escluso il campo API key; controlla che non ci siano segreti nei messaggi).'
       : (puterKvError.value || 'Impossibile salvare la bozza su Puter KV.')
   )
 }
@@ -176,26 +181,61 @@ async function restoreOpenUiDraft() {
   }
   try {
     const parsed = JSON.parse(draft.content)
-    if (typeof parsed?.input === 'string') input.value = parsed.input
-    if (typeof parsed?.selectedModel === 'string' && parsed.selectedModel.trim()) {
-      selectedModel.value = parsed.selectedModel
+    if (!parsed || typeof parsed !== 'object') {
+      throw new Error('invalid draft payload')
     }
-    if (typeof parsed?.systemPrompt === 'string') systemPrompt.value = parsed.systemPrompt
-    if (Array.isArray(parsed?.messages)) {
+    let restoredFields = 0
+    if (typeof parsed.input === 'string') {
+      input.value = parsed.input.slice(0, MAX_DRAFT_FIELD_CHARS)
+      restoredFields++
+    }
+    if (typeof parsed.selectedModel === 'string') {
+      const candidateModel = parsed.selectedModel.trim()
+      if (ALLOWED_OPENUI_MODELS.has(candidateModel)) {
+        selectedModel.value = candidateModel
+        restoredFields++
+      }
+    }
+    if (typeof parsed.systemPrompt === 'string') {
+      systemPrompt.value = parsed.systemPrompt.slice(0, MAX_DRAFT_FIELD_CHARS)
+      restoredFields++
+    }
+    if (Array.isArray(parsed.messages)) {
       messages.value = parsed.messages
         .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+        .slice(-MAX_DRAFT_MESSAGES)
         .map((m: any, idx: number) => ({
-          id: typeof m.id === 'string' ? m.id : 'restored-' + idx,
+          id: typeof m.id === 'string' ? m.id.slice(0, 64) : 'restored-' + idx,
           role: m.role,
-          content: m.content
+          content: m.content.slice(0, MAX_DRAFT_MESSAGE_CHARS)
         }))
+      restoredFields++
+    }
+    if (restoredFields === 0) {
+      throw new Error('empty draft payload')
     }
     await scrollChatToBottom()
     const ts = draft.updatedAt ? new Date(draft.updatedAt).toLocaleTimeString('it-IT') : ''
     triggerToast(ts ? `Bozza Puter ripristinata (${ts}).` : 'Bozza Puter ripristinata.')
   } catch {
-    triggerToast('Formato bozza Puter non valido.')
+    triggerToast('Formato bozza Puter non valido o corrotto.')
   }
+}
+
+async function deleteOpenUiDraft() {
+  if (isLoading.value) {
+    triggerToast('Attendi la fine dello streaming prima di eliminare la bozza.')
+    return
+  }
+  if (!confirm('Eliminare definitivamente la bozza salvata su Puter KV remoto?')) {
+    return
+  }
+  const ok = await deleteClientDraft(OPENUI_DRAFT_SLOT)
+  triggerToast(
+    ok
+      ? 'Bozza eliminata da Puter KV remoto.'
+      : (puterKvError.value || 'Impossibile eliminare la bozza su Puter KV.')
+  )
 }
 
 function clearChat() {
@@ -512,13 +552,13 @@ async function notarizeToVault() {
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             Chat &amp; Prompt Stream
           </span>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center justify-end gap-2 flex-wrap">
             <NuxtLink v-if="lastSafetyProof" to="/vault" class="text-[11px] font-mono font-bold text-cyan-300 hover:underline no-underline">Block #{{ lastSafetyProof.blockNumber }} &rarr;</NuxtLink>
             <button
               type="button"
               :disabled="isPuterKvBusy"
               @click="saveOpenUiDraft"
-              title="Salva prompt e cronologia su Puter KV lato browser (esclude API key e non scrive su NeonDB)"
+              title="Salva prompt, modello, system prompt e ultimi 20 messaggi sul cloud remoto Puter KV (esclude il campo DKP API Key; non incollare segreti in chat)"
               class="bg-slate-950 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 px-2.5 py-1.5 text-[11px] font-mono font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               {{ isPuterKvBusy ? 'Sync...' : 'Salva KV' }}
@@ -527,13 +567,27 @@ async function notarizeToVault() {
               type="button"
               :disabled="isPuterKvBusy || isLoading"
               @click="restoreOpenUiDraft"
-              title="Ripristina ultima bozza salvata su Puter KV"
+              title="Ripristina ultima bozza salvata su Puter KV remoto"
               class="bg-slate-950 border border-slate-700 hover:border-cyan-400/60 text-slate-300 hover:text-cyan-200 px-2.5 py-1.5 text-[11px] font-mono font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               Carica KV
             </button>
+            <button
+              type="button"
+              :disabled="isPuterKvBusy || isLoading"
+              @click="deleteOpenUiDraft"
+              title="Elimina la bozza salvata sul tuo Puter KV remoto"
+              class="bg-slate-950 border border-rose-500/30 hover:border-rose-400 text-rose-300 hover:text-rose-200 px-2.5 py-1.5 text-[11px] font-mono font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              Elimina KV
+            </button>
             <button v-if="messages.length > 0" type="button" @click="clearChat" class="bg-slate-950 border border-slate-700 text-slate-300 px-2.5 py-1.5 text-xs font-bold rounded-xl hover:border-purple-500/50 hover:text-purple-300 transition-colors cursor-pointer">Nuova Chat</button><button type="button" @click="notarizeToVault" :disabled="isNotarizing || !lastAiMessage" class="bg-slate-950 border border-emerald-500/40 text-emerald-400 px-3 py-1.5 text-xs font-bold rounded-xl hover:bg-emerald-500/10 transition-colors disabled:opacity-40 cursor-pointer shadow-sm">{{ isNotarizing ? 'Audit SAST & Vault...' : 'Scan Attestation + Vault' }}</button>
           </div>
+        </div>
+        <div class="bg-slate-950/70 border-b border-slate-800/80 px-4 py-1.5 text-[10px] text-slate-400 leading-snug flex-shrink-0">
+          Bozze opt-in su
+          <a href="https://docs.puter.com/user-pays-model/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Puter KV remoto (User-Pays)</a>:
+          salva input, modello, system prompt e fino a 20 messaggi (esclude il campo DKP API Key, ma non garantisce protezione per segreti incollati nei testi).
         </div>
 
         <div ref="chatScrollRef" class="flex-1 overflow-y-auto p-4 flex flex-col gap-4 custom-scrollbar">
