@@ -17,6 +17,7 @@
     "@ai-sdk/openai": "^4.0.104",
     "@ai-sdk/vue": "^4.0.156",
     "@google/generative-ai": "^0.24.1",
+    "@heyputer/puter.js": "^2.6.5",
     "@neondatabase/serverless": "^1.2.0",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@vueuse/core": "^15.0.0",

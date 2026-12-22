@@ -3,6 +3,7 @@
 import { ref, computed, nextTick, onMounted } from 'vue'
 import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
+import { useDkpPuter } from '~/composables/useDkpPuter'
 
 useDkpSeo({
   title: 'OpenUI Studio v2.8.0 - DevKernelPulse',
@@ -121,6 +122,79 @@ const stopSignal = ref(false)
 function stop() {
   stopSignal.value = true
   isLoading.value = false
+}
+
+const {
+  isProcessing: isPuterKvBusy,
+  lastError: puterKvError,
+  saveClientDraft,
+  getClientDraft
+} = useDkpPuter()
+const OPENUI_DRAFT_SLOT = 'openui_studio_draft'
+
+async function saveOpenUiDraft() {
+  if (!input.value.trim() && messages.value.length === 0) {
+    triggerToast('Nessun prompt o messaggio da salvare nella bozza Puter.')
+    return
+  }
+  const safeMessages = messages.value.slice(-20).map(m => ({
+    id: m.id,
+    role: m.role,
+    content: m.content
+  }))
+  const ok = await saveClientDraft(OPENUI_DRAFT_SLOT, {
+    updatedAt: Date.now(),
+    content: JSON.stringify({
+      input: input.value,
+      selectedModel: selectedModel.value,
+      systemPrompt: systemPrompt.value,
+      messages: safeMessages
+    }),
+    meta: {
+      model: selectedModel.value,
+      messageCount: safeMessages.length,
+      source: 'openui-studio'
+    }
+  })
+  triggerToast(
+    ok
+      ? 'Bozza salvata su Puter KV (senza API key ne NeonDB).'
+      : (puterKvError.value || 'Impossibile salvare la bozza su Puter KV.')
+  )
+}
+
+async function restoreOpenUiDraft() {
+  if (isLoading.value) {
+    triggerToast('Attendi la fine dello streaming prima di caricare la bozza.')
+    return
+  }
+  const draft = await getClientDraft(OPENUI_DRAFT_SLOT)
+  if (!draft) {
+    triggerToast(puterKvError.value || 'Nessuna bozza trovata su Puter KV.')
+    return
+  }
+  try {
+    const parsed = JSON.parse(draft.content)
+    if (typeof parsed?.input === 'string') input.value = parsed.input
+    if (typeof parsed?.selectedModel === 'string' && parsed.selectedModel.trim()) {
+      selectedModel.value = parsed.selectedModel
+    }
+    if (typeof parsed?.systemPrompt === 'string') systemPrompt.value = parsed.systemPrompt
+    if (Array.isArray(parsed?.messages)) {
+      messages.value = parsed.messages
+        .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+        .map((m: any, idx: number) => ({
+          id: typeof m.id === 'string' ? m.id : 'restored-' + idx,
+          role: m.role,
+          content: m.content
+        }))
+    }
+    await scrollChatToBottom()
+    const ts = draft.updatedAt ? new Date(draft.updatedAt).toLocaleTimeString('it-IT') : ''
+    triggerToast(ts ? `Bozza Puter ripristinata (${ts}).` : 'Bozza Puter ripristinata.')
+  } catch {
+    triggerToast('Formato bozza Puter non valido.')
+  }
 }
 
 function clearChat() {
@@ -409,6 +483,24 @@ async function notarizeToVault() {
           </span>
           <div class="flex items-center gap-2">
             <NuxtLink v-if="lastSafetyProof" to="/vault" class="text-[11px] font-mono font-bold text-cyan-300 hover:underline no-underline">Block #{{ lastSafetyProof.blockNumber }} &rarr;</NuxtLink>
+            <button
+              type="button"
+              :disabled="isPuterKvBusy"
+              @click="saveOpenUiDraft"
+              title="Salva prompt e cronologia su Puter KV lato browser (esclude API key e non scrive su NeonDB)"
+              class="bg-slate-950 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 px-2.5 py-1.5 text-[11px] font-mono font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              {{ isPuterKvBusy ? 'Sync...' : 'Salva KV' }}
+            </button>
+            <button
+              type="button"
+              :disabled="isPuterKvBusy || isLoading"
+              @click="restoreOpenUiDraft"
+              title="Ripristina ultima bozza salvata su Puter KV"
+              class="bg-slate-950 border border-slate-700 hover:border-cyan-400/60 text-slate-300 hover:text-cyan-200 px-2.5 py-1.5 text-[11px] font-mono font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            >
+              Carica KV
+            </button>
             <button v-if="messages.length > 0" type="button" @click="clearChat" class="bg-slate-950 border border-slate-700 text-slate-300 px-2.5 py-1.5 text-xs font-bold rounded-xl hover:border-purple-500/50 hover:text-purple-300 transition-colors cursor-pointer">Nuova Chat</button><button type="button" @click="notarizeToVault" :disabled="isNotarizing || !lastAiMessage" class="bg-slate-950 border border-emerald-500/40 text-emerald-400 px-3 py-1.5 text-xs font-bold rounded-xl hover:bg-emerald-500/10 transition-colors disabled:opacity-40 cursor-pointer shadow-sm">{{ isNotarizing ? 'Audit SAST & Vault...' : 'Proof of Safety + Vault' }}</button>
           </div>
         </div>

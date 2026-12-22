@@ -4,6 +4,7 @@ import { getDkpClientAuthHeaders } from '~/utils/dkpClientAuthHeaders'
 import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
+import { useDkpPuter } from '~/composables/useDkpPuter'
 
 useDkpSeo({
   title: 'Sentinel Scan v2.8.0: SAST Audit, Vault & AI Prompt Shield — DevKernelPulse',
@@ -21,6 +22,32 @@ const apiKeyInput = ref('')
 const useAiAudit = ref(true)
 const isScanning = ref(false)
 const scanError = ref('')
+const { isProcessing: isOcrProcessing, lastError: puterOcrError, extractCodeFromScreenshot } = useDkpPuter()
+const ocrFileInput = ref<HTMLInputElement | null>(null)
+const ocrNotice = ref('')
+
+function triggerOcrUpload() {
+  scanError.value = ''
+  ocrNotice.value = ''
+  ocrFileInput.value?.click()
+}
+
+async function handleOcrFileChange(event: Event) {
+  const inputEl = event.target as HTMLInputElement | null
+  const file = inputEl?.files?.[0]
+  if (inputEl) inputEl.value = ''
+  if (!file) return
+
+  scanError.value = ''
+  ocrNotice.value = ''
+  const extracted = await extractCodeFromScreenshot(file)
+  if (!extracted) {
+    scanError.value = puterOcrError.value || 'Impossibile estrarre codice dallo screenshot.'
+    return
+  }
+  codeInput.value = extracted
+  ocrNotice.value = `Estratti ${extracted.length} caratteri via Puter OCR (client-side). Verifica lo snippet prima di avviare Sentinel Scan.`
+}
 const copiedCert = ref(false)
 const copiedCurl = ref(false)
 
@@ -252,13 +279,39 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
               />
             </div>
 
-            <button
-              type="button"
-              @click="loadCleanSample"
-              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-bold cursor-pointer"
-            >
-              Carica Snippet Sicuro
-            </button>
+            <div class="flex items-center gap-2 flex-wrap">
+              <input
+                ref="ocrFileInput"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/*"
+                class="hidden"
+                @change="handleOcrFileChange"
+              />
+              <button
+                type="button"
+                :disabled="isOcrProcessing"
+                @click="triggerOcrUpload"
+                title="Estrae codice o stack trace da uno screenshot nel browser via Puter.js (opt-in, costo backend 0 EUR)"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 font-bold cursor-pointer disabled:opacity-50"
+              >
+                {{ isOcrProcessing ? 'OCR in corso...' : 'Importa da Screenshot (OCR)' }}
+              </button>
+              <button
+                type="button"
+                @click="loadCleanSample"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-bold cursor-pointer"
+              >
+                Carica Snippet Sicuro
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-if="ocrNotice"
+            role="status"
+            class="px-3 py-2 rounded-lg bg-cyan-950/50 border border-cyan-500/30 text-cyan-200 font-mono text-[11px]"
+          >
+            {{ ocrNotice }}
           </div>
 
           <textarea
