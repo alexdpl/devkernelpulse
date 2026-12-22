@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
       id SERIAL PRIMARY KEY,
       label VARCHAR(160) NOT NULL,
       key_prefix VARCHAR(48) NOT NULL,
-      key_hash VARCHAR(128) NOT NULL,
+      key_hash TEXT NOT NULL,
       tier VARCHAR(32) DEFAULT 'PRO',
       rate_limit_rpm INTEGER DEFAULT 120,
       requests_count INTEGER DEFAULT 0,

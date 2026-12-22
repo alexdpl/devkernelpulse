@@ -61,6 +61,43 @@ export const useDkpPuter = () => {
     return loadPromise
   }
 
+  const extractPuterError = (err: any, fallback: string): string => {
+    const raw =
+      (typeof err === 'string' ? err : '') ||
+      err?.message ||
+      err?.error?.message ||
+      err?.error ||
+      ''
+    const msg = String(raw || '').trim()
+    if (/401|unauthoriz|not\s*signed|login|non\s*autorizz/i.test(msg)) {
+      return 'Sessione Puter non autorizzata (401). Completa il popup di login Puter su questo dominio (localhost e produzione hanno sessioni separate).'
+    }
+    return msg || fallback
+  }
+
+  const ensurePuterAuth = async (puter: any): Promise<boolean> => {
+    if (!puter?.auth) return true
+    try {
+      const signedIn = typeof puter.auth.isSignedIn === 'function'
+        ? await puter.auth.isSignedIn()
+        : true
+      if (signedIn) return true
+      if (typeof puter.auth.signIn === 'function') {
+        await puter.auth.signIn()
+        return typeof puter.auth.isSignedIn === 'function'
+          ? Boolean(await puter.auth.isSignedIn())
+          : true
+      }
+      return true
+    } catch (err: any) {
+      lastError.value = extractPuterError(
+        err,
+        'Accesso Puter annullato o non autorizzato. Completa il popup di login Puter per usare Salva/Carica KV.'
+      )
+      return false
+    }
+  }
+
   // 1. OCR Screenshot -> testo pulito per Sentinel Scan / GraphRAG
   const extractCodeFromScreenshot = async (imageFile: File): Promise<string | null> => {
     lastError.value = null
@@ -121,10 +158,11 @@ export const useDkpPuter = () => {
     try {
       const puter = await loadPuter()
       if (!puter) return false
+      if (!(await ensurePuterAuth(puter))) return false
       await puter.kv.set(fullKey, serialized)
       return true
     } catch (err: any) {
-      lastError.value = err?.message || 'Errore salvataggio KV'
+      lastError.value = extractPuterError(err, 'Errore salvataggio KV')
       return false
     } finally {
       isProcessing.value = false
@@ -147,13 +185,14 @@ export const useDkpPuter = () => {
     try {
       const puter = await loadPuter()
       if (!puter) return null
+      if (!(await ensurePuterAuth(puter))) return null
       const raw = await puter.kv.get(fullKey)
       if (!raw) return null
       const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
       if (!parsed || typeof parsed.content !== 'string') return null
       return parsed as PuterDraftPayload
     } catch (err: any) {
-      lastError.value = err?.message || 'Errore lettura KV'
+      lastError.value = extractPuterError(err, 'Errore lettura KV')
       return null
     } finally {
       isProcessing.value = false
@@ -167,10 +206,11 @@ export const useDkpPuter = () => {
       const fullKey = normalizeSlotKey(slotKey)
       const puter = await loadPuter()
       if (!puter) return false
+      if (!(await ensurePuterAuth(puter))) return false
       await puter.kv.del(fullKey)
       return true
     } catch (err: any) {
-      lastError.value = err?.message || 'Errore rimozione KV'
+      lastError.value = extractPuterError(err, 'Errore rimozione KV')
       return false
     }
   }

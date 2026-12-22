@@ -17,6 +17,7 @@ const currentUser = auth.currentUser || ref({ id: 1 })
 const isAuthenticated = auth.isAuthenticated || ref(true)
 
 const dkpApiKey = ref('')
+const showApiKey = ref(false)
 const selectedModel = ref('dkp-coder')
 const systemPrompt = ref(
   'Sei il Kernel Architect di DevKernelPulse v2.8.0-PURE-SQL-NEXT ed esperto di OpenUI. Quando scrivi codice HTML o interfacce utente, avvolgile sempre in un blocco ```html ... ``` completo di Tailwind CSS in modo che possano essere renderizzate in tempo reale.'
@@ -237,7 +238,7 @@ async function onSubmit(e?: Event) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${dkpApiKey.value.trim()}`
+        Authorization: `Bearer ${dkpApiKey.value.trim().replace(/^Bearer\s+/i, "")}`
       },
       body: JSON.stringify({
         messages: messages.value.slice(0, -1).map(m => ({ role: m.role, content: m.content })),
@@ -416,11 +417,41 @@ async function notarizeToVault() {
       <div class="bg-[#090d16] border border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col gap-4 overflow-y-auto custom-scrollbar">
         <h2 class="text-xs font-black uppercase text-slate-400 tracking-wider m-0">1. Configurazione Gateway v2.8.0</h2>
         <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-bold text-emerald-400">DKP API Key</label>
+          <div class="flex items-center justify-between gap-2">
+            <label for="dkp-openui-api-key" class="text-xs font-bold text-emerald-400">DKP API Key</label>
+            <div class="flex items-center gap-2 text-[10px] font-mono">
+              <button
+                type="button"
+                @click="showApiKey = !showApiKey"
+                class="text-slate-400 hover:text-emerald-300 transition-colors cursor-pointer"
+              >
+                {{ showApiKey ? 'Nascondi' : 'Mostra' }}
+              </button>
+              <button
+                v-if="dkpApiKey"
+                type="button"
+                @click="dkpApiKey = ''"
+                class="text-slate-500 hover:text-rose-300 transition-colors cursor-pointer"
+              >
+                Svuota
+              </button>
+            </div>
+          </div>
           <input
+            id="dkp-openui-api-key"
             v-model="dkpApiKey"
-            type="password"
-            autocomplete="new-password" name="dkp-gateway-token" placeholder="dkp_live_..."
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
+            data-form-type="other"
+            name="dkp_openui_key_nocache"
+            placeholder="dkp_live_..."
+            :style="showApiKey ? undefined : '-webkit-text-security: disc;'"
             class="bg-slate-950 border border-slate-700/80 text-white p-3 rounded-xl text-xs sm:text-sm focus:border-emerald-400 outline-none font-mono shadow-inner placeholder:text-slate-600"
           />
         </div>
