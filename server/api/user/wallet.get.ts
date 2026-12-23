@@ -134,6 +134,7 @@ export default defineEventHandler(async (event) => {
     },
     streak,
     badges,
+    bounties: rewardsCatalog,
     dkp_bounties: rewardsCatalog,
     transactions,
     packs: Array.isArray(dkpGam.XP_PACKS_CATALOG) ? dkpGam.XP_PACKS_CATALOG : []

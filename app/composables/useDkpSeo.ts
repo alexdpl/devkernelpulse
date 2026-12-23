@@ -32,7 +32,6 @@ const NON_ROUTABLE_PREFIXES = new Set([
   '/nodes/n',
   '/nodes/thread',
   '/nodes/post',
-  '/item',
   '/user',
   '/legal'
 ])

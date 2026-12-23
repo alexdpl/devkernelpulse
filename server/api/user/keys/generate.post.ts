@@ -64,13 +64,15 @@ export default defineEventHandler(async (event) => {
     let safeRole = 'FREE'
     if (isDbAdmin) {
       safeRole = allowedAdminRoles.has(requestedRole) ? requestedRole : 'PRO'
-    } else if (requestedRole !== 'FREE' && dbUser.email) {
-      // Eleva il tier solo se esiste una licenza attiva reale associata all'email (fail-closed a FREE)
+    } else if (requestedRole !== 'FREE') {
+      // Eleva il tier solo se esiste una licenza attiva e non scaduta associata all'utente o all'email (fail-closed a FREE)
+      const safeEmail = String(dbUser.email || '').trim()
       const licRes = await db.execute(sql`
         SELECT LOWER(COALESCE(product_id, '')) AS "productId"
         FROM licenses
-        WHERE LOWER(COALESCE(customer_email, '')) = LOWER(${String(dbUser.email)})
+        WHERE (user_id = ${userId} OR (${safeEmail} <> '' AND LOWER(COALESCE(customer_email, '')) = LOWER(${safeEmail})))
           AND LOWER(COALESCE(status, '')) = 'active'
+          AND (expires_at IS NULL OR expires_at > NOW())
         LIMIT 20;
       `).catch(() => [])
       const licRows = extractRows(licRes)

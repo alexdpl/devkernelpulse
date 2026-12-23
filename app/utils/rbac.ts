@@ -139,7 +139,7 @@ export function canAccessAdminPath(path: string, rawRole?: string | null, userna
     REDAZIONE: ['/admin/redazione', '/admin/blog', '/admin/newsletter'],
     MODERATORE: ['/admin/moderazione', '/admin/nodes', '/admin/sentinels'],
     MODERATOR: ['/admin/moderazione', '/admin/nodes', '/admin/sentinels'],
-    CURATOR: ['/admin/curator', '/admin/bounties', '/admin/jobs', '/admin/crawler'],
+    CURATOR: ['/admin/curator', '/admin/bounties', '/admin/jobs'],
     AUDITOR: ['/admin/auditor', '/admin/telemetry', '/admin/diagnostic', '/admin/api-gateway', '/admin/sentinels']
   }
 

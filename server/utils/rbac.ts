@@ -77,7 +77,6 @@ export function canStaffAccessApiPath(apiPath: string, user?: any): boolean {
     return (
       apiPath.startsWith('/api/admin/bounties') ||
       apiPath.startsWith('/api/admin/jobs') ||
-      apiPath.startsWith('/api/admin/crawler') ||
       apiPath.startsWith('/api/admin/curator')
     )
   }

@@ -9,7 +9,6 @@ import DkpVaultLedgerView from '~/components/vault/DkpVaultLedgerView.vue'
 import DkpNodesNavBar from '~/components/nodes/DkpNodesNavBar.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
-import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DKPnodesRichEditor from '~/components/DKPnodesRichEditor.vue'
@@ -279,7 +278,6 @@ watch(slug, () => {
       />
       <DkpRelatedNodesWidget :current-slug="slug" />
       <DkpRelatedBlogWidget />
-      <DkpHomeWidget />
       <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
       <DkpAdStrip
         layout="horizontal"

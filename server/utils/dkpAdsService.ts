@@ -221,7 +221,7 @@ const LEGACY_ROUTE_REWRITES: Record<string, string> = {
   '/sentinel': '/docs/ecosystem',
   '/openui': '/playground',
   '/studio': '/playground',
-  '/bounty': '/dkp_bounties',
+  '/bounty': '/user/dashboard?tab=bounties',
   '/keys': '/user/dashboard?tab=api'
 }
 
@@ -303,13 +303,13 @@ export const DKP_HOUSE_CAMPAIGNS: DkpAdCampaign[] = [
     status: 'active'
   },
   {
-    id: 'house-dkp_bounties-pulse',
+    id: 'house-bounties-pulse',
     title: 'DKP Bounty Hub & $PULSE Rewards',
     tagline: 'Risolvi issue open-source, supera l audit SAST e riscatta ricompense verificabili direttamente dal tuo profilo developer.',
     badge: 'BOUNTY PROGRAM',
     categoryTag: 'BOUNTIES',
     ctaText: 'Vedi Bounty Attivi',
-    targetUrl: '/dkp_bounties',
+    targetUrl: '/#bounties-home',
     isInternal: true,
     placement: 'global',
     tier: 'HOUSE',

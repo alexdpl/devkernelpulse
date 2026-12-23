@@ -4,7 +4,6 @@ import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import DkpLayout from '~/components/DkpLayout.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
-import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import SocialShareTalks from '~/components/nodes/SocialShareTalks.vue'
@@ -29,7 +28,6 @@ const props = defineProps<{
 }>()
 
 const quickNavLinks = [
-  { to: '/news', label: 'Tech Feed (News)', badge: 'LIVE' },
   { to: '/nodes', label: 'Nodes & Talks', badge: 'FORUM' },
   { to: '/blog', label: 'Editorial Blog', badge: 'VAULT' },
   { to: '/tools', label: 'Developer Tools', badge: 'SAST' }
@@ -475,7 +473,6 @@ watch(() => props.threadIdOrSlug, async () => {
       />
 
       <DkpRelatedBlogWidget />
-      <DkpHomeWidget />
       <DkpAdStrip
         layout="horizontal"
         category-tag="BIBLIOGRAFIA TECNICA • LETTURE CORRELATE"

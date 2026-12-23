@@ -35,8 +35,52 @@ export const BOUNTY_REWARDS_CATALOG = [
   { id: 'AI_SCAN_PASS', title: 'AI Security Pass (50 Audit SAST)', costPulse: 150, badgeName: 'Security Auditor', xpBonus: 100 },
   { id: 'VAULT_PRIORITY_SEAL', title: 'Sigillo Vault SHA-256 Priority', costPulse: 200, badgeName: 'Vault Master', xpBonus: 200 },
   { id: 'XP_SURGE_PACK', title: 'Boost +500 XP Instant Rank', costPulse: 90, badgeName: null, xpBonus: 500 },
-  { id: 'SDK_LICENSE', title: 'Licenza DKP SDK Enterprise', costPulse: 300, badgeName: 'SDK Enterprise', xpBonus: 250 },
-  { id: 'KERNEL_COUNCIL_PASS', title: 'Kernel Governance Council Pass', costPulse: 400, badgeName: 'Founding Council', xpBonus: 400 }
+  { id: 'SDK_LICENSE', title: 'Licenza DKP SDK Enterprise (30gg)', costPulse: 2000, badgeName: 'SDK Enterprise', xpBonus: 500, tier: 'ENTERPRISE', durationDays: 30, monthlyQuota: 100000, category: 'API Keys' },
+  { id: 'KERNEL_COUNCIL_PASS', title: 'Kernel Governance Council Pass', costPulse: 400, badgeName: 'Founding Council', xpBonus: 400 },
+  {
+    id: 'API_KEY_STARTER_14D',
+    title: 'API Key Dev Boost (5.000 req · 14gg)',
+    costPulse: 120,
+    badgeName: 'API Grinder',
+    xpBonus: 75,
+    tier: 'PRO',
+    durationDays: 14,
+    monthlyQuota: 5000,
+    category: 'API Keys'
+  },
+  {
+    id: 'API_KEY_PRO_30D',
+    title: 'API Key PRO Pass (25.000 req · 30gg)',
+    costPulse: 350,
+    badgeName: 'Pro Grinder',
+    xpBonus: 200,
+    tier: 'PRO',
+    durationDays: 30,
+    monthlyQuota: 25000,
+    category: 'API Keys'
+  },
+  {
+    id: 'API_KEY_PRO_90D',
+    title: 'API Key PRO Season Pass (90gg)',
+    costPulse: 900,
+    badgeName: 'Season Architect',
+    xpBonus: 500,
+    tier: 'PRO',
+    durationDays: 90,
+    monthlyQuota: 25000,
+    category: 'API Keys'
+  },
+  {
+    id: 'API_KEY_ENTERPRISE_30D',
+    title: 'API Key Enterprise Sandbox (100.000 req · 30gg)',
+    costPulse: 1800,
+    badgeName: 'Kernel Sovereign',
+    xpBonus: 1000,
+    tier: 'ENTERPRISE',
+    durationDays: 30,
+    monthlyQuota: 100000,
+    category: 'API Keys'
+  }
 ]
 
 export const XP_PACKS_CATALOG: XpShopPack[] = [
@@ -326,6 +370,42 @@ export async function seedCoreGamificationData(db: any): Promise<void> {
       description: 'Riscattato con XP nel Bounty Store: status pubblico da System Architect.',
       iconSvg: '⚡',
       colorTone: 'cyan',
+      triggerRule: 'BOUNTY_REWARD',
+      isUnique: false
+    },
+    {
+      slug: 'api-grinder',
+      name: 'API Grinder',
+      description: 'Ha sbloccato il suo primo API Key Dev Boost giocando nell’economia $PULSE di DKP.',
+      iconSvg: '🔑',
+      colorTone: 'cyan',
+      triggerRule: 'BOUNTY_REWARD',
+      isUnique: false
+    },
+    {
+      slug: 'pro-grinder',
+      name: 'Pro Grinder',
+      description: 'Ha guadagnato 30 giorni di API Key PRO esclusivamente tramite contributi e $PULSE.',
+      iconSvg: '🚀',
+      colorTone: 'emerald',
+      triggerRule: 'BOUNTY_REWARD',
+      isUnique: false
+    },
+    {
+      slug: 'season-architect',
+      name: 'Season Architect',
+      description: 'Ha conquistato il Season Pass PRO da 90 giorni nell’arena Bounties DKP.',
+      iconSvg: '⚡',
+      colorTone: 'violet',
+      triggerRule: 'BOUNTY_REWARD',
+      isUnique: false
+    },
+    {
+      slug: 'kernel-sovereign',
+      name: 'Kernel Sovereign',
+      description: 'Ha sbloccato il tier Enterprise Sandbox con $PULSE: elite assoluta dell’ecosistema DKP.',
+      iconSvg: '👑',
+      colorTone: 'amber',
       triggerRule: 'BOUNTY_REWARD',
       isUnique: false
     }

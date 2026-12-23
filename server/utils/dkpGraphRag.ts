@@ -138,7 +138,7 @@ export function redactSecrets(input: string): string {
   return out
 }
 
-export function sha256Hex(value: string): string {
+function sha256Hex(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex')
 }
 

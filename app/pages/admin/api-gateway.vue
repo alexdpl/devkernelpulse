@@ -26,7 +26,6 @@ const generatedSecret = ref('')
 const feedbackMsg = ref('')
 
 const endpoints = [
-  { method: 'GET', path: '/api/news', auth: 'Public / Bearer', status: 'ONLINE' },
   { method: 'POST', path: '/api/tools/sentinel-scan', auth: 'Public / Bearer Key', status: 'ONLINE' },
   { method: 'POST', path: '/api/tools/ai-code-scan', auth: 'Session / Bearer', status: 'ONLINE' },
   { method: 'POST', path: '/api/nexus/execute', auth: 'Session / Bearer', status: 'ONLINE' },

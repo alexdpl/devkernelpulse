@@ -29,6 +29,16 @@ export default defineNuxtConfig({
     '/faq': { redirect: { to: '/docs/faq', statusCode: 301 } },
     '/ecosystem': { redirect: { to: '/docs/ecosystem', statusCode: 301 } },
     '/tools/graphrag': { redirect: { to: '/tools/sentinel-graphrag', statusCode: 301 } },
+    // Redirect permanenti 301 degli hub HN dismessi
+    '/news': { redirect: { to: '/nodes', statusCode: 301 } },
+    '/feed': { redirect: { to: '/nodes', statusCode: 301 } },
+    '/feed/**': { redirect: { to: '/nodes', statusCode: 301 } },
+    '/newest': { redirect: { to: '/nodes', statusCode: 301 } },
+    '/newest/**': { redirect: { to: '/nodes', statusCode: 301 } },
+    '/ask': { redirect: { to: '/nodes', statusCode: 301 } },
+    '/ask/**': { redirect: { to: '/nodes', statusCode: 301 } },
+    '/show': { redirect: { to: '/#bounties-home', statusCode: 301 } },
+    '/show/**': { redirect: { to: '/#bounties-home', statusCode: 301 } },
     // Pannello Admin & Webmail: Nessuna cache Edge, nessuna interferenza SSR
     '/admin/**': {
       ssr: false,
@@ -65,18 +75,7 @@ export default defineNuxtConfig({
       cors: true,
       headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
     },
-    '/api/news/**': {
-      cache: false,
-      cors: true,
-      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
-    },
-    // API Notizie pubblico: Cache Edge breve (60s) con Stale-While-Revalidate
-    '/api/news': {
-      headers: {
-        'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
-        'CDN-Cache-Control': 'max-age=60, stale-while-revalidate=300'
-      }
-    },
+
     // API Blog: Cache Edge allineata (2 min) per aggiornamenti rapidi post/commenti/karma
     '/api/blog/**': {
       headers: {

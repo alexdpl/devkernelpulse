@@ -186,22 +186,6 @@ async function deleteJob(id: string | number) {
   }
 }
 
-async function syncJobsFromCrawler() {
-  isLoading.value = true
-  triggerToast('Avvio ingestione offerte Tech Jobs da RemoteOK...', 'warning')
-  try {
-    const res: any = await $dkpAdmin('/api/admin/crawler/run', {
-      method: 'POST',
-      body: { section: 'jobs', limit: 10 }
-    })
-    triggerToast(`Crawler completato: ${res.addedCount ?? 0} nuove offerte importate!`, 'success')
-    await fetchJobs()
-  } catch {
-    triggerToast('Errore durante l\'esecuzione del crawler jobs.', 'error')
-  } finally {
-    isLoading.value = false
-  }
-}
 
 const filteredJobs = computed(() => {
   return jobs.value.filter(j => {
@@ -217,20 +201,12 @@ const filteredJobs = computed(() => {
 <template>
   <DkpAdminShell
     title="Control Center Opportunità Tech"
-    subtitle="Pubblica annunci di lavoro tech, gestisci la visibilità in piattaforma e sincronizza i feed in tempo reale da RemoteOK."
+    subtitle="Pubblica annunci di lavoro tech e gestisci la visibilità in piattaforma."
     badge="DKP TECH JOBS HUB v2.8.0-PURE-SQL-NEXT"
     seo-title="Tech Jobs Hub v2.6 — DKP Admin Center"
     seo-description="Gestione offerte di lavoro tech, pubblicazione annunci e sincronizzazione automatica."
   >
     <template #actions>
-      <button
-        type="button"
-        @click="syncJobsFromCrawler"
-        :disabled="isLoading"
-        class="px-4 py-2.5 rounded-xl font-bold text-xs bg-dkp-bg border border-dkp-border hover:border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10 transition-all cursor-pointer disabled:opacity-50"
-      >
-        <span :class="{ 'animate-spin inline-block': isLoading }"></span> Importa da Crawler
-      </button>
       <button
         type="button"
         @click="openCreateModal"

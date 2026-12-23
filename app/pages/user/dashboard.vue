@@ -5,7 +5,6 @@ import { useRoute, useRouter } from 'vue-router'
 import DkpEditor from '~/components/blog/DkpEditor.vue'
 import UserXpHistory from '~/components/UserXpHistory.vue'
 import DkpUserBadges from '~/components/DkpUserBadges.vue'
-import DkpPulseManager from '~/components/dashboard/DkpPulseManager.vue'
 import DkpCommentsManager from '~/components/dashboard/DkpCommentsManager.vue'
 import DKPnodesRichEditor from '~/components/DKPnodesRichEditor.vue'
 import { buildCategoryNodeTree } from '~/composables/useDkpNodes'
@@ -67,10 +66,10 @@ const activeTab = computed({
   set: (val: string) => router.replace({ query: { ...route.query, tab: val } })
 })
 
-const contentTab = computed<'blog' | 'pulse' | 'nodes' | 'comments'>({
+const contentTab = computed<'blog' | 'nodes' | 'comments'>({
   get: () => {
     const sub = String(route.query.subtab || '').toLowerCase()
-    if (sub === 'pulse' || sub === 'nodes' || sub === 'comments') {
+    if (sub === 'nodes' || sub === 'comments') {
       if (sub === 'nodes' && route.query.new === '1') {
         isCreatingThreadModal.value = true
       }
@@ -1034,9 +1033,9 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
         <NuxtLink to="/user/ads" class="py-2.5 px-3 rounded-xl font-bold text-xs bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20 transition-all text-center truncate no-underline">
           📢 {{ isAdmin ? 'Ads & Affiliate' : 'Le Mie Campagne' }}
         </NuxtLink>
-        <NuxtLink to="/bounties" class="py-2.5 px-3 rounded-xl font-bold text-xs bg-amber-500/10 border border-amber-500/40 text-amber-400 hover:bg-amber-500/20 transition-all text-center truncate no-underline">
+        <button type="button" class="py-2.5 px-3 rounded-xl font-bold text-xs transition-all cursor-pointer text-center truncate" :class="activeTab === 'bounties' ? 'bg-amber-500/20 border border-amber-400/70 text-amber-200' : 'bg-amber-500/10 border border-amber-500/40 text-amber-400 hover:bg-amber-500/20'" @click="activeTab = 'bounties'">
           🎯 Bounties ({{ walletStats.pulseBalance }} $PULSE)
-        </NuxtLink>
+        </button>
       </nav>
 
       <!-- PANNELLO 1: PROFILO & SOCIAL -->
@@ -1189,9 +1188,6 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-dkp-card/95 border border-dkp-border card-glow p-2 rounded-2xl shadow-xl font-mono text-xs">
           <button @click="contentTab = 'blog'" class="py-2.5 px-3 rounded-xl font-bold transition-all cursor-pointer text-center" :class="contentTab === 'blog' ? 'bg-cyan-500/15 border border-cyan-400/60 text-cyan-300' : 'text-slate-400 hover:text-white'">
             📝 Articoli Blog ({{ articles.length }})
-          </button>
-          <button @click="contentTab = 'pulse'" class="py-2.5 px-3 rounded-xl font-bold transition-all cursor-pointer text-center" :class="contentTab === 'pulse' ? 'bg-cyan-500/15 border border-cyan-400/60 text-cyan-300' : 'text-slate-400 hover:text-white'">
-            🚀 Condivisioni (HN)
           </button>
           <button @click="contentTab = 'nodes'" class="py-2.5 px-3 rounded-xl font-bold transition-all cursor-pointer text-center" :class="contentTab === 'nodes' ? 'bg-cyan-500/15 border border-cyan-400/60 text-cyan-300' : 'text-slate-400 hover:text-white'">
             🌐 Forum (Nodes) ({{ myThreads.length }})
@@ -1483,12 +1479,7 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
           </div>
         </div>
 
-        <!-- TAB CONDIVISIONI HN -->
-        <div v-if="contentTab === 'pulse'">
-          <DkpPulseManager />
-        </div>
-
-        <!-- TAB COMMENTI UNIFICATI (HN / BLOG / FORUM) -->
+        <!-- TAB COMMENTI UNIFICATI (BLOG / NODES) -->
         <div v-if="contentTab === 'comments'">
           <DkpCommentsManager
             :username="resolvedUsername"
@@ -1523,6 +1514,7 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
             class="bg-[#030712] border border-slate-800 text-cyan-400 font-bold p-3 rounded-xl text-xs outline-none focus:border-cyan-400 cursor-pointer"
           >
             <option value="PRO">TIER: PRO</option>
+            <option value="ENTERPRISE">TIER: ENTERPRISE</option>
             <option value="FREE">TIER: FREE</option>
           </select>
           <button
@@ -1533,6 +1525,46 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
           >
             {{ isGeneratingKey ? 'Generazione...' : 'Genera API Key' }}
           </button>
+        </div>
+
+        <!-- FREEMIUM HOOK: FREE -> $PULSE -> SHOP -->
+        <div class="bg-gradient-to-r from-[#091224] via-[#07151f] to-[#13111c] border border-cyan-500/30 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-xs font-extrabold text-white">
+              ⚡ Hai finito la quota FREE? Scegli la tua strada DKP
+            </div>
+            <p class="text-[11px] text-slate-400 font-sans m-0">
+              Guadagna <strong class="text-amber-300">$PULSE</strong> completando Bounties e sblocca chiavi <strong class="text-emerald-400">PRO / Enterprise</strong> gratis — oppure attiva subito un piano nello Shop senza aspettare.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <NuxtLink to="/bounties" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-extrabold no-underline">
+              🎯 Usa $PULSE ({{ walletStats.pulseBalance.toLocaleString('it-IT') }})
+            </NuxtLink>
+            <NuxtLink to="/shop" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 text-xs font-black no-underline hover:brightness-110">
+              🛒 Fast-Track Shop
+            </NuxtLink>
+          </div>
+        </div>
+
+        <!-- FREEMIUM HOOK: FREE -> $PULSE -> SHOP -->
+        <div class="bg-gradient-to-r from-[#091224] via-[#07151f] to-[#13111c] border border-cyan-500/30 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-xs font-extrabold text-white">
+              ⚡ Hai finito la quota FREE? Scegli la tua strada DKP
+            </div>
+            <p class="text-[11px] text-slate-400 font-sans m-0">
+              Guadagna <strong class="text-amber-300">$PULSE</strong> completando Bounties e sblocca chiavi <strong class="text-emerald-400">PRO / Enterprise</strong> gratis — oppure attiva subito un piano nello Shop senza aspettare.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <NuxtLink to="/bounties" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-extrabold no-underline">
+              🎯 Usa $PULSE ({{ walletStats.pulseBalance.toLocaleString('it-IT') }})
+            </NuxtLink>
+            <NuxtLink to="/shop" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 text-xs font-black no-underline hover:brightness-110">
+              🛒 Fast-Track Shop
+            </NuxtLink>
+          </div>
         </div>
 
         <div v-if="generatedKeyModal" class="bg-amber-500/10 border border-amber-500/40 rounded-2xl p-4 flex flex-col gap-3">
@@ -1646,6 +1678,29 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
       </section>
 
       <!-- PANNELLO 5: GAMIFICATION & WALLET -->
+      <section v-if="activeTab === 'bounties'" class="bg-dkp-card/95 border border-amber-500/40 card-glow rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5 font-mono">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-amber-300 font-display m-0">🎯 Bounties &amp; Rewards Store</h2>
+            <p class="text-slate-400 text-xs mt-1 font-sans">Gestisci i tuoi crediti, riscatta pass API Key PRO/Enterprise o esplora le taglie aperte.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold self-start sm:self-auto">
+            Saldo: {{ walletStats.pulseBalance }} $PULSE
+          </span>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <NuxtLink to="/bounties" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs no-underline">
+            Apri Bounty Board &amp; Store Completa &rarr;
+          </NuxtLink>
+          <NuxtLink to="/docs/gamification" class="px-4 py-2.5 rounded-xl bg-[#030712] border border-slate-700 hover:border-cyan-400 text-cyan-300 font-bold text-xs no-underline">
+            Docs XP &amp; Bounties
+          </NuxtLink>
+          <NuxtLink to="/shop" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-xs no-underline">
+            Fast-Track Shop
+          </NuxtLink>
+        </div>
+      </section>
+
       <section v-if="activeTab === 'gamification'" class="bg-dkp-card/95 border border-dkp-border card-glow rounded-2xl p-6 sm:p-8 shadow-2xl flex flex-col gap-6 font-mono">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-6">
           <div>
@@ -1671,6 +1726,12 @@ if (import.meta.client && !(window as any).__dkpProfilePayloadSyncBound_dash) {
           </NuxtLink>
           <NuxtLink to="/quests" class="px-4 py-2.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-300 text-xs font-extrabold no-underline">
             🧭 Esplora Quests
+          </NuxtLink>
+          <NuxtLink to="/docs/gamification" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold no-underline">
+            📖 Guida XP &amp; $PULSE
+          </NuxtLink>
+          <NuxtLink to="/shop" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold no-underline">
+            🛒 Shop Fast-Track
           </NuxtLink>
         </div>
 

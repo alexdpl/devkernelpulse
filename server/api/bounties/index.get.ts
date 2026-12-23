@@ -1,4 +1,4 @@
-// server/api/dkp_bounties/index.get.ts
+// server/api/bounties/index.get.ts
 import { defineEventHandler } from 'h3'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
@@ -38,6 +38,7 @@ export default defineEventHandler(async (event) => {
     return {
       success: true,
       total: liveBounties.length,
+      bounties: liveBounties,
       dkp_bounties: liveBounties,
       rewards: BOUNTY_REWARDS_CATALOG,
       wallet,

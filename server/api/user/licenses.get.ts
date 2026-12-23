@@ -1,8 +1,12 @@
 // server/api/user/licenses.get.ts
-import { defineEventHandler, getQuery, getCookie, setResponseHeaders } from 'h3'
-import { eq, desc } from 'drizzle-orm'
+import { defineEventHandler, setResponseHeaders, setResponseStatus } from 'h3'
+import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { licenses } from '~~/server/db/schema'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
+
+function extractRows(res: any): any[] {
+  return Array.isArray(res) ? res : (res?.rows || [])
+}
 
 export default defineEventHandler(async (event) => {
   setResponseHeaders(event, {
@@ -10,45 +14,68 @@ export default defineEventHandler(async (event) => {
     'Cache-Control': 'no-cache, no-store, must-revalidate'
   })
 
-  const query = getQuery(event)
-  const sessionUserCookie = getCookie(event, 'dkp_user_id') || getCookie(event, 'user_id')
-  
-  // Fallback flessibile per l'ID utente: cookie -> query param -> utente default (1)
-  const userId = sessionUserCookie 
-    ? parseInt(sessionUserCookie, 10) 
-    : (query.userId ? parseInt(String(query.userId), 10) : 1)
+  const sessionUser = extractDkpUserFromEvent(event)
+  const userId = Number(sessionUser?.id || 0)
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    setResponseStatus(event, 401)
+    return {
+      success: false,
+      message: 'Autenticazione richiesta.',
+      data: []
+    }
+  }
 
-  const db = getDb()
+  const db = await getDb()
+  if (!db) {
+    return {
+      success: true,
+      data: []
+    }
+  }
 
   try {
-    const userLicenses = await db
-      .select({
-        id: licenses.id,
-        product: licenses.productName,
-        key: licenses.licenseKey,
-        status: licenses.status,
-        expires: licenses.expiresAt,
-        createdAt: licenses.createdAt
-      })
-      .from(licenses)
-      .where(eq(licenses.userId, userId))
-      .orderBy(desc(licenses.createdAt))
+    const userRes = await db.execute(sql`
+      SELECT email
+      FROM users
+      WHERE id = ${userId}
+      LIMIT 1;
+    `)
+    const safeEmail = String(extractRows(userRes)[0]?.email || '').trim()
 
-    const formattedData = userLicenses.map(lic => {
+    const licRes = await db.execute(sql`
+      SELECT
+        id,
+        product_id AS "productId",
+        product_name AS product,
+        license_key AS key,
+        status,
+        expires_at AS expires,
+        created_at AS "createdAt"
+      FROM licenses
+      WHERE user_id = ${userId}
+         OR (${safeEmail} <> '' AND LOWER(COALESCE(customer_email, '')) = LOWER(${safeEmail}))
+      ORDER BY created_at DESC;
+    `)
+
+    const formattedData = extractRows(licRes).map((lic: any) => {
       let expiresStr = 'Lifetime'
+      let expiresIso: string | null = null
       if (lic.expires) {
         const d = lic.expires instanceof Date ? lic.expires : new Date(lic.expires)
         if (!isNaN(d.getTime())) {
           expiresStr = d.toLocaleDateString('it-IT')
+          expiresIso = d.toISOString()
         }
       }
 
       return {
         id: lic.id,
+        productId: lic.productId || null,
         product: lic.product,
         key: lic.key,
         status: lic.status,
-        expires: expiresStr
+        expires: expiresStr,
+        expiresAt: expiresIso
       }
     })
 
@@ -57,8 +84,7 @@ export default defineEventHandler(async (event) => {
       data: formattedData
     }
   } catch (error: any) {
-    console.error('❌ Errore recupero licenze utente:', error?.message || error)
-    // Fallback sicuro senza far crollare la dashboard
+    console.error('[API /api/user/licenses] Errore recupero licenze utente:', error?.message || error)
     return {
       success: true,
       data: []

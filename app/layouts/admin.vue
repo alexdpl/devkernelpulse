@@ -26,10 +26,10 @@ onMounted(async () => {
           <nav class="admin-nav">
             <NuxtLink to="/" class="admin-link home-link">Torna in Home ↗</NuxtLink>
             <span class="sep">|</span>
-            <NuxtLink to="/admin" class="admin-link" exact-active-class="active">📰 News & Commenti</NuxtLink>
+            <NuxtLink to="/admin" class="admin-link" exact-active-class="active">🛡️ Control Center</NuxtLink>
             <NuxtLink to="/admin/jobs" class="admin-link" active-class="active">💼 Jobs</NuxtLink>
-            <NuxtLink to="/admin/settings" class="admin-link" active-class="active">⚙️ Settings</NuxtLink>
-            <NuxtLink to="/admin/health" class="admin-link health-btn" active-class="active">⚡ Health Check</NuxtLink>
+            <NuxtLink to="/admin/bounties" class="admin-link" active-class="active">🎯 Bounties</NuxtLink>
+            <NuxtLink to="/admin/diagnostic" class="admin-link health-btn" active-class="active">⚡ Diagnostic</NuxtLink>
           </nav>
         </div>
 

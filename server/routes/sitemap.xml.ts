@@ -32,7 +32,6 @@ export default defineEventHandler(async (event) => {
     { loc: `${baseUrl}/`, changefreq: 'hourly', priority: '1.0' },
     { loc: `${baseUrl}/blog`, changefreq: 'daily', priority: '0.9' },
     { loc: `${baseUrl}/nodes`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/news`, changefreq: 'hourly', priority: '0.8' },
     { loc: `${baseUrl}/docs`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${baseUrl}/docs/faq`, changefreq: 'weekly', priority: '0.7' },
     { loc: `${baseUrl}/docs/ecosystem`, changefreq: 'weekly', priority: '0.7' },
@@ -43,10 +42,6 @@ export default defineEventHandler(async (event) => {
     { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: '0.6' },
     { loc: `${baseUrl}/status`, changefreq: 'daily', priority: '0.5' },
     { loc: `${baseUrl}/contact`, changefreq: 'monthly', priority: '0.5' },
-    { loc: `${baseUrl}/feed`, changefreq: 'hourly', priority: '0.8' },
-    { loc: `${baseUrl}/newest`, changefreq: 'hourly', priority: '0.8' },
-    { loc: `${baseUrl}/ask`, changefreq: 'daily', priority: '0.7' },
-    { loc: `${baseUrl}/show`, changefreq: 'daily', priority: '0.7' },
     { loc: `${baseUrl}/jobs`, changefreq: 'daily', priority: '0.7' },
     { loc: `${baseUrl}/bounties`, changefreq: 'daily', priority: '0.7' },
     { loc: `${baseUrl}/quests`, changefreq: 'weekly', priority: '0.6' },
@@ -106,6 +101,7 @@ export default defineEventHandler(async (event) => {
           })
         }
       } catch (err) { console.warn('[sitemap] blog_posts error:', err) }
+
     }
   } catch (err) { console.warn('[sitemap] db error:', err) }
 

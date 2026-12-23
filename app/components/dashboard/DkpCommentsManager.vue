@@ -447,14 +447,12 @@ onMounted(() => {
                   <span
                     :class="[
                       'px-2 py-0.5 rounded text-[10px] font-black uppercase border',
-                      c.section === 'HN'
-                        ? 'bg-sky-500/10 text-sky-400 border-sky-500/30'
-                        : c.section === 'BLOG'
-                          ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
-                          : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30'
+                      c.section === 'BLOG'
+                        ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
+                        : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30'
                     ]"
                   >
-                    {{ c.section === 'HN' ? '🚀 HN' : c.section === 'BLOG' ? '📝 BLOG' : '🌐 NODE' }}
+                    {{ c.section === 'BLOG' ? '📝 BLOG' : '🌐 NODE' }}
                   </span>
                   <span v-if="c.parentId" class="text-[10px] text-slate-500">
                     ↳ Risposta #{{ c.parentId }}

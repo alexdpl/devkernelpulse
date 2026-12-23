@@ -451,15 +451,7 @@ export async function runSentinelSweep(options?: { recipientEmail?: string; trig
       ORDER BY created_at DESC
       LIMIT 10;
     `).catch(() => []),
-    db.execute(sql`
-      SELECT id, title, COALESCE(content, original_url, url, '') AS body, author_id AS "authorId"
-      FROM hn_stories
-      WHERE LOWER(COALESCE(title, '')) NOT LIKE '%smoke test%'
-        AND LOWER(COALESCE(title, '')) NOT LIKE '%e2e test%'
-        AND LOWER(COALESCE(title, '')) NOT LIKE '%[test]%'
-      ORDER BY created_at DESC
-      LIMIT 15;
-    `).catch(() => [])
+    Promise.resolve([])
   ])
 
   const items: Array<{ kind: string; id: number; title: string; body: string }> = [

@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
       tablesList = extractRows(tblRes).map((r: any) => String(r.table_name))
 
       const [sRes, tRes, nRes, uRes, bRes] = await Promise.all([
-        db.execute(sql`SELECT COUNT(*)::int AS cnt FROM pulse_stories;`).catch(() => null),
+        Promise.resolve(null), // deprecated: pulse_stories rimossa
         db.execute(sql`SELECT COUNT(*)::int AS cnt FROM node_posts;`).catch(() => null),
         db.execute(sql`SELECT COUNT(*)::int AS cnt FROM nodes;`).catch(() => null),
         db.execute(sql`SELECT COUNT(*)::int AS cnt FROM users;`).catch(() => null),

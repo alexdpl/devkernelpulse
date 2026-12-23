@@ -3,8 +3,8 @@
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Docs: DKP Gamification System XP, Badges & Quests — v2.8.0-PURE-SQL-NEXT',
-  description: 'Guida completa alla Gamification DKP: tabella XP, Founding Members #001-#100, Streak 7/30/100 giorni, Wallet XP e Shop.',
+  title: 'Docs: DKP Gamification System XP, $PULSE & API Keys — v2.8.0-PURE-SQL-NEXT',
+  description: 'Guida completa alla Gamification DKP: tabella XP, $PULSE, API Key Pass riscattabili, Founding Members #001-#100, Streak e Shop Fast-Track.',
   type: 'article',
   canonicalPath: '/docs/gamification'
 })
@@ -60,7 +60,10 @@ const faqs = [
             🛒 Acquista XP
           </NuxtLink>
           <NuxtLink to="/quests" class="px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/40 text-violet-300 font-bold no-underline">
-            🎯 Quests
+            🧭 Quests
+          </NuxtLink>
+          <NuxtLink to="/user/dashboard?tab=bounties" class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-200 font-extrabold no-underline">
+            🎯 Bounties &amp; $PULSE
           </NuxtLink>
         </div>
 
@@ -129,9 +132,66 @@ const faqs = [
         </p>
       </section>
 
+      <!-- 3. $PULSE & API KEY PASS (FREEMIUM PLAY-TO-BUILD) -->
+      <section class="bg-[#080e1e] border border-amber-500/35 rounded-2xl p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 class="text-lg sm:text-xl font-black text-amber-300 font-mono m-0">3. Economia $PULSE &amp; API Key Pass</h2>
+          <NuxtLink to="/user/dashboard?tab=bounties" class="text-xs font-mono font-extrabold text-amber-200 underline">
+            Vai all'Arena Bounties →
+          </NuxtLink>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
+          Con DKP scegli tu come scalare: accumula <strong class="text-amber-300">$PULSE</strong> risolvendo taglie su <NuxtLink to="/bounties" class="text-cyan-300 underline">/bounties</NuxtLink> e convertili in licenze API reali (visibili subito in <NuxtLink to="/user/dashboard?tab=api" class="text-emerald-300 underline">API Console</NuxtLink>), oppure salta il grind dallo <NuxtLink to="/shop" class="text-cyan-300 underline">Shop Fast-Track</NuxtLink>.
+        </p>
+        <div class="overflow-x-auto bg-[#030712] border border-slate-800 rounded-xl font-mono text-xs">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#090e1c] border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                <th class="p-3.5">Pass API Key</th>
+                <th class="p-3.5">Quota / Durata</th>
+                <th class="p-3.5">Costo $PULSE</th>
+                <th class="p-3.5">Bonus XP &amp; Badge</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              <tr>
+                <td class="p-3.5 font-bold text-white">API Key Dev Boost (PRO)</td>
+                <td class="p-3.5 text-slate-300">5.000 req · 14 giorni</td>
+                <td class="p-3.5 text-amber-300 font-black">120 $PULSE</td>
+                <td class="p-3.5 text-cyan-300">+75 XP · API Grinder</td>
+              </tr>
+              <tr>
+                <td class="p-3.5 font-bold text-white">API Key PRO Pass</td>
+                <td class="p-3.5 text-slate-300">25.000 req · 30 giorni</td>
+                <td class="p-3.5 text-amber-300 font-black">350 $PULSE</td>
+                <td class="p-3.5 text-emerald-400">+200 XP · Pro Grinder</td>
+              </tr>
+              <tr>
+                <td class="p-3.5 font-bold text-white">API Key PRO Season Pass</td>
+                <td class="p-3.5 text-slate-300">25.000 req · 90 giorni</td>
+                <td class="p-3.5 text-amber-300 font-black">900 $PULSE</td>
+                <td class="p-3.5 text-violet-300">+500 XP · Season Architect</td>
+              </tr>
+              <tr>
+                <td class="p-3.5 font-bold text-white">API Key Enterprise Sandbox</td>
+                <td class="p-3.5 text-slate-300">100.000 req · 30 giorni</td>
+                <td class="p-3.5 text-amber-300 font-black">1.800 $PULSE</td>
+                <td class="p-3.5 text-amber-200">+1.000 XP · Kernel Sovereign</td>
+              </tr>
+              <tr>
+                <td class="p-3.5 font-bold text-white">Licenza DKP SDK Enterprise</td>
+                <td class="p-3.5 text-slate-300">100.000 req · 30 giorni</td>
+                <td class="p-3.5 text-amber-300 font-black">2.000 $PULSE</td>
+                <td class="p-3.5 text-emerald-300">+500 XP · SDK Enterprise</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- 4. FAQ DEDICATE -->
       <section class="bg-[#080e1e] border border-slate-800 rounded-2xl p-6 space-y-4">
-        <h2 class="text-lg font-black text-white font-mono m-0">3. Domande Frequenti (FAQ Gamification)</h2>
+        <h2 class="text-lg font-black text-white font-mono m-0">4. Domande Frequenti (FAQ Gamification)</h2>
         <div class="space-y-3">
           <div v-for="item in faqs" :key="item.q" class="bg-[#030712] border border-slate-800 rounded-xl p-4 space-y-1.5">
             <h3 class="text-sm font-bold text-cyan-300 m-0">{{ item.q }}</h3>

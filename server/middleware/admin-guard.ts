@@ -15,8 +15,7 @@ export default defineEventHandler(async (event) => {
   const providedSecret = (getHeader(event, 'x-admin-secret') || '').trim()
 
   const isAutomatedRoute =
-    event.path.startsWith('/api/admin/cron/') ||
-    event.path === '/api/admin/crawler/run'
+    event.path.startsWith('/api/admin/cron/')
 
   if (isAutomatedRoute) {
     if (expectedSecret.length >= 16 && providedSecret === expectedSecret) {

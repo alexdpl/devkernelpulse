@@ -13,9 +13,6 @@ export default defineEventHandler(async (event) => {
   let deleted: unknown[] = []
 
   switch (type) {
-    case 'story':
-      deleted = await queryRows(sql`DELETE FROM hn_stories WHERE id = ${id} RETURNING id`)
-      break
     case 'post':
       deleted = await queryRows(sql`DELETE FROM node_posts WHERE id = ${id} RETURNING id`)
       break

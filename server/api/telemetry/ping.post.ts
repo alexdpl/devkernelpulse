@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 import { defineEventHandler, getRequestHeader, readBody } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import * as sessionUtils from '~~/server/utils/session'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 export interface ActiveSessionRecord {
   sessionKey: string
@@ -66,8 +66,8 @@ function parseUserAgent(uaRaw: string) {
 function resolveUser(event: any): any | null {
   try {
     if (event.context?.user?.id) return event.context.user
-    const fn = (sessionUtils as any).getSessionUser || (sessionUtils as any).getUserFromEvent
-    if (typeof fn === 'function') return fn(event)
+    const user = extractDkpUserFromEvent(event)
+    if (user?.id) return user
   } catch {}
   return null
 }

@@ -71,14 +71,6 @@ const primaryHeroCards = [
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
     title: 'Blog & Editorial CMS',
     desc: 'Pubblicazione articoli tecnici, verifica crittografica e audit automatico Sentinel'
-  },
-  {
-    to: '/admin/crawler',
-    tag: 'AI',
-    badge: 'LIVE INGESTION',
-    badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
-    title: 'DKP Crawler & News AI',
-    desc: 'Pipeline autonoma HackerNews, GitHub, ArXiv e scoring semantico Trinity AI'
   }
 ]
 

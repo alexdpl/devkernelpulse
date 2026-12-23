@@ -8,7 +8,6 @@ import { parseDkpMarkdown } from '~/utils/dkpMarkdown'
 import SocialShare from '~/components/blog/SocialShare.vue'
 import DkpRelatedPosts from '~/components/blog/DkpRelatedPosts.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
-import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import VaultTrustBadge from '~/components/VaultTrustBadge.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
@@ -1034,7 +1033,6 @@ function handleLike() {
             />
 
             <DkpRelatedNodesWidget />
-            <DkpHomeWidget />
      <!-- 3. Circuito 2 (Orizzontale - 3 Libri / Approfondimenti dal Vault) -->
       <DkpAdStrip
         layout="horizontal"

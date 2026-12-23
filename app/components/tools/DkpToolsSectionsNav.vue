@@ -5,7 +5,6 @@ const route = useRoute()
 
 const mainSections = [
   { to: '/', label: 'Home Hub' },
-  { to: '/news', label: 'Tech Feed (News)' },
   { to: '/nodes', label: 'Nodes & Talks' },
   { to: '/blog', label: 'Editorial Blog' },
   { to: '/tools', label: 'All Tools' }

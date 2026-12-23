@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
-import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 
 type LedgerCategory = 'all' | 'blog' | 'forum' | 'tool'
 
@@ -65,7 +64,7 @@ const ledgerNavLinks = [
   { label: 'OpenUI Studio AI', to: '/tools/openui-studio' },
   { label: 'Proof of Code', to: '/tools/proof-of-code' },
   { label: 'Editorial Blog', to: '/blog' },
-  { label: 'AI News Feed', to: '/news' }
+  { label: 'Bounties ()', to: '/bounties' }
 ]
 
 function getCategoryBadgeStyle(category: string): string {
@@ -534,10 +533,8 @@ onMounted(fetchLedger)
       </div>
     </section>
 
-    <!-- 4. WIDGET RELATED BLOG & CRAWLER AI FEED (DkpHomeWidget) -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
       <DkpRelatedBlogWidget />
-      <DkpHomeWidget />
     </section>
   </div>
 </template>

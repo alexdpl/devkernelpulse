@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm'
 import { 
   blogPosts, 
   posts, 
-  pulseStories, 
+
   users, 
   blogCategories,
   vaultCerts 
@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
     ] = await Promise.all([
       db.select({ count: sql<number>`count(*)` }).from(blogPosts),
       db.select({ count: sql<number>`count(*)` }).from(posts),
-      db.select({ count: sql<number>`count(*)` }).from(pulseStories),
+      Promise.resolve([{ count: 0 }]),
       db.select({ count: sql<number>`count(*)` }).from(users),
       db.select({ count: sql<number>`count(*)` }).from(blogCategories),
       db.select({ count: sql<number>`count(*)` }).from(blogPosts).where(sql`${blogPosts.isVerified} = true`),

@@ -53,14 +53,10 @@ if (props.seoTitle || props.seoDescription || props.noindex) {
 const homeHubLink: SidebarNavItem = { to: '/', label: '\uD83C\uDFE0 Home Hub' }
 
 const newsHubSections: SidebarNavItem[] = [
-  { to: '/news', label: '\uD83E\uDD16 DKP News AI', badge: 'AI' },
-  { to: '/feed', label: '\uD83C\uDF0D Latest Tech Feed', badge: 'LIVE' },
-  { to: '/newest', label: '\uD83C\uDD95 Newest Stream' },
-  { to: '/ask', label: '\u2753 Ask DKP' },
-  { to: '/show', label: '\uD83D\uDE80 Show DKP' },
-  { to: '/jobs', label: '\uD83D\uDCBC Tech Jobs' },
   { to: '/nodes', label: '\uD83D\uDCAC DKP Nodes Forum' },
-  { to: '/blog', label: '\uD83D\uDCDD Editorial Blog' }
+  { to: '/blog', label: '\uD83D\uDCDD Editorial Blog' },
+
+  { to: '/jobs', label: '\uD83D\uDCBC Tech Jobs' }
 ]
 
 const toolsVaultSections: SidebarNavItem[] = [

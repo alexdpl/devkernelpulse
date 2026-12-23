@@ -37,13 +37,8 @@ const isNewsSectionActive = computed(() => {
   const p = route.path
   return (
     p === '/' ||
-    p.startsWith('/news') ||
-    p.startsWith('/feed') ||
-    p.startsWith('/newest') ||
     p.startsWith('/blog') ||
     p.startsWith('/nodes') ||
-    p.startsWith('/ask') ||
-    p.startsWith('/show') ||
     p.startsWith('/jobs')
   )
 })
@@ -221,12 +216,9 @@ watch(isUserLoggedIn, (newVal) => {
 // Voci Dropdown con tag colore DKP (cyan | emerald | violet | amber)
 const newsCategories = [
   { name: 'Node Talks Forum Hub', description: 'Forum gerarchico e sub-nodi verticali', icon: '💬', route: '/nodes', tone: 'violet' },
-  { name: 'Hacker News AI', description: 'Notizie HN analizzate da Trinity AI', icon: '🤖', route: '/news', tone: 'cyan' },
-  { name: 'Global Tech Feed', description: 'Ultime notizie dal Web (Crawler v2.8)', icon: '🌐', route: '/feed', tone: 'cyan' },
   { name: 'DKP Blog Editorial Hub', description: 'Approfondimenti tecnici & release', icon: '✍️', route: '/blog', tone: 'emerald' },
   { name: 'Blockchain Vault Ledger', description: 'Registro notarizzazioni SHA-256', icon: '🔐', route: '/nodes/n/blockchain-vault', tone: 'emerald' },
-  { name: 'Show DKP (Maker Showcase)', description: 'Progetti e MVP della community', icon: '🚀', route: '/show', tone: 'amber' },
-  { name: 'Ask DKP & Architettura', description: 'Q&A tecnico e code review', icon: '💭', route: '/ask', tone: 'violet' },
+  { name: 'Bounties (Dashboard)', description: 'Riscatta API Key PRO in Dashboard', icon: '🏆', route: '/user/dashboard?tab=bounties', tone: 'emerald' },
   { name: 'Tech Jobs Hub', description: 'Offerte di lavoro per sviluppatori', icon: '💼', route: '/jobs', tone: 'amber' }
 ]
 
@@ -326,7 +318,7 @@ async function handleLogout() {
             "
           >
             <span>🌐</span>
-            <span>News &amp; Hub</span>
+            <span>Community &amp; Hub</span>
             <span
               class="text-[10px] text-cyan-400/70 transition-transform duration-200"
               :class="{ 'rotate-180 text-cyan-300': activeDropdown === 'news' }"
@@ -775,7 +767,7 @@ async function handleLogout() {
                 <span class="ml-auto text-[9px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35 px-1.5 py-0.5 rounded">PRO</span>
               </NuxtLink>
 
-              <NuxtLink :to="getMainUrl('/bounties')" external class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs text-slate-200 hover:text-violet-300 hover:bg-violet-500/10 transition-colors no-underline" @click="closeAllDropdowns">
+              <NuxtLink :to="getMainUrl('/user/dashboard?tab=bounties')" external class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs text-slate-200 hover:text-violet-300 hover:bg-violet-500/10 transition-colors no-underline" @click="closeAllDropdowns">
                 <span>🎯</span>
                 <span>Bounty Board &amp; $PULSE</span>
                 <span class="ml-auto text-[9px] font-mono font-bold bg-violet-500/15 text-violet-300 border border-violet-500/35 px-1.5 py-0.5 rounded">NEW</span>

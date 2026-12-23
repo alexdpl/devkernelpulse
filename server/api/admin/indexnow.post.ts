@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   const urlsToSubmit: string[] = Array.isArray(body?.urls) ? [...body.urls] : []
 
   if (body?.syncRecent || urlsToSubmit.length === 0) {
-    urlsToSubmit.push('/', '/news', '/blog', '/nodes')
+    urlsToSubmit.push('/', '/blog', '/nodes', '/tools', '/jobs')
 
     try {
       const nodes = await queryRows<{ slug?: string }>(sql`SELECT slug FROM nodes LIMIT 200`)
@@ -28,14 +28,6 @@ export default defineEventHandler(async (event) => {
       }
     } catch {}
 
-    try {
-      const stories = await queryRows<{ id?: number | string }>(
-        sql`SELECT id FROM hn_stories ORDER BY id DESC LIMIT 200`
-      )
-      for (const s of stories) {
-        if (s.id) urlsToSubmit.push(`/item/${encodeURIComponent(String(s.id))}`)
-      }
-    } catch {}
   }
 
   const result = await submitUrlsToIndexNow(urlsToSubmit)

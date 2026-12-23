@@ -6,7 +6,6 @@ import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpThreadCard from '~/components/nodes/DkpThreadCard.vue'
 import DkpPagination from '~/components/nodes/DkpPagination.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
-import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import { cleanNodeLabel } from '~/composables/useDkpNodes'
 
@@ -451,7 +450,6 @@ onMounted(loadNodesHub)
         </template>
       </div>
       <DkpRelatedBlogWidget />
-      <DkpHomeWidget />
 <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
 <DkpAdsWidget
   placement="feedInline"

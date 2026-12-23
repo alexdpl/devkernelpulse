@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
 import DkpRelatedBlogWidget from '~/components/widgets/DkpRelatedBlogWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
+import DkpHomeBountiesWidget from '~/components/widgets/DkpHomeBountiesWidget.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
@@ -242,12 +243,13 @@ const heroCards = [
         :show-advertise-link="true"
       />
 
-      <DkpHomeWidget />
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <DkpRelatedBlogWidget />
         <DkpRelatedNodesWidget />
       </div>
+
+      <DkpHomeBountiesWidget />
 
 </DkpLayout>
   </div>

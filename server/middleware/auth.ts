@@ -25,7 +25,6 @@ export default defineEventHandler((event) => {
     '/api/user/',
     '/api/ai/',
     '/api/v1/',
-    '/api/news',
     '/api/public/',
     '/api/blog/',
     '/api/mail/',

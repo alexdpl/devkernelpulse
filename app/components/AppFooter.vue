@@ -139,8 +139,8 @@ async function submitFooterNewsletter() {
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink :to="getMainUrl('/news')" external class="text-slate-300 hover:text-emerald-400 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-                <span>🤖</span> Hacker News AI Feed
+              <NuxtLink :to="getMainUrl('/jobs')" external class="text-slate-300 hover:text-emerald-400 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
+                <span>💼</span> Tech Jobs
               </NuxtLink>
             </li>
             <li>

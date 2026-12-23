@@ -246,38 +246,6 @@ const endpoints: Endpoint[] = [
 }`
   },
   {
-    id: 'get-news-stream',
-    method: 'GET',
-    path: '/api/news',
-    title: 'DKP Tech Feed Hacker News AI Stream',
-    description:
-      'Restituisce lo stream paginato e filtrabile delle notizie tecnologiche elaborate da Trinity AI e indicizzate da Sentinel Score su Neon PostgreSQL.',
-    protected: false,
-    rateLimit: '60 req/min per IP (Cache Edge + Pure SQL)',
-    costPerReq: 'Gratuito (Endpoint Pubblico)',
-    params: [
-      { name: 'page', type: 'number', required: false, desc: 'Numero di pagina (default: 1)' },
-      { name: 'limit', type: 'number', required: false, desc: 'Elementi per pagina (default: 12, max: 50)' },
-      { name: 'q', type: 'string', required: false, desc: 'Filtro ricerca testuale su titolo e sintesi AI' },
-      { name: 'minScore', type: 'number', required: false, desc: 'Punteggio minimo Sentinel AI (0 - 90)' },
-      { name: 'category', type: 'string', required: false, desc: 'Tipologia notizia: show | ask' }
-    ],
-    responseExample: `{
-  "success": true,
-  "meta": { "page": 1, "limit": 12, "total": 248, "totalPages": 21 },
-  "data": [
-    {
-      "id": 1042,
-      "slug": "postgres-pure-sql-performance-2026",
-      "title": "Zero-ORM Pure SQL Patterns on Serverless Postgres",
-      "type": "news",
-      "points": 412,
-      "techScore": 94
-    }
-  ]
-}`
-  },
-  {
     id: 'get-blog-posts',
     method: 'GET',
     path: '/api/blog/posts',

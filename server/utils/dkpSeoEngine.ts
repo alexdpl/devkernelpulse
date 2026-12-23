@@ -14,14 +14,9 @@ export interface DkpStaticRouteEntry {
 
 export const DKP_STATIC_ROUTES: DkpStaticRouteEntry[] = [
   { path: '', changefreq: 'hourly', priority: '1.0', title: 'DevKernelPulse Home', category: 'core' },
-  { path: '/feed', changefreq: 'hourly', priority: '0.9', title: 'DKP Live Tech Feed', category: 'community' },
   { path: '/blog', changefreq: 'daily', priority: '0.9', title: 'DKP Engineering Blog', category: 'core' },
   { path: '/nodes', changefreq: 'hourly', priority: '0.9', title: 'DKP Community Nodes & Forum', category: 'community' },
-  { path: '/news', changefreq: 'hourly', priority: '0.9', title: 'Tech News & AI Signals', category: 'community' },
-  { path: '/newest', changefreq: 'hourly', priority: '0.8', title: 'Latest Submissions', category: 'community' },
-  { path: '/ask', changefreq: 'daily', priority: '0.8', title: 'Ask DKP Developers', category: 'community' },
-  { path: '/show', changefreq: 'daily', priority: '0.8', title: 'Show DKP Projects', category: 'community' },
-  { path: '/dkp_bounties', changefreq: 'daily', priority: '0.8', title: 'DKP Bounties & $PULSE', category: 'community' },
+  { path: '/bounties', changefreq: 'daily', priority: '0.8', title: 'DKP Bounties & $PULSE', category: 'community' },
   { path: '/shop', changefreq: 'weekly', priority: '0.8', title: 'DKP Shop & API Pass', category: 'core' },
   { path: '/roadmap', changefreq: 'weekly', priority: '0.8', title: 'DKP Roadmap v2.8', category: 'core' },
   { path: '/features', changefreq: 'weekly', priority: '0.8', title: 'Platform Features', category: 'core' },
@@ -206,46 +201,6 @@ export async function fetchIndexableDkpContent(): Promise<{
     console.warn('[dkpSeoEngine] Errore node_posts:', err)
   }
 
-  // 4. SEGNALI TECH & NEWS AI-CURATE (1.821 record su hn_stories -> /news/[slug])
-  try {
-    const rows = extractRows(
-      await db.execute(sql`
-        SELECT
-          id,
-          hn_id,
-          slug,
-          title,
-          COALESCE(NULLIF(TRIM(summary_it), ''), '') AS description,
-          COALESCE(NULLIF(TRIM(hn_by), ''), 'DKP Sentinel') AS author,
-          COALESCE(NULLIF(TRIM(category), ''), 'Tech Intelligence') AS category,
-          sentinel_hash,
-          COALESCE(updated_at, created_at, NOW()) AS updated_at
-        FROM hn_stories
-        WHERE title IS NOT NULL AND title <> ''
-        ORDER BY COALESCE(updated_at, created_at) DESC
-        LIMIT 5000;
-      `)
-    )
-
-    result.stories = rows.map((r: any) => {
-      const cleanSlug = r.slug ? String(r.slug).trim() : `story-${r.hn_id || r.id}`
-      return {
-        kind: 'story' as const,
-        url: `${DKP_CANONICAL_ORIGIN}/news/${encodeURIComponent(cleanSlug)}`,
-        title: String(r.title),
-        description: String(r.description || `Analisi tecnica e discussione community su ${r.title}.`)
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, 240),
-        author: String(r.author || 'DKP Sentinel'),
-        category: String(r.category || 'Tech Intelligence'),
-        notarizationHash: r.sentinel_hash ? String(r.sentinel_hash) : undefined,
-        updatedAt: toIsoDate(r.updated_at)
-      }
-    })
-  } catch (err) {
-    console.warn('[dkpSeoEngine] Errore hn_stories:', err)
-  }
 
   return result
 }

@@ -3,7 +3,6 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DkpHomeTelemetry from '~/components/DkpHomeTelemetry.vue'
-import DkpHomeWidget from '~/components/DkpHomeWidget.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
 import DkpAdStrip from '~/components/DkpAdStrip.vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
@@ -678,7 +677,6 @@ async function submitNewArticle() {
 
       <!-- 3. IDENTICO ALLA HOME: Ultime Discussioni Nodi & Ultime Notizie Crawler AI -->
       <DkpRelatedNodesWidget />
-      <DkpHomeWidget />
 
       <!-- 4. IDENTICO ALLA HOME: Circuito Approfondimenti dal Vault -->
       <DkpAdStrip

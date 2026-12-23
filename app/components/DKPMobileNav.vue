@@ -144,13 +144,6 @@ onUnmounted(() => {
               {{ t('navSectionMain') }}
             </span>
 
-            <NuxtLink
-              to="/news"
-              class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-emerald-400 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/30 transition text-sm font-semibold no-underline"
-            >
-              <span class="icon">🌍</span> {{ t('news') }}
-              <span class="tag-v ml-auto text-[10px] text-emerald-400 font-mono font-bold">LIVE</span>
-            </NuxtLink>
 
             <NuxtLink
               to="/nodes"
@@ -166,12 +159,6 @@ onUnmounted(() => {
               <span class="icon">🔐</span> {{ t('vaultLedger') }}
             </NuxtLink>
 
-            <NuxtLink
-              to="/show"
-              class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-sky-400 hover:bg-sky-500/10 border border-transparent hover:border-sky-500/30 transition text-sm font-semibold no-underline"
-            >
-              <span class="icon">🚀</span> {{ t('showcase') }}
-            </NuxtLink>
 
             <NuxtLink
               to="/submit"
@@ -188,10 +175,39 @@ onUnmounted(() => {
             </NuxtLink>
 
             <NuxtLink
+              to="/user/dashboard?tab=bounties"
+              class="mobile-link flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 border border-amber-500/25 transition text-sm font-semibold no-underline"
+            >
+              <span class="flex items-center gap-3"><span class="icon">🎯</span> Bounties</span>
+              <span class="px-1.5 py-0.5 text-[10px] rounded bg-amber-500/15 border border-amber-400/40 font-mono">$PULSE</span>
+            </NuxtLink>
+
+            <NuxtLink
+              to="/quests"
+              class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-violet-300 hover:text-violet-200 hover:bg-violet-500/10 border border-transparent hover:border-violet-500/30 transition text-sm font-semibold no-underline"
+            >
+              <span class="icon">🧭</span> Quests &amp; Streak
+            </NuxtLink>
+
+            <NuxtLink
+              to="/jobs"
+              class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sky-300 hover:text-sky-200 hover:bg-sky-500/10 border border-transparent hover:border-sky-500/30 transition text-sm font-semibold no-underline"
+            >
+              <span class="icon">💼</span> Tech Jobs
+            </NuxtLink>
+
+            <NuxtLink
               to="/docs/ecosystem"
               class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-cyan-300 hover:text-cyan-200 hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/30 transition text-sm font-semibold no-underline"
             >
               <span class="icon">📘</span> {{ t('docsEcosystem') }}
+            </NuxtLink>
+
+            <NuxtLink
+              to="/docs/gamification"
+              class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/30 transition text-sm font-semibold no-underline"
+            >
+              <span class="icon">📖</span> Docs XP &amp; $PULSE
             </NuxtLink>
 <NuxtLink
               to="/shop"
@@ -228,12 +244,6 @@ onUnmounted(() => {
               <span class="icon">🛡️</span> {{ t('adminSentinels') }}
             </NuxtLink>
 
-            <NuxtLink
-              to="/admin/crawler"
-              class="mobile-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/20 transition text-sm font-semibold no-underline"
-            >
-              <span class="icon">🤖</span> {{ t('crawlerEngine') }}
-            </NuxtLink>
 
             <NuxtLink
               to="/admin/mail"

@@ -1,7 +1,6 @@
 import { defineEventHandler, setResponseHeader } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { resolveNewsTable } from '~~/server/utils/dkpNewsRepo'
 import { getLiveOnlineSessions } from '~~/server/api/telemetry/ping.post'
 
 const KPI_CACHE_TTL_MS = 60_000
@@ -64,8 +63,7 @@ export default defineEventHandler(async (event) => {
 
   const t0 = Date.now()
   const db = await getDb()
-  const newsMeta = await resolveNewsTable()
-  const newsTable = newsMeta?.tableName || 'news'
+  const newsTable = 'deprecated_hn_removed'
 
   let dbLatencyMs = 0
   let usersCount = 0
@@ -105,10 +103,10 @@ export default defineEventHandler(async (event) => {
       sessData
     ] = await Promise.all([
       q(sql`SELECT COUNT(*)::int AS c FROM users;`),
-      q(sql.raw(`SELECT COUNT(*)::int AS c FROM "${newsTable}";`)),
-      q(sql.raw(`SELECT COUNT(*)::int AS c FROM "${newsTable}" WHERE LOWER(COALESCE(feed_channel, type, '')) IN ('job','jobs') OR COALESCE(source_provider,'') IN ('DATAPIZZA_IT','TECHCOMPENSO_IT');`)),
-      q(sql.raw(`SELECT COUNT(*)::int AS c FROM "${newsTable}" WHERE LOWER(COALESCE(feed_channel, type, '')) = 'ask' OR title ILIKE 'Ask %';`)),
-      q(sql.raw(`SELECT COUNT(*)::int AS c FROM "${newsTable}" WHERE LOWER(COALESCE(feed_channel, type, '')) = 'show' OR title ILIKE 'Show %' OR COALESCE(source_provider,'') IN ('GITHUB','GITLAB');`)),
+      Promise.resolve([]),
+      Promise.resolve([]),
+      Promise.resolve([]),
+      Promise.resolve([]),
       q(sql`SELECT COUNT(*)::int AS c FROM blog_posts;`),
       q(sql`SELECT COUNT(*)::int AS c FROM node_posts;`),
       q(sql`SELECT COUNT(*)::int AS c FROM node_comments;`),

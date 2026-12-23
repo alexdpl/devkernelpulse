@@ -527,6 +527,18 @@ onUnmounted(() => {
             >
               <span>🏅 I Miei Badge ({{ userBadges.length }})</span>
             </NuxtLink>
+            <NuxtLink
+              to="/docs/gamification"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs no-underline transition"
+            >
+              <span>📖 Come funziona (Docs)</span>
+            </NuxtLink>
+            <NuxtLink
+              to="/shop"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-300 font-extrabold text-xs no-underline transition"
+            >
+              <span>⚡ Fast-Track Shop</span>
+            </NuxtLink>
           </div>
         </div>
 
@@ -669,7 +681,7 @@ onUnmounted(() => {
                   rel="noopener noreferrer"
                   class="text-[10px] uppercase font-black text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 rounded-md border border-emerald-500/20 no-underline"
                 >
-                  Issue GitHub ↗
+                  {{ bounty.source === 'dkp' || !String(bounty.url || '').includes('github.com') ? 'Sfida DKP ↗' : 'Issue GitHub ↗' }}
                 </a>
 
                 <button
@@ -742,6 +754,12 @@ onUnmounted(() => {
                   <span class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-700">
                     {{ item.category }}
                   </span>
+                  <span
+                    v-if="String(item.itemId || '').startsWith('API_KEY_')"
+                    class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 font-black"
+                  >
+                    🔥 FREE-TO-BUILD
+                  </span>
                 </div>
                 <p class="text-slate-400 text-xs mt-1 mb-0 leading-relaxed">{{ item.description }}</p>
                 <div class="mt-2 flex items-center gap-2 font-mono text-xs">
@@ -776,6 +794,30 @@ onUnmounted(() => {
                 }}
               </button>
             </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-[11px] text-slate-400 m-0">
+              Non vuoi aspettare il prossimo bounty? Acquista <strong class="text-emerald-400">$PULSE</strong>, XP o piani API direttamente nello Shop.
+            </p>
+            <NuxtLink
+              to="/shop"
+              class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-black text-xs font-mono no-underline text-center hover:brightness-110"
+            >
+              Vai allo Shop →
+            </NuxtLink>
+          </div>
+
+          <div class="border-t border-slate-800 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-[11px] text-slate-400 m-0">
+              Non vuoi aspettare il prossimo bounty? Acquista <strong class="text-emerald-400">$PULSE</strong>, XP o piani API direttamente nello Shop.
+            </p>
+            <NuxtLink
+              to="/shop"
+              class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-black text-xs font-mono no-underline text-center hover:brightness-110"
+            >
+              Vai allo Shop →
+            </NuxtLink>
           </div>
         </div>
       </div>

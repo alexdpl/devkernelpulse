@@ -210,8 +210,6 @@ export default defineEventHandler(async (event) => {
       row = await safeQuery(tbl, sql`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE TRUE ${rangeClause})::int AS "inRange" FROM node_posts;`)
     } else if (tbl === 'node_comments') {
       row = await safeQuery(tbl, sql`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE TRUE ${rangeClause})::int AS "inRange" FROM node_comments;`)
-    } else if (tbl === 'hn_stories') {
-      row = await safeQuery(tbl, sql`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE TRUE ${rangeClause})::int AS "inRange" FROM hn_stories;`)
     } else if (tbl === 'dkp_vault_ledger') {
       row = await safeQuery(tbl, sql`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE TRUE ${rangeClause})::int AS "inRange" FROM dkp_vault_ledger;`)
     } else if (tbl === 'dkp_bounties') {
@@ -231,7 +229,7 @@ export default defineEventHandler(async (event) => {
       countTable('blog_posts', blogStatusWhere),
       countTable('node_posts'),
       countTable('node_comments'),
-      countTable('hn_stories'),
+      Promise.resolve(null),
       countTable('dkp_vault_ledger'),
       countTable('dkp_bounties'),
       countTable('dkp_ads_campaigns')

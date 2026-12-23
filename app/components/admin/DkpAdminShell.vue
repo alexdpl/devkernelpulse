@@ -39,7 +39,6 @@ const allAdminNavItems = [
   { to: '/admin/sentinels', label: 'Ruflo & Sentinels' },
   { to: '/admin/nodes', label: 'Nodi & Forum' },
   { to: '/admin/blog', label: 'Editorial Blog' },
-  { to: '/admin/crawler', label: 'Crawler AI' },
   { to: '/admin/api-gateway', label: 'API Gateway' },
   { to: '/admin/mail', label: 'Mail Center' },
   { to: '/admin/newsletter', label: 'Newsletter' },

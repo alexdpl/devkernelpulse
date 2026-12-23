@@ -73,18 +73,6 @@ export async function fetchUserProfileData(usernameParam: string) {
   let talksThreadsCount = 0
   let totalCommentsCount = 0
 
-  try {
-    const storiesRes = await db.execute(sql`
-      SELECT
-        COALESCE(SUM(points), 0)::int AS karma,
-        COUNT(*)::int AS total
-      FROM hn_stories
-      WHERE LOWER(author) = LOWER(${resolvedUsername});
-    `)
-    const sRow = extractRows(storiesRes)[0]
-    storiesKarma = Number(sRow?.karma || 0)
-    storiesCount = Number(sRow?.total || 0)
-  } catch {}
 
   if (userId) {
     try {

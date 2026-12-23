@@ -387,16 +387,6 @@ export default defineEventHandler(async (event) => {
     }
   } catch {}
 
-  try {
-    const storiesRes = await db.execute(sql`
-      SELECT COUNT(*)::int AS total, COALESCE(SUM(points), 0)::int AS karma
-      FROM hn_stories
-      WHERE LOWER(author) = LOWER(${String(u.username)});
-    `)
-    const sRow = extractRows(storiesRes)[0]
-    storiesCount = Number(sRow?.total || 0)
-    totalKarma += Number(sRow?.karma || 0)
-  } catch {}
 
   try {
     const commCountRes = await db.execute(sql`
@@ -415,15 +405,13 @@ export default defineEventHandler(async (event) => {
     `)
     for (const c of extractRows(userCommentsRes)) {
       const snippet = String(c.text || c.content || '').trim()
-      const tType = String(c.targetType || 'hn').toLowerCase()
+      const tType = String(c.targetType || 'legacy').toLowerCase()
       const targetUrl =
         tType === 'blog' && c.targetSlug
           ? `/blog/${c.targetSlug}`
           : tType === 'node' && Number(c.postId) > 0
             ? `/nodes/thread/${c.postId}`
-            : c.targetSlug
-              ? `/news/${c.targetSlug}`
-              : '/news'
+            : '/nodes'
       recentActivity.push({
         type: `COMMENTO ${tType.toUpperCase()}`,
         title: snippet.length > 90 ? `${snippet.slice(0, 90)}...` : (snippet || 'Commento pubblicato'),
