@@ -1,8 +1,11 @@
 // server/middleware/subdomain-mail.ts
+import { getTrustedHostname } from '~~/server/utils/trustedHost'
 import { defineEventHandler, getRequestHeader, setResponseHeader, setResponseStatus } from 'h3'
 
 export default defineEventHandler((event) => {
-  const host = (getRequestHeader(event, 'x-forwarded-host') || getRequestHeader(event, 'host') || '').toLowerCase()
+  const trustedHost = getTrustedHostname(event)
+  const host = trustedHost || ''
+  const isMailHost = trustedHost === 'mail.devkernelpulse.org'
   const origin = getRequestHeader(event, 'origin') || ''
 
   // CORS Cross-Subdomain (devkernelpulse.org <-> mail.devkernelpulse.org <-> api.devkernelpulse.org)
@@ -21,13 +24,13 @@ export default defineEventHandler((event) => {
     setResponseHeader(event, 'Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key')
   }
 
-  if (event.method === 'OPTIONS' && host.startsWith('mail.')) {
+  if (event.method === 'OPTIONS' && isMailHost) {
     setResponseStatus(event, 204)
     return ''
   }
 
   // Attiva routing dedicato solo quando Host è mail.devkernelpulse.org
-  if (!host.startsWith('mail.')) return
+  if (!isMailHost) return
 
   setResponseHeader(event, 'X-DKP-Mail-Node', 'NEXUS-ONLINE')
   setResponseHeader(event, 'X-DKP-Kernel', 'v2.8.0-PURE-SQL-NEXT')

@@ -1,4 +1,5 @@
 // server/middleware/sentinelAI.ts
+import { getTrustedHostname } from '~~/server/utils/trustedHost'
 import { defineEventHandler, getHeader, setResponseHeader, getRequestURL, getMethod, createError } from 'h3'
 
 // Helper ultra-sicuro per settare header nativi Node.js senza conflitti di versione h3
@@ -38,13 +39,10 @@ export default defineEventHandler(async (event) => {
   const method = getMethod(event)
   const url = getRequestURL(event)
 
-  const host =
-    getSafeHeader(event, 'x-forwarded-host') ||
-    getSafeHeader(event, 'host') ||
-    ''
+  const host = getTrustedHostname(event) || ''
 
-  const isApiSubdomain = host.startsWith('api.')
-  const isMailSubdomain = host.startsWith('mail.')
+  const isApiSubdomain = host === 'api.devkernelpulse.org'
+  const isMailSubdomain = host === 'mail.devkernelpulse.org'
 
   // -------------------------------------------------------------
   // 🌐 1. CONFIGURAZIONE CORS UNIVERSALE & REGION HEADERS

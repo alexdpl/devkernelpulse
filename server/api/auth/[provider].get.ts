@@ -1,4 +1,5 @@
 // server/api/auth/[provider].get.ts
+import { getTrustedOrigin } from '~~/server/utils/trustedHost'
 import crypto from 'node:crypto'
 import {
   defineEventHandler,
@@ -68,19 +69,7 @@ function getRequestOrigin(event: any): string {
     return configuredUrl.replace(/\/+$/, '')
   }
 
-  const host = (
-    getRequestHeader(event, 'x-forwarded-host') ||
-    getRequestHeader(event, 'host') ||
-    'devkernelpulse.org'
-  )
-    .split(',')[0]
-    .trim()
-
-  const protoHeader = (getRequestHeader(event, 'x-forwarded-proto') || '').split(',')[0].trim()
-  const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1')
-  const proto = protoHeader || (isLocal ? 'http' : 'https')
-
-  return `${proto}://${host}`
+  return getTrustedOrigin(event)
 }
 
 function getProviderCredentials(provider: ActiveOAuthProvider) {

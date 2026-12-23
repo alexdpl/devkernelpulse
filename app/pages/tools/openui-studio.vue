@@ -491,7 +491,7 @@ async function notarizeToVault() {
             data-form-type="other"
             name="dkp_openui_key_nocache"
             placeholder="dkp_live_..."
-            :style="showApiKey ? undefined : '-webkit-text-security: disc;'"
+            :style="showApiKey ? undefined : '-webkit-text-security: disc; text-security: disc;'"
             class="bg-slate-950 border border-slate-700/80 text-white p-3 rounded-xl text-xs sm:text-sm focus:border-emerald-400 outline-none font-mono shadow-inner placeholder:text-slate-600"
           />
         </div>

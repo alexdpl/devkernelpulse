@@ -1,4 +1,5 @@
 // server/utils/session.ts
+import { getTrustedHostname } from '~~/server/utils/trustedHost'
 import crypto from 'node:crypto'
 import {
   type H3Event,
@@ -186,16 +187,8 @@ export function extractDkpUserFromEvent(event: H3Event): DkpSessionUser | null {
 }
 
 export function isProductionDkpHost(event: H3Event): boolean {
-  const rawHeader =
-    getRequestHeader(event, 'x-forwarded-host') ||
-    getRequestHeader(event, 'host') ||
-    ''
-  const firstHost = rawHeader.split(',')[0]?.trim().toLowerCase() || ''
-  const hostname = firstHost.replace(/:\d+$/, '')
-  if (!hostname || !/^[a-z0-9.-]+$/.test(hostname)) {
-    return false
-  }
-  return hostname === 'devkernelpulse.org' || hostname.endsWith('.devkernelpulse.org')
+  const trustedHost = getTrustedHostname(event)
+  return Boolean(trustedHost && trustedHost !== 'localhost' && trustedHost !== '127.0.0.1')
 }
 
 export function syncCrossSubdomainSessionCookie(event: H3Event, tokenOrUser: string | Record<string, any>): void {

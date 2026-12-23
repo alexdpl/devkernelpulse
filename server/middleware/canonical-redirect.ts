@@ -1,16 +1,9 @@
 // server/middleware/canonical-redirect.ts
+import { extractRequestHostname } from '~~/server/utils/trustedHost'
 import { defineEventHandler, getRequestHeader, sendRedirect, setResponseHeader } from 'h3'
 
 export default defineEventHandler((event) => {
-  const host = (
-    getRequestHeader(event, 'x-forwarded-host') ||
-    getRequestHeader(event, 'host') ||
-    ''
-  )
-    .split(',')[0]
-    .split(':')[0]
-    .trim()
-    .toLowerCase()
+  const host = extractRequestHostname(event)
 
   if (!host || host === 'localhost' || host === '127.0.0.1') {
     return
@@ -29,6 +22,7 @@ export default defineEventHandler((event) => {
 
   if (isCloudRunHost || isWwwHost) {
     setResponseHeader(event, 'X-Robots-Tag', 'noindex, nofollow')
-    return sendRedirect(event, `https://devkernelpulse.org${url}`, 301)
+    const safePath = url.startsWith('/') && !url.startsWith('//') ? url : '/'
+    return sendRedirect(event, `https://devkernelpulse.org${safePath}`, 301)
   }
 })
