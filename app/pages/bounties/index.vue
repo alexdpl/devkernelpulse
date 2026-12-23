@@ -17,6 +17,16 @@ const isAdmin = computed(
     String(currentUser.value?.username || '').toLowerCase() === 'alexdpl'
 )
 
+function isGithubUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl) return false
+  try {
+    const parsed = new URL(rawUrl)
+    return parsed.protocol === 'https:' && (parsed.hostname === 'github.com' || parsed.hostname.endsWith('.github.com'))
+  } catch {
+    return false
+  }
+}
+
 // --- 1. STATO GLOBALE WALLET (SINCRONIZZATO CON DASHBOARD & ADMIN PANEL) ---
 const userPulseBalance = ref<number>(Number((currentUser.value as any)?.pulse_balance ?? 350))
 const userXpBalance = ref<number>(Number((currentUser.value as any)?.xp ?? 0))
@@ -681,7 +691,8 @@ onUnmounted(() => {
                   rel="noopener noreferrer"
                   class="text-[10px] uppercase font-black text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 rounded-md border border-emerald-500/20 no-underline"
                 >
-                  {{ bounty.source === 'dkp' || !String(bounty.url || '').includes('github.com') ? 'Sfida DKP ↗' : 'Issue GitHub ↗' }}
+                  {{ bounty.source === 'dkp' || !isGithubUrl(bounty.url) ? 'Sfida DKP ↗' : 'Issue GitHub ↗' }}
+
                 </a>
 
                 <button

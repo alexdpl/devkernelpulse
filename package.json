@@ -30,7 +30,7 @@
     "nodemailer": "^10.3.0",
     "nuxt": "^4.7.1",
     "ofetch": "^1.5.1",
-    "postcss-selector-parser": "6.1.5",
+    "postcss-selector-parser": "7.2.1",
     "postgres": "^3.4.9",
     "prismjs": "^1.30.0",
     "sanitize-html": "^2.13.1",
