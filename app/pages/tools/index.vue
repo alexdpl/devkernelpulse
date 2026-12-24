@@ -13,12 +13,12 @@ useDkpSeo({
 
 const heroCards = [
   {
-    to: '/news',
-    tag: 'NEWS',
-    badge: 'LIVE STREAM',
+    to: '/vault',
+    tag: 'VAULT',
+    badge: 'HASH LEDGER',
     badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35',
-    title: 'DKP News & Crawler AI',
-    desc: 'Segnali tech HN + Reddit filtrati in tempo reale da Sentinel AI'
+    title: 'DKP Vault Ledger',
+    desc: 'Registro verificabile SHA-256 di attestati, articoli e thread'
   },
   {
     to: '/nodes',

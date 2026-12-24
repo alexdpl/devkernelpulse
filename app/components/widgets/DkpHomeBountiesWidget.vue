@@ -69,7 +69,7 @@ const previewCards = computed(() => {
           Guadagna token e sblocca chiavi API PRO gratis
         </h2>
         <p class="text-xs sm:text-sm text-slate-400 m-0 max-w-2xl">
-          Contribuisci ai nodi tecnici, completa quest e converti i tuoi punti direttamente dalla tua Dashboard personale.
+          1. Crea un account o accedi &middot; 2. Accumula $PULSE su quest e bounties &middot; 3. Riscatta pass API dalla tua Dashboard (login richiesto).
         </p>
       </div>
 

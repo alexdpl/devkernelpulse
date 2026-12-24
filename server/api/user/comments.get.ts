@@ -193,10 +193,10 @@ export default defineEventHandler(async (event) => {
         const resolvedSlug = found?.slug || explicitSlug || (pid > 0 ? String(pid) : '')
         if (found || resolvedSlug) {
           postTitle = found?.title || (resolvedSlug ? `Notizia (${resolvedSlug})` : 'Notizia Tech')
-          targetUrl = resolvedSlug ? `/news/${resolvedSlug}` : '/news'
+          targetUrl = '/nodes'
         } else {
           postTitle = 'Notizia HN rimossa o non più disponibile'
-          targetUrl = '/news'
+          targetUrl = '/nodes'
           isParentDeleted = true
         }
       }

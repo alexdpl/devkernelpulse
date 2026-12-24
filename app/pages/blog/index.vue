@@ -16,12 +16,12 @@ useDkpSeo({
 
 const heroCards = [
   {
-    to: '/news',
-    icon: '\uD83C\uDF0D',
-    badge: 'LIVE STREAM',
+    to: '/vault',
+    icon: '\uD83D\uDD10',
+    badge: 'HASH LEDGER',
     badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35',
-    title: 'DKP Tech Feed',
-    desc: 'Segnali tech e newsroom filtrati in tempo reale da Trinity AI'
+    title: 'DKP Vault Ledger',
+    desc: 'Registro verificabile SHA-256 di attestati, articoli e thread'
   },
   {
     to: '/nodes',
@@ -360,7 +360,7 @@ async function submitNewArticle() {
   <div class="bg-dkp-bg text-dkp-text font-display min-h-screen bg-grid-pattern relative">
     <DkpHomeTelemetry />
 
-    <!-- HERO SECTION GEMELLA DELLA HOME & /news -->
+    <!-- HERO SECTION GEMELLA DELLA HOME & /nodes -->
     <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-4 text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dkp-card border border-dkp-border font-mono text-xs text-dkp-accent font-bold mb-6 card-glow">
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>

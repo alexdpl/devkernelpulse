@@ -28,6 +28,7 @@ export interface SentinelScanRequest {
   language?: string;
   filename?: string;
   useAi?: boolean;
+  notarize?: boolean;
 }
 
 export interface SentinelScanResponse {
@@ -70,7 +71,8 @@ export class SentinelModule {
         code: payload.code,
         language: payload.language || 'typescript',
         filename: payload.filename || 'snippet.ts',
-        useAi: payload.useAi !== false
+        useAi: payload.useAi === true,
+        ...(typeof payload.notarize === 'boolean' ? { notarize: payload.notarize } : {})
       })
     });
   }

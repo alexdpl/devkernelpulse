@@ -258,7 +258,7 @@ export function useDkpSeo(options: DkpSeoOptions) {
         inLanguage: 'it-IT',
         potentialAction: {
           '@type': 'SearchAction',
-          target: `${baseUrl}/news?q={search_term_string}`,
+          target: `${baseUrl}/nodes?q={search_term_string}`,
           'query-input': 'required name=search_term_string'
         }
       }

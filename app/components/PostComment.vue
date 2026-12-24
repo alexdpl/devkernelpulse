@@ -39,10 +39,7 @@ function pluralize(n: number) {
       </span>
       {{ timeAgo(comment.time) }} ago
     </div>
-    <div
-      class="text"
-      v-html="comment.content"
-    />
+    <div class="text">{{ comment.content }}</div>
     <div
       v-if="comment.comments && comment.comments.length"
       :class="{ open }"

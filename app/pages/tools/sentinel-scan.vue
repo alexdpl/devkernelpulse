@@ -20,6 +20,7 @@ const selectedLang = ref('typescript')
 const filename = ref('auth-gateway.ts')
 const apiKeyInput = ref('')
 const useAiAudit = ref(false)
+const notarizeAudit = ref(false)
 const isScanning = ref(false)
 const scanError = ref('')
 const { isProcessing: isOcrProcessing, lastError: puterOcrError, extractCodeFromScreenshot } = useDkpPuter()
@@ -142,7 +143,8 @@ const runSentinelScan = async () => {
         code: codeInput.value,
         language: selectedLang.value,
         filename: filename.value,
-        useAi: useAiAudit.value
+        useAi: useAiAudit.value,
+        notarize: notarizeAudit.value
       }
     })
     scanResult.value = res
@@ -336,12 +338,18 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
                 class="w-full bg-[#050914] border border-slate-800 focus:border-purple-400 text-slate-200 px-3.5 py-2.5 rounded-xl outline-none box-border"
               />
             </div>
-            <label class="sm:col-span-5 inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
-              <input v-model="useAiAudit" type="checkbox" class="accent-emerald-500" />
-              <span>Abilita AI Deep Audit (opt-in)</span>
-            </label>
+            <div class="sm:col-span-5 flex flex-col gap-1.5">
+              <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+                <input v-model="useAiAudit" type="checkbox" class="accent-emerald-500" />
+                <span>Abilita AI Deep Audit (opt-in)</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+                <input v-model="notarizeAudit" type="checkbox" class="accent-cyan-500" />
+                <span>Notarizza nel Vault pubblico (opt-in)</span>
+              </label>
+            </div>
             <p class="sm:col-span-12 text-[10px] leading-relaxed text-slate-400 m-0 font-sans">
-              Off di default (solo motore SAST deterministico sul server). Se abilitato, fino a 6.000 caratteri vengono inviati a OpenRouter per sintesi AI e patch suggerita: non attivare su segreti reali.
+              Entrambi off di default (solo SAST deterministico senza scritture pubbliche su DB). AI Deep Audit invia fino a 6.000 caratteri a OpenRouter (evita segreti reali). La notarizzazione registra un attestato SHA-256 pubblico nel Vault.
             </p>
           </div>
 
@@ -351,7 +359,7 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
 
           <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <span class="text-[11px] font-mono text-slate-400">
-              Free Tier: 1.000 req/mese &bull; Pro SaaS: 50.000 scan/mese
+              Guest IP: 5/ora &bull; Free: 100/ora &bull; Pro: 5.000/ora &bull; Enterprise: 100.000/ora
             </span>
             <button
               type="button"
@@ -359,7 +367,7 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
               @click="runSentinelScan"
               class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono font-extrabold text-xs border-none cursor-pointer disabled:opacity-50 shadow-[0_0_20px_rgba(16,185,129,0.25)]"
             >
-              {{ isScanning ? 'Scansione SAST & Notarizzazione...' : 'Avvia Sentinel Scan + Attestation' }}
+              {{ isScanning ? (notarizeAudit ? 'Scansione SAST & Notarizzazione...' : 'Scansione SAST in corso...') : (notarizeAudit ? 'Avvia Sentinel Scan + Attestation' : 'Avvia Sentinel Scan (Solo Audit)') }}
             </button>
           </div>
         </div>
@@ -368,7 +376,7 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
           <div v-if="!scanResult" class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-6 card-glow font-mono text-xs text-slate-400 space-y-3">
             <div class="text-sm font-extrabold text-white">Pronto per l'ispezione SAST</div>
             <p class="m-0 leading-relaxed">
-              Premi <strong>Avvia Sentinel Scan</strong> per eseguire l'analisi delle vulnerabilità CWE, verificare la quota API e generare un attestato SHA-256 <strong>Scan Attestation</strong> nel registro DKP Vault.
+              Premi <strong>Avvia Sentinel Scan</strong> per eseguire l'analisi delle vulnerabilità CWE e verificare la quota API. Attiva <strong>Notarizza nel Vault pubblico</strong> se vuoi generare un attestato SHA-256 nel registro DKP Vault.
             </p>
           </div>
 
@@ -420,13 +428,21 @@ const copyText = async (text: string, target: 'cert' | 'curl' | 'shield') => {
               <p class="text-[10px] leading-relaxed text-slate-400 m-0 font-sans">
                 Attesta l'integrit&agrave; del report al momento della scansione sul registro append-only hash-chained. Non garantisce l'assenza di vulnerabilit&agrave; e non sostituisce code review manuale o penetration test.
               </p>
-              <button
-                type="button"
-                @click="copyText(scanResult.vaultProof.vaultHash, 'cert')"
-                class="self-start px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold cursor-pointer"
-              >
-                {{ copiedCert ? 'Hash Certificato Copiato!' : 'Copia Vault Hash SHA-256' }}
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  @click="copyText(scanResult.vaultProof.vaultHash, 'cert')"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold cursor-pointer"
+                >
+                  {{ copiedCert ? 'Hash Certificato Copiato!' : 'Copia Vault Hash SHA-256' }}
+                </button>
+                <NuxtLink
+                  to="/vault"
+                  class="px-3 py-1.5 rounded-lg bg-black/40 hover:bg-black/60 text-cyan-300 border border-cyan-500/40 text-[11px] font-bold no-underline"
+                >
+                  Apri Registro Vault &rarr;
+                </NuxtLink>
+              </div>
             </div>
 
             <div class="bg-dkp-card/95 border border-dkp-border rounded-2xl p-5 card-glow flex flex-col gap-3">

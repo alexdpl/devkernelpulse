@@ -525,7 +525,7 @@ export async function runSentinelSweep(options?: { recipientEmail?: string; trig
 
   const reportLines = [
     `### Telemetria Sentinel Network v2.8.0 (${triggerSource})`,
-    `- **Contenuti reali scansionati:** ${items.length} (Feed, Nodi, Blog, Segnali HN)`,
+    `- **Contenuti reali scansionati:** ${items.length} (Nodi, Blog)`,
     `- **Anomalie rilevate:** ${findings.length}`,
     `- **Commenti automatici ArchGuard pubblicati:** ${autoCommentsPosted}`,
     `- **Stato CodeQL / SAST Guard:** Operativo`,

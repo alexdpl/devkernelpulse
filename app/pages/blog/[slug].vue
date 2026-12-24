@@ -54,12 +54,12 @@ interface AuthorRank {
 
 const heroCards = [
   {
-    to: '/news',
-    icon: '🌍',
-    badge: 'LIVE STREAM',
+    to: '/vault',
+    icon: '🔐',
+    badge: 'HASH LEDGER',
     badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35',
-    title: 'DKP Tech Feed',
-    desc: 'Segnali tech e newsroom filtrati in tempo reale da Trinity AI'
+    title: 'DKP Vault Ledger',
+    desc: 'Registro verificabile SHA-256 di attestati, articoli e thread'
   },
   {
     to: '/nodes',

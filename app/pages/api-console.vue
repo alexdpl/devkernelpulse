@@ -12,7 +12,7 @@ useHead({
 
 const { getMainUrl } = useDomain()
 
-// 👑 GOD MODE & Stato Utente / Admin
+// Stato Utente / Admin
 const user = ref({
   username: 'alexdpl',
   role: 'admin', // 'admin' | 'user'
@@ -145,7 +145,7 @@ onMounted(() => {
           </p>
         </div>
 
-        <!-- WIDGET QUOTA / STATO ADMIN GOD MODE -->
+        <!-- WIDGET QUOTA / STATO ADMIN -->
         <div 
           :class="[
             'relative z-10 w-full sm:w-80 rounded-xl p-5 border flex flex-col gap-3 transition-all',
@@ -164,7 +164,7 @@ onMounted(() => {
                 </div>
               </div>
               <span class="bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px] font-black px-2 py-0.5 rounded font-mono">
-                👑 GOD MODE
+                ADMIN
               </span>
             </div>
 
@@ -247,7 +247,7 @@ onMounted(() => {
             <div class="text-3xl font-black text-amber-400 my-2 font-mono group-hover:scale-105 transition-transform">
               {{ errorRate }}
             </div>
-            <span class="text-xs font-bold text-amber-400 font-mono">👑 Sistema Stabile (GodMode Active)</span>
+            <span class="text-xs font-bold text-amber-400 font-mono">Monitoraggio errori 4xx / 5xx</span>
           </div>
         </div>
       </section>
@@ -255,9 +255,9 @@ onMounted(() => {
       <!-- GRAFICO TRAFFICO 24H -->
       <section class="bg-[#080d1a] border border-slate-800/80 rounded-2xl p-6 shadow-xl flex flex-col gap-6">
         <div class="flex justify-between items-center flex-wrap gap-2">
-          <h3 class="text-white font-bold text-base">Traffico API nelle ultime 24 ore (Req/min)</h3>
-          <span class="text-emerald-400 font-mono text-xs font-bold flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Live Stream
+          <h3 class="text-white font-bold text-base">Traffico API nelle ultime 24 ore (profilo indicativo)</h3>
+          <span class="text-slate-300 font-mono text-xs font-bold flex items-center gap-2 bg-slate-800/70 border border-slate-700 px-3 py-1 rounded-full">
+            <span class="w-2 h-2 rounded-full bg-emerald-400/70"></span> Dati illustrativi
           </span>
         </div>
 

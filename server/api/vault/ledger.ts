@@ -325,7 +325,7 @@ export default defineEventHandler(async (event) => {
             : rawTool.includes('CLI')
               ? '/tools/cli-toolkit'
               : rawTool.includes('PULSE')
-                ? '/feed'
+                ? '/nodes'
                 : '/tools/proof-of-code'
 
       unified.push({

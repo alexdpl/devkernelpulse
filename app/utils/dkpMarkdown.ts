@@ -220,6 +220,6 @@ export function parseDkpMarkdown(contentVal: string): string {
       .replace(/(<hr class="dkp-hr" \/>)<br \/>/g, '$1');
   } catch (err) {
     console.error('[parseDkpMarkdown error]:', err);
-    return String(contentVal || '');
+    return escapeHtml(String(contentVal || ''));
   }
 }

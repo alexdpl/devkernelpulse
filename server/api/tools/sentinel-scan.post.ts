@@ -104,9 +104,9 @@ function runStaticSastEngine(code: string, language: string): SentinelFinding[] 
       id: 'XSS-DOM-04',
       cwe: 'CWE-79',
       severity: 'HIGH',
-      title: 'Unsanitized DOM Injection (innerHTML / v-html / dangerouslySetInnerHTML)',
+      title: 'DOM HTML Sink rilevato (verifica sanitizzazione: innerHTML / v-html / dangerouslySetInnerHTML)',
       pattern: /(?:\.innerHTML\s*=|v-html\s*=|dangerouslySetInnerHTML)/,
-      remediation: 'Sanitizza l\'HTML con DOMPurify/escapeHtml prima del rendering oppure usa textContent / interpolazione Sicura.'
+      remediation: 'Verifica che il contenuto sia sanitizzato con DOMPurify/escapeHtml prima del rendering oppure usa textContent / interpolazione sicura.'
     },
     {
       id: 'SSRF-FETCH-05',
@@ -261,7 +261,8 @@ export default defineEventHandler(async (event) => {
   const code = String(body?.code || '')
   const language = String(body?.language || 'typescript').trim().toLowerCase().slice(0, 24)
   const filename = String(body?.filename || `snippet.${language}`).trim().slice(0, 80)
-  const useAiDeepAudit = body?.useAi !== false
+  const useAiDeepAudit = body?.useAi === true
+  const notarizeParam = body?.notarize
 
   if (!code.trim()) {
     throw createError({ statusCode: 400, statusMessage: 'Inserisci del codice sorgente da analizzare.' })
@@ -383,16 +384,19 @@ export default defineEventHandler(async (event) => {
 
   let vaultProof: any = null
   if (db) {
-    try {
-      vaultProof = await notarizeProofOfSafety(db, {
-        artifactHash: artifactSha256,
-        reportHash: reportSha256,
-        score,
-        grade,
-        language
-      })
-    } catch (vaultErr) {
-      console.warn('[SENTINEL-SCAN VAULT WARNING]', vaultErr)
+    const shouldNotarize = notarizeParam === true || (notarizeParam !== false && tier !== 'GUEST')
+    if (shouldNotarize) {
+      try {
+        vaultProof = await notarizeProofOfSafety(db, {
+          artifactHash: artifactSha256,
+          reportHash: reportSha256,
+          score,
+          grade,
+          language
+        })
+      } catch (vaultErr) {
+        console.warn('[SENTINEL-SCAN VAULT WARNING]', vaultErr)
+      }
     }
 
     if (keyRecord && keyRecord.source === 'api_keys') {

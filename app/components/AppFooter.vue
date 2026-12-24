@@ -18,7 +18,9 @@ const socialLinks = [
   { label: 'Instagram', href: 'https://www.instagram.com/il.turkino/', icon: '📸' },
   { label: 'Facebook', href: 'https://www.facebook.com/alessandro.depaola/', icon: '📘' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/alexdpl/', icon: '💼' },
-  { label: 'GitHub', href: 'https://github.com/alexdpl/', icon: '🐙' }
+  { label: 'GitHub', href: 'https://github.com/alexdpl/', icon: '🐙' },
+  { label: 'Reddit', href: 'https://reddit.com/user/alexdpl', icon: '👽' },
+  { label: 'X', href: 'https://x.com/alexdpl76', icon: '𝕏' }
 ]
 
 async function submitFooterNewsletter() {

@@ -10,7 +10,7 @@ const npmInstall = 'npm install @devkernelpulse/sdk@latest'
 
 const sdkMainExample = `import { createDkpClient, DKPClient } from '@devkernelpulse/sdk'
 
-// SDK Client v2.8.0 (sdk/index.ts): verifyKey(), runSentinelScan(), submitSignal()
+// SDK Client v2.8.0 (sdk/index.ts): verifyKey(), sentinel.scan() [SAST], runSentinelScan() [cron sweep]
 const dkpV28 = createDkpClient({ apiKey: process.env.DKP_LIVE_API_KEY })
 
 // 1. Inizializzazione del client unificato v2.8.0-PURE-SQL-NEXT
@@ -21,9 +21,9 @@ const dkp = new DKPClient({
 
 // 2. Audit SAST Sentinel + Notarizzazione Vault Pure SQL
 async function secureDeploy() {
-  const scan = await dkp.sentinel.scan({ code: 'const key = "secret"', language: 'typescript', filename: 'auth.ts' })
+  const scan = await dkp.sentinel.scan({ code: 'const key = "secret"', language: 'typescript', filename: 'auth.ts', useAi: false })
   
-  if (!scan.audit.passed || scan.audit.score < 75) {
+  if (!scan.ok || !scan.data?.audit?.passed || scan.data.audit.score < 75) {
     throw new Error('Deploy bloccato da Pulse Sentinel AI v2.8!')
   }
 
@@ -88,10 +88,10 @@ useDkpSeo({
       <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.8 -->
       <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-center font-mono bg-[#090d16] border border-slate-800 p-3 rounded-2xl shadow-lg">
         <NuxtLink
-          to="/news"
-          class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-emerald-400 text-emerald-400 font-extrabold text-xs rounded-xl transition-all"
+          to="/vault"
+          class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-amber-400 text-amber-300 font-extrabold text-xs rounded-xl transition-all no-underline"
         >
-          DKP Tech Feed
+          DKP Vault Ledger
         </NuxtLink>
 
         <NuxtLink
@@ -390,9 +390,9 @@ const scan = await dkp.sentinel.scan({
   code: snippetToAudit,
   language: 'typescript',
   filename: 'service.ts',
-  useAi: true
+  useAi: false // opt-in: true invia fino a 6.000 caratteri a OpenRouter
 })
-console.log('Scan Attestation Block:', scan.vaultProof?.blockNumber)
+console.log('Scan Attestation Block:', scan.data?.vaultProof?.blockNumber)
 
 const uiStream = await dkp.openui.generate({
   model: 'dkp-coder',

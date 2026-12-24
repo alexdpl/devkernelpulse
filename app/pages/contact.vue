@@ -144,7 +144,7 @@ useDkpSeo({
     <div class="min-h-screen bg-[#020420] text-slate-300 py-10 px-4 sm:px-6 pb-20 font-sans">
       <div class="max-w-6xl mx-auto flex flex-col gap-8">
         <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-center font-mono bg-[#090d16] border border-slate-800 p-3 rounded-2xl shadow-lg">
-          <NuxtLink to="/news" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-emerald-400 text-emerald-400 font-extrabold text-xs rounded-xl transition-all no-underline">DKP Tech Feed</NuxtLink>
+          <NuxtLink to="/vault" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-amber-400 text-amber-300 font-extrabold text-xs rounded-xl transition-all no-underline">DKP Vault Ledger</NuxtLink>
           <NuxtLink to="/nodes" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-purple-400 text-purple-400 font-extrabold text-xs rounded-xl transition-all no-underline">DKP Talks Hub</NuxtLink>
           <NuxtLink to="/tools" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-sky-400 text-sky-400 font-extrabold text-xs rounded-xl transition-all no-underline">Developer Tools</NuxtLink>
           <NuxtLink to="/blog" class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-emerald-400 text-emerald-300 font-extrabold text-xs rounded-xl transition-all no-underline">✍️ DKP Editorial Hub</NuxtLink>

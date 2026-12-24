@@ -87,19 +87,19 @@ const endpoints: Endpoint[] = [
     path: '/api/tools/sentinel-scan',
     title: 'Sentinel Scan SAST + AI & Scan Attestation',
     description:
-      'Esegue analisi statica SAST (CWE, secret hardcoded, SQLi/XSS) potenziata da Sentinel AI e genera un attestato crittografico SHA-256 (Scan Attestation) salvato su Neon Pure SQL.',
+      'Esegue analisi statica SAST (CWE, secret hardcoded, SQLi/XSS) con Sentinel AI opt-in (useAi: true, fino a 6.000 caratteri a OpenRouter) e Scan Attestation SHA-256 (attiva di default con chiave API, opt-in con notarize: true per Guest IP; notarize: false per saltarla). Chiave API opzionale (Guest IP: 5 req/ora).',
     protected: true,
-    rateLimit: '100 req/ora (Free) | 1.000 req/ora (Pro)',
+    rateLimit: '5 req/ora (Guest IP) | 100 req/ora (Free) | 5.000 req/ora (Pro) | 100.000 req/ora (Enterprise)',
     costPerReq: '1 Richiesta API (usage_count +1)',
     bodyExample: `{
   "code": "const q = 'SELECT * FROM users WHERE id=' + req.query.id;",
   "language": "typescript",
   "filename": "users.repo.ts",
-  "useAi": true
+  "useAi": false
 }`,
     responseExample: `{
   "success": true,
-  "engine": "v2.8.0-PURE-SQL-NEXT",
+  "engine": "sentinel-deterministic-sast-v2.8.0",
   "audit": {
     "score": 42,
     "grade": "D",
@@ -107,7 +107,7 @@ const endpoints: Endpoint[] = [
     "findings": [{ "cwe": "CWE-89", "severity": "CRITICAL", "title": "SQL Injection" }]
   },
   "vaultProof": {
-    "certificateType": "PROOF_OF_SAFETY_V26",
+    "certificateType": "PROOF_OF_SAFETY_V1",
     "vaultHash": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
   }
 }`
@@ -375,10 +375,10 @@ useDkpSeo({
           <NuxtLink to="/tools/nexus-api-explorer" class="px-4 py-2 bg-cyan-500/15 border border-cyan-400/50 hover:bg-cyan-500/25 text-cyan-300 font-extrabold text-xs rounded-xl transition-all no-underline">⚡ Apri Nexus API Explorer (Live)</NuxtLink>
           <div class="flex flex-wrap gap-2">
             <NuxtLink
-              to="/news"
-              class="px-3.5 py-2 bg-[#020617] border border-slate-800 hover:border-emerald-400 text-emerald-400 font-extrabold text-xs rounded-xl no-underline transition-all"
+              to="/vault"
+              class="px-3.5 py-2 bg-[#020617] border border-slate-800 hover:border-amber-400 text-amber-300 font-extrabold text-xs rounded-xl no-underline transition-all"
             >
-              DKP Tech Feed
+              DKP Vault Ledger
             </NuxtLink>
 
             <NuxtLink

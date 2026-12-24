@@ -34,10 +34,10 @@ useDkpSeo({
       <!-- BARRA 4 PILASTRI ECOSISTEMA DKP v2.8 -->
       <nav aria-label="Navigazione Ecosistema DKP" class="flex flex-wrap gap-2.5 justify-center font-mono bg-[#090d16] border border-slate-800 p-3 rounded-2xl shadow-lg">
         <NuxtLink
-          to="/news"
-          class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-emerald-400 text-emerald-400 font-extrabold text-xs rounded-xl transition-all"
+          to="/vault"
+          class="px-4 py-2 bg-[#020420] border border-slate-700 hover:border-amber-400 text-amber-300 font-extrabold text-xs rounded-xl transition-all no-underline"
         >
-          DKP Tech Feed
+          DKP Vault Ledger
         </NuxtLink>
 
         <NuxtLink

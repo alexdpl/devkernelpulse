@@ -366,10 +366,10 @@ export class KnowledgeDependabotService {
           regex: /(?:\.innerHTML\s*=|v-html\s*=|dangerouslySetInnerHTML)/i,
           severity: 'HIGH',
           category: 'SECURITY_PATTERN',
-          title: 'Rischio DOM-XSS su iniezione HTML non sanitizzata',
+          title: 'Possibile rischio DOM-XSS: verifica sanitizzazione di innerHTML / v-html',
           detectedSnippet: 'element.innerHTML = ... / v-html',
           recommendation:
-            'L’assegnamento diretto a `innerHTML` o `v-html` espone a XSS. Usa `textContent` oppure sanitizza esplicitamente l’HTML con DOMPurify / parser whitelistato.',
+            'Verifica che il contenuto passato a `innerHTML`, `v-html` o `dangerouslySetInnerHTML` sia sanitizzato esplicitamente (DOMPurify / escapeHtml) oppure usa `textContent` / interpolazione standard.',
           modernReplacement: 'element.textContent = sanitizedValue',
           docReference: 'https://vuejs.org/guide/best-practices/security.html#html-injection'
         },
@@ -431,18 +431,27 @@ export class KnowledgeDependabotService {
       ]
 
       for (const rule of archRules) {
-        if (rule.regex.test(inspectionTarget)) {
-          archGuardFindings.push({
-            agent: 'sentinel_archguard',
-            severity: rule.severity,
-            category: rule.category,
-            title: rule.title,
-            detectedSnippet: rule.detectedSnippet,
-            recommendation: rule.recommendation,
-            modernReplacement: rule.modernReplacement,
-            docReference: rule.docReference
-          })
+        if (rule.title.includes('DOM-XSS')) {
+          const unsafeBlockHit = blocks.some(
+            (b) =>
+              rule.regex.test(b.code) &&
+              !/(?:DOMPurify\.sanitize|sanitizeHtml|escapeHtml)/i.test(b.code) &&
+              !/v-html\s*=\s*["']sanitized[A-Za-z0-9_]*["']/i.test(b.code)
+          )
+          if (!unsafeBlockHit) continue
+        } else if (!rule.regex.test(inspectionTarget)) {
+          continue
         }
+        archGuardFindings.push({
+          agent: 'sentinel_archguard',
+          severity: rule.severity,
+          category: rule.category,
+          title: rule.title,
+          detectedSnippet: rule.detectedSnippet,
+          recommendation: rule.recommendation,
+          modernReplacement: rule.modernReplacement,
+          docReference: rule.docReference
+        })
       }
     }
 

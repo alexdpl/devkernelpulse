@@ -28,7 +28,7 @@ function isGithubUrl(rawUrl?: string | null): boolean {
 }
 
 // --- 1. STATO GLOBALE WALLET (SINCRONIZZATO CON DASHBOARD & ADMIN PANEL) ---
-const userPulseBalance = ref<number>(Number((currentUser.value as any)?.pulse_balance ?? 350))
+const userPulseBalance = ref<number>(Number((currentUser.value as any)?.pulse_balance ?? 0))
 const userXpBalance = ref<number>(Number((currentUser.value as any)?.xp ?? 0))
 const userBadges = ref<string[]>([])
 const isWalletLoading = ref(false)
