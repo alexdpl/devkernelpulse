@@ -1,5 +1,14 @@
 // server/middleware/auth.ts
+import { timingSafeEqual } from 'node:crypto'
 import { defineEventHandler, getRequestPath, getHeader, getQuery, createError } from 'h3'
+
+function safeSecretEqual(a: string, b: string): boolean {
+  if (!a || !b) return false
+  const bufA = Buffer.from(a, 'utf8')
+  const bufB = Buffer.from(b, 'utf8')
+  if (bufA.length !== bufB.length) return false
+  return timingSafeEqual(bufA, bufB)
+}
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 export default defineEventHandler((event) => {
@@ -44,7 +53,7 @@ export default defineEventHandler((event) => {
     const customHeader = getHeader(event, 'x-cron-secret') || ''
     const tokenProvided = customHeader.trim() || authHeader.replace(/^Bearer\s+/i, '').trim()
 
-    if (!cronSecret || tokenProvided !== cronSecret) {
+    if (!cronSecret || !safeSecretEqual(tokenProvided, cronSecret)) {
       throw createError({
         statusCode: 401,
         statusMessage: 'Non Autorizzato: CRON_SECRET errato o mancante.'
@@ -56,10 +65,11 @@ export default defineEventHandler((event) => {
   // 4. Eventuali altre rotte legacy protette da API_KEY statica (bypassate se utente loggato)
   if (sessionUser) return
 
-  const apiKey = getHeader(event, 'x-api-key') || getQuery(event).apiKey
-  const validApiKey = process.env.API_KEY
+  const rawApiKey = getHeader(event, 'x-api-key') || getQuery(event).apiKey
+  const apiKey = String(Array.isArray(rawApiKey) ? (rawApiKey[0] ?? '') : (rawApiKey ?? '')).trim()
+  const validApiKey = String(process.env.API_KEY || '').trim()
 
-  if (validApiKey && apiKey !== validApiKey) {
+  if (validApiKey && !safeSecretEqual(apiKey, validApiKey)) {
     throw createError({
       statusCode: 401,
       statusMessage: 'API Key non valida o revocata.'

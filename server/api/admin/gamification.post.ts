@@ -3,6 +3,7 @@ import { defineEventHandler, readBody, createError, setResponseHeader } from 'h3
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
 import {
   ensureDkpGamificationSchema,
   grantUserXp,
@@ -22,9 +23,7 @@ export default defineEventHandler(async (event) => {
   if (!db) throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })
 
   const sessionUser = extractDkpUserFromEvent(event)
-  const isAdmin =
-    String(sessionUser?.role || '').toUpperCase() === 'ADMIN' ||
-    String(sessionUser?.username || '').toLowerCase() === 'alexdpl'
+  const isAdmin = isServerSuperAdmin(sessionUser)
 
   if (!isAdmin) {
     throw createError({ statusCode: 403, statusMessage: 'Accesso riservato agli amministratori DKP.' })
@@ -200,7 +199,7 @@ export default defineEventHandler(async (event) => {
 
     const slug = `bounty-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}-${Date.now().toString().slice(-4)}`
     await db.execute(sql`
-      INSERT INTO dkp_bounties (slug, title, description, cost_amount, currency, badge_slug, icon_svg, color_tone, is_active)
+      INSERT INTO dkp_reward_items (slug, title, description, cost_amount, currency, badge_slug, icon_svg, color_tone, is_active)
       VALUES (${slug}, ${title}, ${description}, ${costAmount}, ${currency}, ${badgeSlug}, ${iconSvg}, ${colorTone}, TRUE);
     `)
     return { success: true, message: `Premio Bounty "${title}" pubblicato nello Store!` }

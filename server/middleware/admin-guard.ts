@@ -1,5 +1,14 @@
 // server/middleware/admin-guard.ts
+import { timingSafeEqual } from 'node:crypto'
 import { defineEventHandler, getHeader, createError, setResponseHeader } from 'h3'
+
+function safeSecretEqual(a: string, b: string): boolean {
+  if (!a || !b) return false
+  const bufA = Buffer.from(a, 'utf8')
+  const bufB = Buffer.from(b, 'utf8')
+  if (bufA.length !== bufB.length) return false
+  return timingSafeEqual(bufA, bufB)
+}
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import { canStaffAccessApiPath, isServerSuperAdmin } from '~~/server/utils/rbac'
 import { isCanaryDecoyPath } from '~~/server/utils/canaryAof'
@@ -18,7 +27,7 @@ export default defineEventHandler(async (event) => {
     event.path.startsWith('/api/admin/cron/')
 
   if (isAutomatedRoute) {
-    if (expectedSecret.length >= 16 && providedSecret === expectedSecret) {
+    if (expectedSecret.length >= 16 && safeSecretEqual(providedSecret, expectedSecret)) {
       event.context.adminUser = { id: 'system', role: 'superadmin', system: true }
       return
     }
@@ -36,7 +45,7 @@ export default defineEventHandler(async (event) => {
     return
   }
 
-  if (expectedSecret.length >= 32 && providedSecret === expectedSecret) {
+  if (expectedSecret.length >= 32 && safeSecretEqual(providedSecret, expectedSecret)) {
     event.context.adminUser = { id: 'system', role: 'superadmin', system: true }
     return
   }

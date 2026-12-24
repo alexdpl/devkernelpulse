@@ -2,7 +2,8 @@
 import { eq, sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { pulseChatMessages, users, xpTransactions } from '~~/drizzle/schema'
-import { parseCookies, defineEventHandler, readBody } from 'h3'
+import { defineEventHandler, readBody } from 'h3'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import { generateText } from 'ai'
 import { getSmartAIProvider } from '~~/server/utils/aiRouter'
 
@@ -59,15 +60,14 @@ export default defineEventHandler(async (event) => {
     const userText = String(body.message || body.query || '').trim()
     const requestedMode = String(body.mode || 'auto').trim()
 
-    const cookies = parseCookies(event)
-    let username = String(body.username || 'Socio').trim() || 'Socio'
-
-    if (cookies.dkp_session && username === 'Socio') {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(cookies.dkp_session))
-        if (parsed?.username) username = String(parsed.username)
-      } catch {}
-    }
+    const sessionUser = extractDkpUserFromEvent(event)
+    const sessionUserId =
+      sessionUser && Number.isSafeInteger(Number(sessionUser.id)) && Number(sessionUser.id) > 0
+        ? Number(sessionUser.id)
+        : null
+    const username = sessionUserId
+      ? (String(sessionUser?.username || 'Socio').trim() || 'Socio')
+      : 'Socio'
 
     if (!userText) {
       const emptyReply = '⚡ Ciao socio! Scrivi un comando o una domanda per interagire con DKP Pulse Nexus v2.8-NEXT.'
@@ -85,14 +85,17 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // 1. Calcolo XP dinamico
-    let xpEarned = 10
-    const lowerText = userText.toLowerCase()
-    if (/(crawler|auth|neon|drizzle|sql|nitro|nuxt)/.test(lowerText)) xpEarned += 15
-    if (/(saas|plugin|vault|sentinel|openui|sha-256)/.test(lowerText)) xpEarned += 20
-    if (userText.length > 60) xpEarned += 10
+    // 1. Calcolo XP dinamico (solo per sessioni HMAC verificate)
+    let xpEarned = 0
+    if (sessionUserId) {
+      xpEarned = 10
+      const lowerText = userText.toLowerCase()
+      if (/(crawler|auth|neon|drizzle|sql|nitro|nuxt)/.test(lowerText)) xpEarned += 15
+      if (/(saas|plugin|vault|sentinel|openui|sha-256)/.test(lowerText)) xpEarned += 20
+      if (userText.length > 60) xpEarned += 10
+    }
 
-    let currentTotalXp = 150
+    let currentTotalXp = 0
     let currentLevel = 1
     let dbInstance: any = null
 
@@ -110,28 +113,34 @@ export default defineEventHandler(async (event) => {
           })
           .catch(() => {})
 
-        const updatedUsers = await dbInstance
-          .update(users)
-          .set({
-            xp: sql`COALESCE(xp, 150) + ${xpEarned}`,
-            level: sql`FLOOR((COALESCE(xp, 150) + ${xpEarned}) / 100) + 1`
-          })
-          .where(eq(users.username, username))
-          .returning({ id: users.id, xp: users.xp, level: users.level })
-
-        const updatedUser = updatedUsers?.[0]
-        if (updatedUser) {
-          currentTotalXp = updatedUser.xp
-          currentLevel = updatedUser.level
-
-          await dbInstance
-            .insert(xpTransactions)
-            .values({
-              userId: updatedUser.id,
-              action: `Nexus v2.8: ${userText.substring(0, 28)}`,
-              points: xpEarned
+        if (sessionUserId && xpEarned > 0) {
+          const updatedUsers = await dbInstance
+            .update(users)
+            .set({
+              xp: sql`COALESCE(xp, 0) + ${xpEarned}`,
+              level: sql`FLOOR((COALESCE(xp, 0) + ${xpEarned}) / 250) + 1`
             })
-            .catch(() => {})
+            .where(eq(users.id, sessionUserId))
+            .returning({ id: users.id, xp: users.xp, level: users.level })
+
+          const updatedUser = updatedUsers?.[0]
+          if (updatedUser) {
+            currentTotalXp = Number(updatedUser.xp || 0)
+            currentLevel = Number(updatedUser.level || 1)
+
+            await dbInstance
+              .execute(sql`UPDATE wallet SET xp_balance = ${currentTotalXp} WHERE user_id = ${updatedUser.id}`)
+              .catch(() => {})
+
+            await dbInstance
+              .insert(xpTransactions)
+              .values({
+                userId: updatedUser.id,
+                action: `Nexus v2.8: ${userText.substring(0, 28)}`,
+                points: xpEarned
+              })
+              .catch(() => {})
+          }
         }
       }
     } catch (dbErr: any) {
@@ -238,11 +247,11 @@ export default defineEventHandler(async (event) => {
         sender: 'Pulse Nexus',
         role: 'assistant',
         text: fallbackText,
-        xpEarned: 10,
+        xpEarned: 0,
         modelUsed: 'safe-mode',
         timestamp: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
       },
-      totalXp: 160,
+      totalXp: 0,
       level: 1
     }
   }

@@ -20,7 +20,7 @@ function assertAdminAccess(event: any) {
   const apiKeyHeader = getRequestHeader(event, 'x-api-key') || ''
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
 
-  if (masterKey && (timingEqual(apiKeyHeader.trim(), masterKey) || timingEqual(bearer, masterKey))) {
+  if (masterKey.length >= 16 && (timingEqual(apiKeyHeader.trim(), masterKey) || timingEqual(bearer, masterKey))) {
     return
   }
 
@@ -28,9 +28,7 @@ function assertAdminAccess(event: any) {
   const role = String(user?.role || '').toUpperCase()
   const isAdmin =
     Boolean(user) &&
-    (String(user?.username || '').toLowerCase() === 'alexdpl' ||
-      role === 'ADMIN' ||
-      role === 'SUPERADMIN' ||
+    (['ADMIN', 'SUPERADMIN', 'SUPER_ADMIN', 'KERNEL_ADMIN'].includes(role) ||
       user?.isAdmin === true)
 
   if (!isAdmin) {

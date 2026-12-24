@@ -307,8 +307,8 @@ export function computeAutoHealingSuggestion(params: {
         suggestions.push('Aggiunto campo richiesto "title".')
       }
       if (errText.includes('username') && !currentObj.username) {
-        currentObj.username = 'alexdpl'
-        suggestions.push('Aggiunto campo richiesto "username".')
+        currentObj.username = '{{DKP_USERNAME}}'
+        suggestions.push('Aggiunto placeholder "{{DKP_USERNAME}}" per il campo richiesto "username".')
       }
 
       patchedBody = JSON.stringify(currentObj, null, 2)

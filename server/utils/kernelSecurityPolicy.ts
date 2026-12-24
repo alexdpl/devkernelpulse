@@ -1,11 +1,20 @@
 // server/utils/kernelSecurityPolicy.ts
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { createHash, createHmac } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
-import { getHeader, getRequestIP } from 'h3'
+import { getHeader } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from './db'
+import { getTrustedClientIp } from './clientIp'
+
+function safeTokenEqual(a: string, b: string): boolean {
+  if (!a || !b) return false
+  const bufA = Buffer.from(a, 'utf8')
+  const bufB = Buffer.from(b, 'utf8')
+  if (bufA.length !== bufB.length) return false
+  return timingSafeEqual(bufA, bufB)
+}
 
 export type AgentPolicyMode = 'human' | 'verified_agent' | 'unverified_bot' | 'blocked_policy'
 
@@ -141,7 +150,7 @@ export async function logSentinelSecurityEvent(
 }
 
 export async function evaluateKernelSecurityContext(event: H3Event): Promise<KernelSecurityContext> {
-  const rawIp = getRequestIP(event, { xForwardedFor: true }) || '127.0.0.1'
+  const rawIp = getTrustedClientIp(event)
   const userAgent = String(getHeader(event, 'user-agent') || '').slice(0, 300)
   const declaredAgent = String(getHeader(event, 'x-bemyagent-id') || getHeader(event, 'x-agent-name') || '').trim()
   const agentToken = String(getHeader(event, 'x-bemyagent-token') || '').trim()
@@ -159,9 +168,11 @@ export async function evaluateKernelSecurityContext(event: H3Event): Promise<Ker
 
   if (declaredAgent || agentToken) {
     const expectedEnvToken = (process.env.BEMYAGENT_TOKEN || '').trim()
-    const validSignature =
-      (expectedEnvToken && agentToken === expectedEnvToken) ||
-      (agentToken.length >= 16 && /^[a-z0-9_-]{2,48}$/i.test(declaredAgent))
+    const validSignature = Boolean(
+      expectedEnvToken &&
+      agentToken &&
+      safeTokenEqual(agentToken, expectedEnvToken)
+    )
 
     if (validSignature) {
       agentMode = 'verified_agent'

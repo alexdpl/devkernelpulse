@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   }
   const callerUsername = String(verified.username || '').trim().toLowerCase()
   const callerRole = String(verified.role || '').trim().toUpperCase()
-  const isAdmin = callerRole === 'ADMIN' || callerUsername === 'alexdpl'
+  const isAdmin = callerRole === 'ADMIN' || callerRole === 'SUPERADMIN' || callerRole === 'SUPER_ADMIN'
 
   const db = await getDb()
   if (!db) {

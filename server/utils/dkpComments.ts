@@ -33,7 +33,7 @@ export function parseSessionUser(event: H3Event): DkpSessionUser | null {
     id: Number(verified.id),
     username: username || 'community',
     role,
-    isAdmin: role === 'admin'
+    isAdmin: role === 'admin' || role === 'superadmin'
   }
 }
 

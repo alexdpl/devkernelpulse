@@ -17,7 +17,7 @@ function getVerifiedAdsSession(event: H3Event) {
   const username = String(verified.username || '').trim()
   const email = String((verified as any)?.email || '').trim().toLowerCase()
   const role = String(verified.role || 'user').trim().toLowerCase()
-  const isAdmin = role === 'admin' || username.toLowerCase() === 'alexdpl'
+  const isAdmin = role === 'admin' || role === 'superadmin'
   return { id: Number(verified.id), username, email, role, isAdmin }
 }
 

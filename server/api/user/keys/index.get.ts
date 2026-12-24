@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL,
         usage_count INTEGER NOT NULL DEFAULT 0,
-        role VARCHAR(32) NOT NULL DEFAULT 'PRO',
+        role VARCHAR(32) NOT NULL DEFAULT 'FREE',
         status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
         name VARCHAR(120) NOT NULL DEFAULT 'Default Production API Key',
         key_hash TEXT NOT NULL,

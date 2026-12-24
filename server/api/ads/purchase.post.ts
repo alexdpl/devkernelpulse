@@ -13,10 +13,11 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const roleLower = String(session.role || '').trim().toLowerCase()
   const isOwnerOrAdmin =
     session.isAdmin ||
-    String(session.role || '').trim().toLowerCase() === 'admin' ||
-    String(session.username || '').trim().toLowerCase() === 'alexdpl'
+    roleLower === 'admin' ||
+    roleLower === 'superadmin'
 
   if (!isOwnerOrAdmin) {
     throw createError({

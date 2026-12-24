@@ -9,6 +9,13 @@ const SCRYPT_BLOCK_R = 8
 const SCRYPT_PARALLEL_P = 1
 const SCRYPT_KEYLEN = 64
 const SCRYPT_MAXMEM = 64 * 1024 * 1024
+const KEY_PREFIX_LENGTH = 16
+const LEGACY_API_KEYS_LIMIT = 100
+const LEGACY_GATEWAY_KEYS_LIMIT = 50
+const INVALID_CACHE_MAX = 2048
+const INVALID_CACHE_TTL_MS = 30_000
+
+const invalidKeyCache = new Map<string, number>()
 
 export interface VerifiedDkpKey {
   id: number
@@ -22,6 +29,34 @@ export interface VerifiedDkpKey {
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
+}
+
+function cacheDigest(cleanKey: string): string {
+  return crypto.createHash('sha256').update(cleanKey, 'utf8').digest('hex')
+}
+
+function isInvalidCached(digest: string): boolean {
+  const exp = invalidKeyCache.get(digest)
+  if (!exp) return false
+  if (exp < Date.now()) {
+    invalidKeyCache.delete(digest)
+    return false
+  }
+  return true
+}
+
+function markInvalidCached(digest: string): void {
+  if (invalidKeyCache.size >= INVALID_CACHE_MAX) {
+    const now = Date.now()
+    for (const [k, exp] of invalidKeyCache.entries()) {
+      if (exp < now) invalidKeyCache.delete(k)
+    }
+    if (invalidKeyCache.size >= INVALID_CACHE_MAX) {
+      const firstKey = invalidKeyCache.keys().next().value
+      if (firstKey) invalidKeyCache.delete(firstKey)
+    }
+  }
+  invalidKeyCache.set(digest, Date.now() + INVALID_CACHE_TTL_MS)
 }
 
 export function hashDkpApiKey(plainKey: string): string {
@@ -41,22 +76,28 @@ export function hashDkpApiKey(plainKey: string): string {
   return `${salt}:${derivedHex}`
 }
 
-export function verifyStoredKeyHash(plainKey: string, storedHash: string): boolean {
+export function verifyStoredKeyHashDetailed(
+  plainKey: string,
+  storedHash: string
+): { valid: boolean; needsRehash: boolean } {
   const cleanKey = String(plainKey || '').trim()
   const cleanHash = String(storedHash || '').trim()
-  if (!cleanKey || !cleanHash) return false
+  if (!cleanKey || !cleanHash || !cleanHash.includes(':')) {
+    return { valid: false, needsRehash: false }
+  }
 
-  if (!cleanHash.includes(":")) return false
-
-  // Supporto scrypt salt:hex (sia N=32768 che N=16384, keylen 32 o 64 byte)
   const parts = cleanHash.split(':')
-  if (parts.length !== 2) return false
+  if (parts.length !== 2) return { valid: false, needsRehash: false }
   const [salt, expectedHex] = parts
-  if (!salt || !expectedHex || !/^[a-f0-9]+$/i.test(expectedHex)) return false
+  if (!salt || !expectedHex || !/^[a-f0-9]+$/i.test(expectedHex)) {
+    return { valid: false, needsRehash: false }
+  }
 
   const expectedBuf = Buffer.from(expectedHex, 'hex')
   const keyLen = expectedBuf.length
-  if (keyLen !== 32 && keyLen !== SCRYPT_KEYLEN) return false
+  if (keyLen !== 32 && keyLen !== SCRYPT_KEYLEN) {
+    return { valid: false, needsRehash: false }
+  }
 
   for (const costN of [SCRYPT_COST_N, SCRYPT_LEGACY_N]) {
     try {
@@ -67,97 +108,127 @@ export function verifyStoredKeyHash(plainKey: string, storedHash: string): boole
         maxmem: SCRYPT_MAXMEM
       })
       if (derivedBuf.length === expectedBuf.length && crypto.timingSafeEqual(derivedBuf, expectedBuf)) {
-        return true
+        return {
+          valid: true,
+          needsRehash: costN !== SCRYPT_COST_N || keyLen !== SCRYPT_KEYLEN
+        }
       }
     } catch {}
   }
 
-  return false
+  return { valid: false, needsRehash: false }
 }
 
-function prioritizeByPrefix(rows: any[], cleanKey: string): any[] {
-  return [...rows].sort((a, b) => {
-    const aMatch = a?.keyPrefix && cleanKey.startsWith(String(a.keyPrefix)) ? 0 : 1
-    const bMatch = b?.keyPrefix && cleanKey.startsWith(String(b.keyPrefix)) ? 0 : 1
-    return aMatch - bMatch
-  })
+export function verifyStoredKeyHash(plainKey: string, storedHash: string): boolean {
+  return verifyStoredKeyHashDetailed(plainKey, storedHash).valid
 }
 
-export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage = true): Promise<VerifiedDkpKey | null> {
+export async function verifyDkpApiKey(
+  db: any,
+  rawApiKey: string,
+  incrementUsage = true
+): Promise<VerifiedDkpKey | null> {
   const cleanKey = String(rawApiKey || '').trim()
-  if (!db || !cleanKey || !/^dkp_live_/i.test(cleanKey)) {
+  if (
+    !db ||
+    !cleanKey ||
+    cleanKey.length < 16 ||
+    cleanKey.length > 160 ||
+    !/^dkp_live_[A-Za-z0-9_-]+$/i.test(cleanKey)
+  ) {
     return null
   }
 
-  // 1. Tabella User/Developer api_keys
-  const userKeysRes = await db.execute(sql`
-    SELECT id, user_id AS "userId", name, role, status, key_prefix AS "keyPrefix", key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount"
-    FROM api_keys
-    WHERE UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
-    ORDER BY id DESC
-    LIMIT 500;
-  `).catch(() => [])
-
-  const matchedUserKey = prioritizeByPrefix(extractRows(userKeysRes), cleanKey).find((row) =>
-    verifyStoredKeyHash(cleanKey, String(row.keyHash || ''))
-  )
-
-  if (matchedUserKey) {
-    const keyId = Number(matchedUserKey.id)
-    const oldHash = String(matchedUserKey.keyHash || '')
-    if (!oldHash.includes(':')) {
-      const upgraded = hashDkpApiKey(cleanKey)
-      await db.execute(sql`UPDATE api_keys SET key_hash = ${upgraded} WHERE id = ${keyId};`).catch(() => null)
-    }
-    if (incrementUsage) {
-      const updRes = await db.execute(sql`
-        UPDATE api_keys
-        SET usage_count = COALESCE(usage_count, 0) + 1,
-            last_used_at = NOW()
-        WHERE id = ${keyId}
-        RETURNING usage_count;
-      `).catch(() => null)
-      const returnedCount = extractRows(updRes)[0]?.usage_count
-      if (returnedCount !== undefined && Number(returnedCount) === 1) {
-        recordFunnelEventDirect({
-          eventType: 'api_first_call',
-          visitorKind: 'unknown',
-          channel: 'api',
-          path: null,
-          userId: Number(matchedUserKey.userId || 0) || null,
-          refId: `api_keys:${keyId}`
-        })
-      }
-    }
-
-    return {
-      id: keyId,
-      userId: Number(matchedUserKey.userId || 1),
-      name: String(matchedUserKey.name || 'DKP API Key'),
-      role: String(matchedUserKey.role || 'FREE').toUpperCase(),
-      usageCount: Number(matchedUserKey.usageCount || 0) + (incrementUsage ? 1 : 0),
-      source: 'api_keys',
-      rateLimitRpm: 120
-    }
+  const digest = cacheDigest(cleanKey)
+  if (isInvalidCached(digest)) {
+    return null
   }
 
-  // 2. Tabella Admin Gateway dkp_api_keys
-  const gatewayKeysRes = await db.execute(sql`
-    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount"
-    FROM dkp_api_keys
-    WHERE is_active = TRUE
-    ORDER BY id DESC
-    LIMIT 500;
-  `).catch(() => [])
+  const prefix16 = cleanKey.slice(0, KEY_PREFIX_LENGTH)
+  const prefix16Dots = `${prefix16}...`
+  const prefix14 = cleanKey.slice(0, 14)
+  let hadDbError = false
 
-  for (const row of prioritizeByPrefix(extractRows(gatewayKeysRes), cleanKey)) {
-    const storedHash = String(row.keyHash || '').trim()
-    const keyId = Number(row.id)
-    if (verifyStoredKeyHash(cleanKey, storedHash)) {
-      if (!storedHash.includes(':')) {
-        const upgraded = hashDkpApiKey(cleanKey)
-        await db.execute(sql`UPDATE dkp_api_keys SET key_hash = ${upgraded} WHERE id = ${keyId};`).catch(() => null)
+  const tryUserRows = async (rows: any[]): Promise<VerifiedDkpKey | null> => {
+    for (const row of rows) {
+      const check = verifyStoredKeyHashDetailed(cleanKey, String(row.keyHash || ''))
+      if (!check.valid) continue
+
+      invalidKeyCache.delete(digest)
+      const keyId = Number(row.id)
+      const currentPrefix = String(row.keyPrefix || '')
+      const shouldUpgradePrefix = currentPrefix.length <= 9
+
+      if (check.needsRehash && shouldUpgradePrefix) {
+        const upgradedHash = hashDkpApiKey(cleanKey)
+        await db.execute(sql`
+          UPDATE api_keys
+          SET key_hash = ${upgradedHash}, key_prefix = ${prefix16}
+          WHERE id = ${keyId};
+        `).catch(() => null)
+      } else if (check.needsRehash) {
+        const upgradedHash = hashDkpApiKey(cleanKey)
+        await db.execute(sql`
+          UPDATE api_keys SET key_hash = ${upgradedHash} WHERE id = ${keyId};
+        `).catch(() => null)
+      } else if (shouldUpgradePrefix) {
+        await db.execute(sql`
+          UPDATE api_keys SET key_prefix = ${prefix16} WHERE id = ${keyId};
+        `).catch(() => null)
       }
+
+      const rawUserId = Number(row.userId || 0)
+      const safeUserId = Number.isSafeInteger(rawUserId) && rawUserId > 0 ? rawUserId : 0
+
+      if (incrementUsage) {
+        const updRes = await db.execute(sql`
+          UPDATE api_keys
+          SET usage_count = COALESCE(usage_count, 0) + 1,
+              last_used_at = NOW()
+          WHERE id = ${keyId}
+          RETURNING usage_count;
+        `).catch(() => null)
+        const returnedCount = extractRows(updRes)[0]?.usage_count
+        if (returnedCount !== undefined && Number(returnedCount) === 1) {
+          recordFunnelEventDirect({
+            eventType: 'api_first_call',
+            visitorKind: 'unknown',
+            channel: 'api',
+            path: null,
+            userId: safeUserId > 0 ? safeUserId : null,
+            refId: `api_keys:${keyId}`
+          })
+        }
+      }
+
+      return {
+        id: keyId,
+        userId: safeUserId,
+        name: String(row.name || 'DKP API Key'),
+        role: String(row.role || 'FREE').toUpperCase(),
+        usageCount: Number(row.usageCount || 0) + (incrementUsage ? 1 : 0),
+        source: 'api_keys',
+        rateLimitRpm: 120
+      }
+    }
+    return null
+  }
+
+  const tryGatewayRows = async (rows: any[]): Promise<VerifiedDkpKey | null> => {
+    for (const row of rows) {
+      const storedHash = String(row.keyHash || '').trim()
+      const check = verifyStoredKeyHashDetailed(cleanKey, storedHash)
+      if (!check.valid) continue
+
+      invalidKeyCache.delete(digest)
+      const keyId = Number(row.id)
+      if (check.needsRehash) {
+        const upgradedHash = hashDkpApiKey(cleanKey)
+        await db.execute(sql`
+          UPDATE dkp_api_keys SET key_hash = ${upgradedHash} WHERE id = ${keyId};
+        `).catch(() => null)
+      }
+
       if (incrementUsage) {
         const updGwRes = await db.execute(sql`
           UPDATE dkp_api_keys
@@ -166,8 +237,7 @@ export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage
           RETURNING requests_count;
         `).catch(() => null)
         const returnedGwCount = extractRows(updGwRes)[0]?.requests_count
-        const isSystemSeed = storedHash === 'sha256_internal_sentinel' || storedHash === 'sha256_ttev_bridge'
-        if (!isSystemSeed && returnedGwCount !== undefined && Number(returnedGwCount) === 1) {
+        if (returnedGwCount !== undefined && Number(returnedGwCount) === 1) {
           recordFunnelEventDirect({
             eventType: 'api_first_call',
             visitorKind: 'unknown',
@@ -181,7 +251,7 @@ export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage
 
       return {
         id: keyId,
-        userId: 1,
+        userId: 0,
         name: String(row.label || 'DKP Gateway Key'),
         role: String(row.tier || 'FREE').toUpperCase(),
         usageCount: Number(row.requestsCount || 0) + (incrementUsage ? 1 : 0),
@@ -189,7 +259,63 @@ export async function verifyDkpApiKey(db: any, rawApiKey: string, incrementUsage
         rateLimitRpm: Number(row.rateLimitRpm || 120)
       }
     }
+    return null
   }
 
+  // 1a. Lookup O(1) per prefisso selettivo su api_keys
+  const userPrefixedRes = await db.execute(sql`
+    SELECT id, user_id AS "userId", name, role, status, key_prefix AS "keyPrefix", key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount"
+    FROM api_keys
+    WHERE UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
+      AND key_prefix IN (${prefix16}, ${prefix14}, ${prefix16Dots})
+    ORDER BY id DESC
+    LIMIT 20;
+  `).catch(() => { hadDbError = true; return [] })
+
+  const matchedPrefixedUser = await tryUserRows(extractRows(userPrefixedRes))
+  if (matchedPrefixedUser) return matchedPrefixedUser
+
+  // 2a. Lookup O(1) per prefisso selettivo su dkp_api_keys
+  const gwPrefixedRes = await db.execute(sql`
+    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount"
+    FROM dkp_api_keys
+    WHERE is_active = TRUE
+      AND key_prefix IN (${prefix16Dots}, ${prefix16})
+    ORDER BY id DESC
+    LIMIT 20;
+  `).catch(() => { hadDbError = true; return [] })
+
+  const matchedPrefixedGw = await tryGatewayRows(extractRows(gwPrefixedRes))
+  if (matchedPrefixedGw) return matchedPrefixedGw
+
+  // 1b. Fallback bounded solo su chiavi legacy con prefisso generico (<= 9 char, auto-upgraded al primo match)
+  const userLegacyRes = await db.execute(sql`
+    SELECT id, user_id AS "userId", name, role, status, key_prefix AS "keyPrefix", key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount"
+    FROM api_keys
+    WHERE UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
+      AND LENGTH(COALESCE(key_prefix, '')) <= 9
+    ORDER BY id DESC
+    LIMIT ${LEGACY_API_KEYS_LIMIT};
+  `).catch(() => { hadDbError = true; return [] })
+
+  const matchedLegacyUser = await tryUserRows(extractRows(userLegacyRes))
+  if (matchedLegacyUser) return matchedLegacyUser
+
+  // 2b. Fallback bounded solo su chiavi gateway legacy con prefisso corto
+  const gwLegacyRes = await db.execute(sql`
+    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount"
+    FROM dkp_api_keys
+    WHERE is_active = TRUE
+      AND LENGTH(COALESCE(key_prefix, '')) <= 9
+    ORDER BY id DESC
+    LIMIT ${LEGACY_GATEWAY_KEYS_LIMIT};
+  `).catch(() => { hadDbError = true; return [] })
+
+  const matchedLegacyGw = await tryGatewayRows(extractRows(gwLegacyRes))
+  if (matchedLegacyGw) return matchedLegacyGw
+
+  if (!hadDbError) {
+    markInvalidCached(digest)
+  }
   return null
 }

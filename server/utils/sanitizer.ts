@@ -110,8 +110,15 @@ export function sanitizeUrl(
     }
   }
 
-  // Manca il protocollo ma sembra un dominio valido
-  if (!cleaned.startsWith('http://') && !cleaned.startsWith('https://')) {
+  // Blocca URL protocol-relative (es. //evil.com o /\evil.com) e schemi non http/https
+  if (/^[/\\]{2}/.test(cleaned)) {
+    return { url: defaultInternalUrl, domain: defaultDomain, isInternal: true }
+  }
+
+  if (!/^https?:\/\//i.test(cleaned)) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(cleaned)) {
+      return { url: defaultInternalUrl, domain: defaultDomain, isInternal: true }
+    }
     if (cleaned.startsWith('www.') || (cleaned.includes('.') && !cleaned.includes(' '))) {
       cleaned = `https://${cleaned}`
     } else {
@@ -125,6 +132,9 @@ export function sanitizeUrl(
 
   try {
     const parsed = new URL(cleaned)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { url: defaultInternalUrl, domain: defaultDomain, isInternal: true }
+    }
     return {
       url: parsed.toString(),
       domain: parsed.hostname ? parsed.hostname.replace(/^www\./, '') : defaultDomain,

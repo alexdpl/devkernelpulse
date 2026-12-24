@@ -234,9 +234,9 @@ export async function ensureDkpGamificationSchema(db: any): Promise<void> {
     );
   `)
 
-  // 6. Tabella dkp_bounties (Premi riscattabili con $PULSE o XP che assegnano Badge permanenti)
+  // 6. Tabella dkp_reward_items (Catalogo Store riscattabile con $PULSE/XP; separata da dkp_bounties EUR/XP)
   await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS dkp_bounties (
+    CREATE TABLE IF NOT EXISTS dkp_reward_items (
       id SERIAL PRIMARY KEY,
       slug VARCHAR(120) UNIQUE NOT NULL,
       title VARCHAR(180) NOT NULL,
@@ -251,12 +251,12 @@ export async function ensureDkpGamificationSchema(db: any): Promise<void> {
     );
   `)
 
-  // 7. Tabella user_bounties
+  // 7. Tabella user_bounties (storico riscatti premi da dkp_reward_items)
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS user_bounties (
       id SERIAL PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      bounty_id INTEGER NOT NULL REFERENCES dkp_bounties(id) ON DELETE CASCADE,
+      bounty_id INTEGER NOT NULL REFERENCES dkp_reward_items(id) ON DELETE CASCADE,
       cost_paid INTEGER NOT NULL DEFAULT 0,
       currency VARCHAR(16) NOT NULL DEFAULT 'PULSE',
       redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -518,7 +518,7 @@ export async function seedCoreGamificationData(db: any): Promise<void> {
 
   for (const b of defaultBounties) {
     await db.execute(sql`
-      INSERT INTO dkp_bounties (slug, title, description, cost_amount, currency, badge_slug, icon_svg, color_tone, is_active)
+      INSERT INTO dkp_reward_items (slug, title, description, cost_amount, currency, badge_slug, icon_svg, color_tone, is_active)
       VALUES (${b.slug}, ${b.title}, ${b.description}, ${b.costAmount}, ${b.currency}, ${b.badgeSlug}, ${b.iconSvg}, ${b.colorTone}, TRUE)
       ON CONFLICT (slug) DO NOTHING;
     `).catch(() => null)
@@ -656,18 +656,11 @@ export async function redeemBountyReward(
   const { userId, bountyId } = params
 
   const bRes = await db.execute(sql`
-    SELECT * FROM dkp_bounties WHERE id = ${bountyId} AND is_active = TRUE LIMIT 1;
+    SELECT * FROM dkp_reward_items WHERE id = ${bountyId} AND is_active = TRUE LIMIT 1;
   `)
   const bounty = extractRows(bRes)[0]
   if (!bounty) {
     return { ok: false, statusCode: 404, message: 'Premio Bounty non trovato o non attivo.' }
-  }
-
-  const alreadyRes = await db.execute(sql`
-    SELECT id FROM user_bounties WHERE user_id = ${userId} AND bounty_id = ${bountyId} LIMIT 1;
-  `)
-  if (extractRows(alreadyRes).length > 0) {
-    return { ok: false, statusCode: 409, message: 'Hai già riscattato questo premio Bounty!' }
   }
 
   await ensureUserWallet(db, userId)
@@ -675,23 +668,43 @@ export async function redeemBountyReward(
   const cost = Math.max(1, Number(bounty.cost_amount || 0))
   const currency = String(bounty.currency || 'PULSE').toUpperCase() === 'XP' ? 'XP' : 'PULSE'
 
-  // Decurtazione atomica SQL con guardia anti-saldo negativo
-  const deductRes = currency === 'PULSE'
-    ? await db.execute(sql`
-        UPDATE wallet
-        SET pulse_balance = pulse_balance - ${cost}, updated_at = NOW()
-        WHERE user_id = ${userId} AND pulse_balance >= ${cost}
-        RETURNING xp_balance, earned_xp, purchased_xp, pulse_balance;
-      `)
-    : await db.execute(sql`
-        UPDATE wallet
-        SET xp_balance = xp_balance - ${cost}, updated_at = NOW()
-        WHERE user_id = ${userId} AND xp_balance >= ${cost}
-        RETURNING xp_balance, earned_xp, purchased_xp, pulse_balance;
-      `)
+  // 1. Prenotazione atomica anti-TOCTOU prima della decurtazione (compatibile neon-http)
+  const reserveRes = await db.execute(sql`
+    INSERT INTO user_bounties (user_id, bounty_id, cost_paid, currency, redeemed_at)
+    VALUES (${userId}, ${bountyId}, ${cost}, ${currency}, NOW())
+    ON CONFLICT (user_id, bounty_id) DO NOTHING
+    RETURNING id;
+  `)
+  const reserved = extractRows(reserveRes)[0]
+  if (!reserved?.id) {
+    return { ok: false, statusCode: 409, message: 'Hai già riscattato questo premio Bounty!' }
+  }
+  const reservedId = Number(reserved.id)
 
-  const updatedWallet = extractRows(deductRes)[0]
+  // 2. Decurtazione atomica SQL con guardia anti-saldo negativo e rollback prenotazione se fallisce
+  let updatedWallet: any = null
+  try {
+    const deductRes = currency === 'PULSE'
+      ? await db.execute(sql`
+          UPDATE wallet
+          SET pulse_balance = pulse_balance - ${cost}, updated_at = NOW()
+          WHERE user_id = ${userId} AND pulse_balance >= ${cost}
+          RETURNING xp_balance, earned_xp, purchased_xp, pulse_balance;
+        `)
+      : await db.execute(sql`
+          UPDATE wallet
+          SET xp_balance = xp_balance - ${cost}, updated_at = NOW()
+          WHERE user_id = ${userId} AND xp_balance >= ${cost}
+          RETURNING xp_balance, earned_xp, purchased_xp, pulse_balance;
+        `)
+    updatedWallet = extractRows(deductRes)[0]
+  } catch (deductErr) {
+    await db.execute(sql`DELETE FROM user_bounties WHERE id = ${reservedId};`).catch(() => null)
+    throw deductErr
+  }
+
   if (!updatedWallet) {
+    await db.execute(sql`DELETE FROM user_bounties WHERE id = ${reservedId};`).catch(() => null)
     return {
       ok: false,
       statusCode: 400,
@@ -699,19 +712,13 @@ export async function redeemBountyReward(
     }
   }
 
-  // Sincronizzazione immediata tabella users (garantisce persistenza dopo F5/refresh)
+  // 3. Sincronizzazione immediata tabella users (garantisce persistenza dopo F5/refresh)
   await db.execute(sql`
     UPDATE users
     SET
       xp = ${Number(updatedWallet.xp_balance || 0)},
       pulse_balance = ${Number(updatedWallet.pulse_balance || 0)}
     WHERE id = ${userId};
-  `)
-
-  // Registra riscatto permanente in user_bounties
-  await db.execute(sql`
-    INSERT INTO user_bounties (user_id, bounty_id, cost_paid, currency, redeemed_at)
-    VALUES (${userId}, ${bountyId}, ${cost}, ${currency}, NOW());
   `)
 
   // Registra transazione negativa nel ledger

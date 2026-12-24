@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { apiLogs } from '~~/server/db/schema'
 import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
+import { getTrustedClientIp } from '~~/server/utils/clientIp'
 import { recordFunnelEventDirect } from '~~/server/utils/dkpFunnel'
 import { isCanaryDecoyPath, detectCanaryToken, recordCanaryEvent, applyCanaryParityDelay, isAuthorizedCanaryTest } from '~~/server/utils/canaryAof'
 
@@ -162,7 +163,7 @@ export default defineEventHandler(async (event) => {
       setResponseStatus(event, 429)
 
       const latencyMs = Math.round(performance.now() - startTime)
-      const clientIp = (getRequestHeader(event, 'x-forwarded-for') || event.node.req.socket.remoteAddress || '127.0.0.1').split(',')[0].trim()
+      const clientIp = getTrustedClientIp(event)
 
       if (keyRecord.source === 'api_keys') {
         db.insert(apiLogs).values({
@@ -220,7 +221,7 @@ export default defineEventHandler(async (event) => {
       if (keyRecord.source !== 'api_keys') return
       const latencyMs = Math.round(performance.now() - startTime)
       const statusCode = event.node.res.statusCode
-      const clientIp = (getRequestHeader(event, 'x-forwarded-for') || event.node.req.socket.remoteAddress || '127.0.0.1').split(',')[0].trim()
+      const clientIp = getTrustedClientIp(event)
 
       db.insert(apiLogs).values({
         apiKeyId: keyRecord.id,

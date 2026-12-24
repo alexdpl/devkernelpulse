@@ -1,5 +1,5 @@
 // server/api/user/comments.get.ts
-import { defineEventHandler, getQuery, getCookie, setResponseHeaders } from 'h3'
+import { defineEventHandler, getQuery, setResponseHeaders } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import {
@@ -22,9 +22,7 @@ export default defineEventHandler(async (event) => {
 
   const query = getQuery(event)
   const session = parseSessionUser(event)
-  const cookieUsername = getCookie(event, 'dkp_user')
-
-  const username = String(query.username || session?.username || cookieUsername || '').trim()
+  const username = String(query.username || session?.username || '').trim()
   let userId: number | null = query.userId ? Number(query.userId) : (session?.id || null)
 
   if (!userId && !username) {

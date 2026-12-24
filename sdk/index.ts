@@ -23,7 +23,7 @@ export class DkpClient {
       notarize: (payload) => this.request("/api/user/vault", { method: "POST", body: JSON.stringify({ title: payload.title, code: payload.content, language: payload.language || "typescript", sastStatus: "PASSED" }) }),
       verify: (hashOrId) => this.request(`/api/vault/verify?hash=${encodeURIComponent(hashOrId)}`),
       verifySafetyProof: (hash) => this.request(`/api/vault/verify?hash=${encodeURIComponent(hash)}`),
-      getLedger: (limit = 20) => this.request(`/api/vault/ledger?limit=${limit}`)
+      getLedger: (limit = 20) => this.request(`/api/vault/ledger?limit=${encodeURIComponent(String(limit))}`)
     }
     this.blog = {
       publish: (payload) => this.request("/api/blog/publish", { method: "POST", body: JSON.stringify(payload) }),
@@ -40,7 +40,7 @@ export class DkpClient {
   }
 
   public async request<T = any>(path: string, init: RequestInit = {}): Promise<DkpApiResponse<T>> {
-    const headers: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "DKP-SDK/2.8.0", ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}`, "x-api-key": this.apiKey } : {}), ...((init.headers as Record<string, string>) || {}) }
+    const headers: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "DKP-SDK/2.8.1", ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}`, "x-api-key": this.apiKey } : {}), ...((init.headers as Record<string, string>) || {}) }
     const res = await fetch(`${this.baseUrl}${path}`, { ...init, headers })
     const data = (await res.json().catch(() => ({}))) as T
     return { ok: res.ok, status: res.status, data }

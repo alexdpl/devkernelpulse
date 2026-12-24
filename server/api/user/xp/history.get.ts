@@ -1,20 +1,24 @@
 // server/api/user/xp/history.get.ts
-import { defineEventHandler, getCookie } from 'h3'
+import { defineEventHandler, setResponseStatus } from 'h3'
 import { eq, desc } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { users, xpTransactions } from '~~/server/db/schema'
+import { xpTransactions } from '~~/server/db/schema'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 export default defineEventHandler(async (event) => {
+  const sessionUser = extractDkpUserFromEvent(event)
+  const userId = Number(sessionUser?.id || 0)
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    setResponseStatus(event, 401)
+    return { success: false, error: 'Autenticazione richiesta.', data: [] }
+  }
+
   try {
-    const username = getCookie(event, 'dkp_user') || 'alexdpl'
-    const db = getDb()
-
-    const userRecords = await db.select({ id: users.id }).from(users).where(eq(users.username, username)).limit(1)
-    if (!userRecords.length) {
-      return { success: true, data: [] }
+    const db = await getDb()
+    if (!db) {
+      setResponseStatus(event, 503)
+      return { success: false, data: [] }
     }
-
-    const userId = userRecords[0].id
 
     const history = await db.select()
       .from(xpTransactions)

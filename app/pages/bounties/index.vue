@@ -340,22 +340,26 @@ const defaultStoreItems = [
 ]
 
 const selectedStoreCategory = ref<string>('ALL')
-const storeCategories = ['ALL', 'Badge', 'Ads', 'Dev Tools', 'Boost', 'Vault', 'XP Boost']
+const storeCategories = ['ALL', 'Badge', 'Ads', 'API Keys', 'Dev Tools', 'Boost', 'Vault', 'XP Boost', 'Governance']
 
 const storeItems = computed(() => {
-  const apiCatalog = response.value?.rewardsCatalog || response.value?.catalog
+  const apiCatalog = response.value?.rewards || response.value?.rewardsCatalog || response.value?.catalog
   if (Array.isArray(apiCatalog) && apiCatalog.length > 0) {
-    const mapped = apiCatalog.map((c: any) => ({
-      itemId: String(c.id || c.itemId),
-      name: String(c.title || c.name),
-      description: String(c.description || ''),
-      cost: Number(c.costPulse ?? c.cost ?? 50),
-      icon: String(c.icon || '🎁'),
-      category: String(c.category || 'Badge'),
-      badgeReward: c.badgeName || c.badgeReward || null
-    }))
-    const existing = new Set(mapped.map((m) => m.itemId))
-    return [...mapped, ...defaultStoreItems.filter((d) => !existing.has(d.itemId))]
+    const fallbackById = new Map(defaultStoreItems.map((d) => [d.itemId, d]))
+    return apiCatalog.map((c: any) => {
+      const itemId = String(c.id || c.itemId)
+      const fb = fallbackById.get(itemId)
+      const isApiKey = itemId.startsWith('API_KEY_') || itemId === 'SDK_LICENSE'
+      return {
+        itemId,
+        name: String(c.title || c.name || fb?.name || itemId),
+        description: String(c.description || fb?.description || (isApiKey ? 'Attiva una licenza API/SDK temporanea riscattando $PULSE.' : 'Premio ufficiale del Rewards Store DevKernelPulse.')),
+        cost: Number(c.costPulse ?? c.cost ?? fb?.cost ?? 50),
+        icon: String(c.icon || fb?.icon || (isApiKey ? '🔑' : '🎁')),
+        category: String(c.category || fb?.category || (isApiKey ? 'API Keys' : 'Badge')),
+        badgeReward: c.badgeName ?? c.badgeReward ?? fb?.badgeReward ?? null
+      }
+    })
   }
   return defaultStoreItems
 })
@@ -420,22 +424,7 @@ async function purchaseItem(item: any) {
     } else if (status === 402) {
       triggerToast(`❌ ${msg}`, 'error')
     } else if (status === 404) {
-      // Fallback su /api/wallet/spend se il nuovo itemId non è ancora stato aggiunto a BOUNTY_REWARDS_CATALOG
-      const fallbackRes: any = await $fetch('/api/wallet/spend', {
-        method: 'POST',
-        body: { itemId: item.itemId, cost: item.cost, title: item.name }
-      }).catch(() => null)
-
-      if (fallbackRes?.success) {
-        userPulseBalance.value = Number(fallbackRes.newBalance ?? userPulseBalance.value - item.cost)
-        redeemedItemIds.value.push(item.itemId)
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('dkp:xp_updated'))
-        }
-        triggerToast(`🎉 "${item.name}" riscattato con successo!`)
-      } else {
-        triggerToast(`⚠️ ${msg || 'Premio non ancora sincronizzato nel catalogo server.'}`, 'error')
-      }
+      triggerToast(`⚠️ ${msg || 'Premio non trovato nel catalogo server $PULSE.'}`, 'error')
     } else {
       triggerToast(`❌ ${msg || 'Errore durante il riscatto del premio.'}`, 'error')
     }
@@ -805,18 +794,6 @@ onUnmounted(() => {
                 }}
               </button>
             </div>
-          </div>
-
-          <div class="border-t border-slate-800 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p class="text-[11px] text-slate-400 m-0">
-              Non vuoi aspettare il prossimo bounty? Acquista <strong class="text-emerald-400">$PULSE</strong>, XP o piani API direttamente nello Shop.
-            </p>
-            <NuxtLink
-              to="/shop"
-              class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-black text-xs font-mono no-underline text-center hover:brightness-110"
-            >
-              Vai allo Shop →
-            </NuxtLink>
           </div>
 
           <div class="border-t border-slate-800 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

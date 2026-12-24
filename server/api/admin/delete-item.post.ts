@@ -25,9 +25,14 @@ export default defineEventHandler(async (event) => {
     case 'ad':
       deleted = await queryRows(sql`DELETE FROM dkp_ads_campaigns WHERE id = ${id} RETURNING id`)
       break
-    case 'bounty':
-      deleted = await queryRows(sql`DELETE FROM dkp_bounties WHERE id = ${id} RETURNING id`)
+    case 'bounty': {
+      const numId = Number(id)
+      if (!Number.isSafeInteger(numId) || numId <= 0) {
+        throw createError({ statusCode: 400, statusMessage: 'Invalid bounty id' })
+      }
+      deleted = await queryRows(sql`DELETE FROM dkp_bounties WHERE id = ${numId} RETURNING id`)
       break
+    }
     default:
       throw createError({ statusCode: 400, statusMessage: `Unsupported entity type: ${type}` })
   }

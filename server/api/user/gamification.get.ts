@@ -1,5 +1,5 @@
 // server/api/user/gamification.get.ts
-import { defineEventHandler, getCookie, setResponseHeader } from 'h3'
+import { defineEventHandler, setResponseHeader } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
@@ -28,24 +28,15 @@ export default defineEventHandler(async (event) => {
   try {
     await ensureDkpGamificationSchema(db).catch(() => null)
     const sessionUser = extractDkpUserFromEvent(event)
-    const cookieUsername = getCookie(event, 'dkp_user') || ''
+    const sessionUserId = Number(sessionUser?.id || 0)
 
     let userRow: any = null
-    if (sessionUser?.id && Number(sessionUser.id) > 0) {
+    if (Number.isSafeInteger(sessionUserId) && sessionUserId > 0) {
       const res = await db.execute(sql`
         SELECT u.id, u.username, COALESCE(w.xp_balance, u.xp, 0) AS xp, COALESCE(w.pulse_balance, u.pulse_balance, 0) AS pulse_balance
         FROM users u
         LEFT JOIN wallet w ON w.user_id = u.id
-        WHERE u.id = ${Number(sessionUser.id)}
-        LIMIT 1;
-      `)
-      userRow = extractRows(res)[0] || null
-    } else if (cookieUsername) {
-      const res = await db.execute(sql`
-        SELECT u.id, u.username, COALESCE(w.xp_balance, u.xp, 0) AS xp, COALESCE(w.pulse_balance, u.pulse_balance, 0) AS pulse_balance
-        FROM users u
-        LEFT JOIN wallet w ON w.user_id = u.id
-        WHERE LOWER(u.username) = LOWER(${cookieUsername})
+        WHERE u.id = ${sessionUserId}
         LIMIT 1;
       `)
       userRow = extractRows(res)[0] || null

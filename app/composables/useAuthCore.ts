@@ -79,19 +79,15 @@ export function useAuthCore() {
         return
       }
     } catch {
-      // Fallback offline su cache locale solo in caso di errore di rete
+      // Non idrata sessioni stale/manomissibili da localStorage in caso di errore 5xx o di rete
+      return
     }
 
     if (!currentUser.value) {
-      const savedUser = localStorage.getItem('dkp_session_user')
+      const savedUser = null as string | null
       if (savedUser) {
         try {
-          const parsed = JSON.parse(savedUser)
-          if (parsed.username?.toLowerCase() === 'alexdpl' && !parsed.avatar) {
-            parsed.avatar = 'https://github.com/alexdpl.png'
-          }
-          currentUser.value = parsed
-          syncUserXp()
+          currentUser.value = JSON.parse(savedUser)
         } catch {
           localStorage.removeItem('dkp_session_user')
         }

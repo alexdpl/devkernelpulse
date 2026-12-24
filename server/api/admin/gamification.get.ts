@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import { ensureDkpGamificationSchema } from '~~/server/utils/dkpGamification'
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -16,9 +17,7 @@ export default defineEventHandler(async (event) => {
   if (!db) throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })
 
   const sessionUser = extractDkpUserFromEvent(event)
-  const isAdmin =
-    String(sessionUser?.role || '').toUpperCase() === 'ADMIN' ||
-    String(sessionUser?.username || '').toLowerCase() === 'alexdpl'
+  const isAdmin = isServerSuperAdmin(sessionUser)
 
   if (!isAdmin) {
     throw createError({ statusCode: 403, statusMessage: 'Accesso riservato agli amministratori DKP.' })
@@ -68,7 +67,7 @@ export default defineEventHandler(async (event) => {
     SELECT
       bo.*,
       (SELECT COUNT(*)::int FROM user_bounties ub WHERE ub.bounty_id = bo.id) AS redeemed_count
-    FROM dkp_bounties bo
+    FROM dkp_reward_items bo
     ORDER BY bo.id ASC;
   `)
 
@@ -93,6 +92,7 @@ export default defineEventHandler(async (event) => {
     badges: extractRows(badgesRes),
     quests: extractRows(questsRes),
     dkp_bounties: extractRows(bountiesRes),
+    reward_items: extractRows(bountiesRes),
     foundingAssignedCount: Number(extractRows(foundingCountRes)[0]?.count || 0),
     recentTransactions: extractRows(txRes)
   }

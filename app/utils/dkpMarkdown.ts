@@ -48,7 +48,7 @@ export function safeUrl(raw: string): string {
     return '#';
   }
 
-  if (/^https?:\/\//i.test(normalized) || /^\/(?!\/)/.test(normalized)) {
+  if (/^https?:\/\//i.test(normalized) || /^\/(?![\/\\])/.test(normalized)) {
     return normalized
       .replace(/&/g, '&amp;')
       .replace(/"/g, '&quot;')
@@ -97,13 +97,25 @@ export function parseDkpMarkdown(contentVal: string): string {
       rawContent = rawContent.replace(/\\n/g, '\n').replace(/\\r/g, '\r');
     }
 
+    let nonce = 'DKP';
+    while (rawContent.includes(nonce)) nonce += 'X';
+    const codeBlockPrefix = '__' + nonce + '_CB_';
+    const inlineCodePrefix = '__' + nonce + '_IC_';
+    const tagPrefix = '__' + nonce + '_TG_';
+
     const codeBlocks: string[] = [];
     const inlineCodes: string[] = [];
+    const protectedTags: string[] = [];
+    const stashTag = (tagHtml: string): string => {
+      const index = protectedTags.length;
+      protectedTags.push(tagHtml);
+      return tagPrefix + index + '__';
+    };
 
     const pushInlineCode = (rawCode: string): string => {
       const index = inlineCodes.length;
       inlineCodes.push('<code class="dkp-inline-code not-prose">' + escapeInlineCodeContent(rawCode) + '</code>');
-      return '__DKP_INLINE_CODE_' + index + '__';
+      return inlineCodePrefix + index + '__';
     };
 
     const fencedBlockRegex = new RegExp(FENCE + '([a-zA-Z0-9_+#.-]*)[ \\t]*\\r?\\n([\\s\\S]*?)' + FENCE, 'g');
@@ -122,7 +134,7 @@ export function parseDkpMarkdown(contentVal: string): string {
         codeBlocks.push(
           '<div class="dkp-code-wrapper not-prose">' + languageLabel + '<pre class="dkp-code-block ' + languageClass + '"><code id="code-block-' + index + '" class="' + languageClass + '">' + escapedCode + '</code></pre></div>'
         );
-        return '__DKP_CODE_BLOCK_' + index + '__';
+        return codeBlockPrefix + index + '__';
       }
     );
 
@@ -146,12 +158,12 @@ export function parseDkpMarkdown(contentVal: string): string {
       .replace(
         /!\[([^\]]*)\]\(([^)]+)\)/g,
         (_m, alt: string, src: string) =>
-          '<img src="' + safeUrl(src) + '" alt="' + alt + '" class="dkp-img" loading="lazy" />'
+          stashTag('<img src="' + safeUrl(src) + '" alt="' + alt + '" class="dkp-img" loading="lazy" />')
       )
       .replace(
         /\[([^\]]+)\]\(([^)]+)\)/g,
         (_m, label: string, href: string) =>
-          '<a href="' + safeUrl(href) + '" class="dkp-link" target="_blank" rel="noopener noreferrer">' + label + '</a>'
+          stashTag('<a href="' + safeUrl(href) + '" class="dkp-link" target="_blank" rel="noopener noreferrer">') + label + '</a>'
       );
 
     // Strutture a livello di riga PRIMA del corsivo inline *...* per evitare collisioni con bullet "* "
@@ -181,8 +193,10 @@ export function parseDkpMarkdown(contentVal: string): string {
     let parsedHtml = '';
     for (const line of lines) {
       const trimmed = line.trim();
+      const isStandaloneImgTag = trimmed.startsWith(tagPrefix) && /^__[A-Z]+_TG_(\d+)__$/.test(trimmed) && (protectedTags[Number(trimmed.match(/_TG_(\d+)__$/)?.[1] ?? -1)] || '').startsWith('<img');
       if (
-        trimmed.includes('__DKP_CODE_BLOCK_') ||
+        trimmed.includes(codeBlockPrefix) ||
+        isStandaloneImgTag ||
         /^<(h[1-6]|pre|div|table|thead|tbody|tr|th|td|ul|ol|blockquote|hr|li|img)/.test(trimmed) ||
         /^<\/(div|table|thead|tbody|tr|ul|ol|blockquote)>/.test(trimmed)
       ) {
@@ -194,17 +208,20 @@ export function parseDkpMarkdown(contentVal: string): string {
       }
     }
 
-    inlineCodes.forEach((snippet, index) => {
-      const wrapQuotes = new RegExp('(?:' + BT + '|&#39;|&apos;|&#x27;|\'){0,4}__DKP_INLINE_CODE_' + index + '__(?:' + BT + '|&#39;|&apos;|&#x27;|\'){0,4}', 'g');
-      parsedHtml = parsedHtml.replace(wrapQuotes, () => snippet);
-    });
+    if (protectedTags.length > 0) {
+      const tagRe = new RegExp(tagPrefix + '(\\d+)__', 'g');
+      parsedHtml = parsedHtml.replace(tagRe, (m, idxStr: string) => protectedTags[Number(idxStr)] ?? m);
+    }
 
-    codeBlocks.forEach((block, index) => {
-      parsedHtml = parsedHtml.replace(
-        new RegExp('__DKP_CODE_BLOCK_' + index + '__(?:<br \\/>)?', 'g'),
-        () => block
-      );
-    });
+    if (inlineCodes.length > 0) {
+      const wrapQuotes = new RegExp('(?:' + BT + '|&#39;|&apos;|&#x27;|\'){0,4}' + inlineCodePrefix + '(\\d+)__(?:' + BT + '|&#39;|&apos;|&#x27;|\'){0,4}', 'g');
+      parsedHtml = parsedHtml.replace(wrapQuotes, (m, idxStr: string) => inlineCodes[Number(idxStr)] ?? m);
+    }
+
+    if (codeBlocks.length > 0) {
+      const blockRe = new RegExp(codeBlockPrefix + '(\\d+)__(?:<br \\/>)?', 'g');
+      parsedHtml = parsedHtml.replace(blockRe, (m, idxStr: string) => codeBlocks[Number(idxStr)] ?? m);
+    }
 
     const leadCodeQuote = new RegExp('(<code\\b[^>]*>)(?:' + BT + '|&#39;|&apos;|&#x27;|\')+', 'gi');
     const trailCodeQuote = new RegExp('(?:' + BT + '|&#39;|&apos;|&#x27;|\')+(<\\/code>)', 'gi');

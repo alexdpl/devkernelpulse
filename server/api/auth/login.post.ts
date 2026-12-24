@@ -1,3 +1,4 @@
+import { timingSafeEqual as __dkpTimingSafeEqual } from 'node:crypto'
 // server/api/auth/login.post.ts
 import crypto from 'node:crypto'
 import { defineEventHandler, readBody, createError } from 'h3'
@@ -122,10 +123,18 @@ export default defineEventHandler(async (event) => {
       identifier.toLowerCase() === 'alexdpl' ||
       identifier.toLowerCase() === 'alex@devkernelpulse.org'
 
+    const __dkpSecretEq = (a: string, b: string): boolean => {
+      if (!a || !b) return false
+      const bufA = Buffer.from(a, 'utf8')
+      const bufB = Buffer.from(b, 'utf8')
+      if (bufA.length !== bufB.length) return false
+      return __dkpTimingSafeEqual(bufA, bufB)
+    }
+
     const matchedAdminSecret =
       isFounderIdentifier &&
-      configuredAdminSecret.length > 0 &&
-      password === configuredAdminSecret
+      configuredAdminSecret.length >= 16 &&
+      __dkpSecretEq(String(password || ''), configuredAdminSecret)
 
     // Se l'utente non esiste nel DB ma combacia la secret d'emergenza, creiamolo al volo!
     if (!dbUser && matchedAdminSecret) {
@@ -151,12 +160,7 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    if (!dbUser && !matchedAdminSecret) {
-      throw createError({
-        statusCode: 401,
-        statusMessage: 'Credenziali non valide.'
-      })
-    }
+
 
     // Se l'utente esiste ma ha password_hash NULL e usiamo la admin secret, ripariamo il DB al volo
     if (dbUser && matchedAdminSecret) {
@@ -182,9 +186,15 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    const userId = dbUser ? Number(dbUser.id) : 1
-    const username = dbUser?.username || 'alexdpl'
-    const email = dbUser?.email || 'alex@devkernelpulse.org'
+    if (!dbUser) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: 'Impossibile inizializzare il profilo amministratore.'
+      })
+    }
+    const userId = Number(dbUser.id)
+    const username = String(dbUser.username || 'alexdpl')
+    const email = String(dbUser.email || 'alex@devkernelpulse.org')
     const normalizedRole = String(
       matchedAdminSecret || dbUser?.role === 'admin' ? 'admin' : (dbUser?.role || 'user')
     ).toLowerCase()
@@ -200,7 +210,7 @@ export default defineEventHandler(async (event) => {
       username,
       email,
       role: normalizedRole,
-      isAdmin: normalizedRole === 'admin',
+      isAdmin: normalizedRole === 'admin' || normalizedRole === 'superadmin',
       avatar,
       avatarUrl: avatar,
       xp,

@@ -10,10 +10,10 @@ const npmInstall = 'npm install @devkernelpulse/sdk@latest'
 
 const sdkMainExample = `import { createDkpClient, DKPClient } from '@devkernelpulse/sdk'
 
-// SDK Client v2.8.0 (sdk/index.ts): verifyKey(), sentinel.scan() [SAST], runSentinelScan() [cron sweep]
+// SDK Client v2.8.1 (sdk/index.ts): tutte le chiamate restituiscono { ok, status, data }
 const dkpV28 = createDkpClient({ apiKey: process.env.DKP_LIVE_API_KEY })
 
-// 1. Inizializzazione del client unificato v2.8.0-PURE-SQL-NEXT
+// 1. Inizializzazione del client unificato
 const dkp = new DKPClient({
   apiKey: process.env.DKP_API_KEY, // Chiave SaaS dkp_live_...
   environment: 'production'
@@ -33,7 +33,8 @@ async function secureDeploy() {
     language: 'typescript' 
   })
   
-  console.log('Certificato Vault SHA-256:', cert.certificateId)
+  if (!cert.ok) throw new Error('Notarizzazione Vault fallita: HTTP ' + cert.status)
+  console.log('Certificato Vault SHA-256:', cert.data)
 }
 
 // 3. Pubblicazione automatica nel DKP Editorial Hub (+150 XP)
@@ -45,19 +46,19 @@ async function publishReleaseNotes() {
     notarize: true
   })
 
-  console.log('Articolo live:', article.url)
+  if (!article.ok) throw new Error('Pubblicazione fallita: HTTP ' + article.status)
+  console.log('Articolo live:', article.data?.url ?? article.data)
 }
 
-// 4. Streaming AI con DKP Coder (Trinity Engine)
+// 4. Chat AI con DKP Coder (Trinity Engine) - risposta wrapper JSON
 async function generateUI() {
-  const stream = await dkp.ai.chat({
+  const res = await dkp.ai.chat({
     model: 'dkp-coder',
     messages: [{ role: 'user', content: 'Crea un pulsante verde in Tailwind' }]
   })
 
-  for await (const chunk of stream) {
-    process.stdout.write(chunk.text)
-  }
+  if (!res.ok) throw new Error('Errore AI: HTTP ' + res.status)
+  console.log(res.data)
 }`
 
 function copySnippet(key: string, text: string) {

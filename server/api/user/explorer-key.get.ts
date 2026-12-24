@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
 
   const plainKey = `dkp_live_${crypto.randomBytes(20).toString('hex')}`
   const keyHash = hashDkpApiKey(plainKey)
-  const keyPrefix = plainKey.slice(0, 14)
+  const keyPrefix = plainKey.slice(0, 16)
   const labelValue = 'Nexus API Explorer (Auto)'
 
   if (cols.size > 0 && cols.has('user_id')) {

@@ -4,6 +4,10 @@ import { defineEventHandler, createError, setResponseHeaders, getRequestHeader, 
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
+import { getTrustedClientIp } from '~~/server/utils/clientIp'
+
+const AUTH_FAIL_LIMIT_PER_MIN = 20
+let rateLimitSchemaReady = false
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -17,17 +21,88 @@ function safeTimingEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB)
 }
 
-function verifyScryptKey(plainKey: string, storedHash: string): boolean {
-  if (!plainKey || !storedHash || !storedHash.includes(':')) return false
-  const [salt, expectedHex] = storedHash.split(':')
-  if (!salt || !expectedHex || !/^[a-f0-9]+$/i.test(expectedHex)) return false
+async function ensureRateLimitSchema(db: any): Promise<boolean> {
+  if (rateLimitSchemaReady) return true
   try {
-    const derivedBuf = crypto.scryptSync(plainKey, salt, 64)
-    const expectedBuf = Buffer.from(expectedHex, 'hex')
-    if (derivedBuf.length !== expectedBuf.length) return false
-    return crypto.timingSafeEqual(derivedBuf, expectedBuf)
-  } catch {
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS dkp_rate_limit_buckets (
+        bucket_key VARCHAR(160) NOT NULL,
+        window_start TIMESTAMPTZ NOT NULL,
+        count INTEGER NOT NULL DEFAULT 1,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (bucket_key, window_start)
+      );
+    `)
+    rateLimitSchemaReady = true
+    return true
+  } catch (err: any) {
+    console.warn('[RATE LIMIT] Impossibile creare dkp_rate_limit_buckets:', err?.message || err)
     return false
+  }
+}
+
+function currentWindowBounds(windowSeconds = 60) {
+  const nowMs = Date.now()
+  const windowMs = windowSeconds * 1000
+  const windowStartMs = Math.floor(nowMs / windowMs) * windowMs
+  return {
+    windowStartIso: new Date(windowStartMs).toISOString(),
+    resetEpochSec: Math.ceil((windowStartMs + windowMs) / 1000),
+    retryAfterSec: Math.max(1, Math.ceil((windowStartMs + windowMs - nowMs) / 1000))
+  }
+}
+
+async function peekRateLimitBucket(db: any, bucketKey: string, limit: number): Promise<boolean> {
+  if (!rateLimitSchemaReady) return true
+  const { windowStartIso } = currentWindowBounds(60)
+  try {
+    const res = await db.execute(sql`
+      SELECT count::int AS count
+      FROM dkp_rate_limit_buckets
+      WHERE bucket_key = ${bucketKey} AND window_start = ${windowStartIso}::timestamptz
+      LIMIT 1;
+    `)
+    const count = Number(extractRows(res)[0]?.count || 0)
+    return count < limit
+  } catch {
+    return true
+  }
+}
+
+async function consumeRateLimitBucket(
+  db: any,
+  bucketKey: string,
+  limit: number,
+  windowSeconds = 60
+): Promise<{ allowed: boolean; remaining: number; resetEpochSec: number; retryAfterSec: number; count: number } | null> {
+  const ready = await ensureRateLimitSchema(db)
+  if (!ready) return null
+  const { windowStartIso, resetEpochSec, retryAfterSec } = currentWindowBounds(windowSeconds)
+  try {
+    const res = await db.execute(sql`
+      INSERT INTO dkp_rate_limit_buckets (bucket_key, window_start, count, updated_at)
+      VALUES (${bucketKey}, ${windowStartIso}::timestamptz, 1, NOW())
+      ON CONFLICT (bucket_key, window_start)
+      DO UPDATE SET count = dkp_rate_limit_buckets.count + 1, updated_at = NOW()
+      RETURNING count::int AS count;
+    `)
+    const count = Number(extractRows(res)[0]?.count || 1)
+    if (Math.random() < 0.01) {
+      db.execute(sql`
+        DELETE FROM dkp_rate_limit_buckets
+        WHERE window_start < NOW() - INTERVAL '1 hour';
+      `).catch(() => null)
+    }
+    return {
+      allowed: count <= limit,
+      remaining: Math.max(0, limit - count),
+      resetEpochSec,
+      retryAfterSec,
+      count
+    }
+  } catch (err: any) {
+    console.warn('[RATE LIMIT] Bucket SQL fallito (fail-open):', err?.message || err)
+    return null
   }
 }
 
@@ -53,18 +128,11 @@ export default defineEventHandler(async (event) => {
       getRequestHeader(event, 'authorization') ||
       ''
     const apiKey = rawApiKey.replace(/^Bearer\s+/i, '').trim()
-
-    const clientIp =
-      getRequestHeader(event, 'x-forwarded-for')?.split(',')[0]?.trim() ||
-      getRequestHeader(event, 'x-real-ip') ||
-      event.node?.req?.socket?.remoteAddress ||
-      '127.0.0.1'
-
+    const clientIp = getTrustedClientIp(event)
     const userRole = String(event.context.user?.role || '').toLowerCase()
-    const username = String(event.context.user?.username || '').toLowerCase()
 
-    // 2. Bypass completo per sessione Admin autenticata
-    if (userRole === 'admin' || username === 'alexdpl') {
+    // 2. Bypass completo solo per sessione con ruolo admin
+    if (userRole === 'admin') {
       setResponseHeaders(event, {
         'X-RateLimit-Limit': 'Unlimited',
         'X-RateLimit-Remaining': 'Unlimited',
@@ -73,11 +141,6 @@ export default defineEventHandler(async (event) => {
         'X-Cloud-Region': 'europe-west4',
         'X-DKP-Version': 'v2.8.0-PURE-SQL-NEXT'
       })
-      return
-    }
-
-    // Evita doppia verifica/incremento se apiGateway ha gia validato la richiesta (/api/v1/*)
-    if (event.context.apiKey) {
       return
     }
 
@@ -119,9 +182,28 @@ export default defineEventHandler(async (event) => {
 
     // 4. Validazione unificata Developer & Gateway API Key (dkp_live_ / DKP_live_)
     if (/^dkp_live_/i.test(apiKey)) {
+      const failBucket = `authfail:${clientIp}`
+      const canVerify = await peekRateLimitBucket(db, failBucket, AUTH_FAIL_LIMIT_PER_MIN)
+      if (!canVerify) {
+        const { retryAfterSec, resetEpochSec } = currentWindowBounds(60)
+        setResponseHeaders(event, {
+          'X-RateLimit-Limit': String(AUTH_FAIL_LIMIT_PER_MIN),
+          'X-RateLimit-Remaining': '0',
+          'X-RateLimit-Reset': String(resetEpochSec),
+          'Retry-After': String(retryAfterSec),
+          'X-Cloud-Region': 'europe-west4',
+          'X-DKP-Version': 'v2.8.0-PURE-SQL-NEXT'
+        })
+        throw createError({
+          statusCode: 429,
+          statusMessage: 'Troppi tentativi API Key non validi. Riprova tra un minuto.'
+        })
+      }
+
       const matchedKey = await verifyDkpApiKey(db, apiKey, true)
 
       if (!matchedKey) {
+        await consumeRateLimitBucket(db, failBucket, AUTH_FAIL_LIMIT_PER_MIN, 60)
         throw createError({
           statusCode: 401,
           statusMessage: 'API Key non valida o revocata.'
@@ -134,14 +216,48 @@ export default defineEventHandler(async (event) => {
         role: matchedKey.role,
         source: matchedKey.source
       }
-      if (String(matchedKey.role || '').toUpperCase() === 'ADMIN') {
+      const isAdminKey = String(matchedKey.role || '').toUpperCase() === 'ADMIN'
+      if (isAdminKey) {
         event.context.isAdmin = true
         event.context.authRole = 'ADMIN'
+        setResponseHeaders(event, {
+          'X-RateLimit-Limit': 'Unlimited',
+          'X-RateLimit-Remaining': 'Unlimited',
+          'X-DKP-Client-IP': clientIp,
+          'X-Cloud-Region': 'europe-west4',
+          'X-DKP-Version': 'v2.8.0-PURE-SQL-NEXT'
+        })
+        return
+      }
+
+      const rpmLimit = Math.max(10, Number(matchedKey.rateLimitRpm || 120))
+      const bucket = await consumeRateLimitBucket(
+        db,
+        `apikey:${matchedKey.source}:${matchedKey.id}`,
+        rpmLimit,
+        60
+      )
+
+      if (bucket && !bucket.allowed) {
+        setResponseHeaders(event, {
+          'X-RateLimit-Limit': String(rpmLimit),
+          'X-RateLimit-Remaining': '0',
+          'X-RateLimit-Reset': String(bucket.resetEpochSec),
+          'Retry-After': String(bucket.retryAfterSec),
+          'X-DKP-Client-IP': clientIp,
+          'X-Cloud-Region': 'europe-west4',
+          'X-DKP-Version': 'v2.8.0-PURE-SQL-NEXT'
+        })
+        throw createError({
+          statusCode: 429,
+          statusMessage: `Rate limit superato (${bucket.count}/${rpmLimit} req/min).`
+        })
       }
 
       setResponseHeaders(event, {
-        'X-RateLimit-Limit': 'Unlimited',
-        'X-RateLimit-Remaining': 'Unlimited',
+        'X-RateLimit-Limit': String(rpmLimit),
+        'X-RateLimit-Remaining': bucket ? String(bucket.remaining) : String(rpmLimit),
+        ...(bucket ? { 'X-RateLimit-Reset': String(bucket.resetEpochSec) } : {}),
         'X-DKP-Client-IP': clientIp,
         'X-Cloud-Region': 'europe-west4',
         'X-DKP-Version': 'v2.8.0-PURE-SQL-NEXT'
@@ -149,7 +265,7 @@ export default defineEventHandler(async (event) => {
       return
     }
 
-    // 5. Fallback su tabella legacy licenses (Pure SQL)
+    // 5. Fallback su tabella legacy licenses (Pure SQL, incremento atomico anti-TOCTOU)
     const licRes = await db.execute(sql`
       SELECT id, status, COALESCE(downloads_count, 0)::int AS "downloadsCount", COALESCE(max_downloads, 1000)::int AS "maxDownloads"
       FROM licenses
@@ -172,10 +288,18 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const used = Number(license.downloadsCount || 0)
     const limit = Number(license.maxDownloads || 1000)
+    const updLicRes = await db.execute(sql`
+      UPDATE licenses
+      SET downloads_count = COALESCE(downloads_count, 0) + 1
+      WHERE id = ${Number(license.id)}
+        AND status = 'active'
+        AND COALESCE(downloads_count, 0) < ${limit}
+      RETURNING downloads_count::int AS "downloadsCount";
+    `)
+    const updatedLic = extractRows(updLicRes)[0]
 
-    if (used >= limit) {
+    if (!updatedLic) {
       setResponseHeaders(event, {
         'X-RateLimit-Limit': String(limit),
         'X-RateLimit-Remaining': '0',
@@ -185,17 +309,11 @@ export default defineEventHandler(async (event) => {
       })
       throw createError({
         statusCode: 429,
-        statusMessage: `Rate limit superato! Quota mensile esaurita (${used}/${limit} req).`
+        statusMessage: `Rate limit superato! Quota mensile esaurita (${limit}/${limit} req).`
       })
     }
 
-    await db.execute(sql`
-      UPDATE licenses
-      SET downloads_count = COALESCE(downloads_count, 0) + 1
-      WHERE id = ${Number(license.id)};
-    `)
-
-    const remaining = Math.max(0, limit - (used + 1))
+    const remaining = Math.max(0, limit - Number(updatedLic.downloadsCount || 0))
     setResponseHeaders(event, {
       'X-RateLimit-Limit': String(limit),
       'X-RateLimit-Remaining': String(remaining),

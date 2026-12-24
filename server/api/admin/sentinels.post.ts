@@ -15,8 +15,7 @@ export default defineEventHandler(async (event) => {
   const roleUpper = String(user?.role || '').toUpperCase()
   const isKernelAdmin = Boolean(
     event.context.adminUser ||
-    ['ADMIN', 'SUPERADMIN', 'SUPER_ADMIN', 'KERNEL_ADMIN'].includes(roleUpper) ||
-    String(user?.username || '').toLowerCase() === 'alexdpl'
+    ['ADMIN', 'SUPERADMIN', 'SUPER_ADMIN', 'KERNEL_ADMIN'].includes(roleUpper)
   )
   if (!user || !isKernelAdmin) {
     throw createError({ statusCode: 403, statusMessage: 'Accesso riservato al Kernel Admin.' })
@@ -40,7 +39,7 @@ export default defineEventHandler(async (event) => {
       to: String(body.to || user.email || 'alex@devkernelpulse.org'),
       subject: 'Test Telemetria SMTP DKP Sentinel Network',
       category: 'security_alert',
-      recipientUsername: user.username || 'alexdpl',
+      recipientUsername: user.username || 'admin',
       sentinelName: 'sentinel_ai',
       headline: 'Canale SMTP Operativo',
       bodyMarkdown: 'Connessione SMTP verificata dal Kernel Control Plane.',

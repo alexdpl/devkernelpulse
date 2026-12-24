@@ -21,9 +21,7 @@ export const STAFF_ROLES = new Set([
   'auditor'
 ])
 
-export function resolveNormalizedRole(rawRole?: unknown, username?: unknown): string {
-  const u = String(username || '').trim().toLowerCase()
-  if (u === 'alexdpl') return 'superadmin'
+export function resolveNormalizedRole(rawRole?: unknown, _username?: unknown): string {
   const r = String(rawRole || 'user').trim().toLowerCase()
   return ALL_VALID_ROLES.has(r) ? r : 'user'
 }

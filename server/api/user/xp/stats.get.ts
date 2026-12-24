@@ -1,5 +1,5 @@
 // server/api/user/xp/stats.get.ts
-import { defineEventHandler, getCookie, setResponseHeader } from 'h3'
+import { defineEventHandler, setResponseHeader } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
@@ -8,32 +8,29 @@ function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
 }
 
+const EMPTY_STATS = { xp: 0, level: 'COMMUNITY MEMBER', nextLevelXp: 500, progress: 0 }
+
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate')
+  const sessionUser = extractDkpUserFromEvent(event)
+  const userId = Number(sessionUser?.id || 0)
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    return { success: true, authenticated: false, stats: EMPTY_STATS }
+  }
+
   const db = await getDb()
   if (!db) {
-    return { success: true, stats: { xp: 0, level: 'COMMUNITY MEMBER', nextLevelXp: 500, progress: 0 } }
+    return { success: true, authenticated: true, stats: EMPTY_STATS }
   }
 
   try {
-    const sessionUser = extractDkpUserFromEvent(event)
-    const cookieUsername = getCookie(event, 'dkp_user') || ''
-
-    const res = sessionUser?.id
-      ? await db.execute(sql`
-          SELECT COALESCE(w.xp_balance, u.xp, 0) AS xp, u.rank_tier AS "rankTier"
-          FROM users u
-          LEFT JOIN wallet w ON w.user_id = u.id
-          WHERE u.id = ${Number(sessionUser.id)}
-          LIMIT 1;
-        `)
-      : await db.execute(sql`
-          SELECT COALESCE(w.xp_balance, u.xp, 0) AS xp, u.rank_tier AS "rankTier"
-          FROM users u
-          LEFT JOIN wallet w ON w.user_id = u.id
-          WHERE LOWER(u.username) = LOWER(${cookieUsername || 'alexdpl'})
-          LIMIT 1;
-        `)
+    const res = await db.execute(sql`
+      SELECT COALESCE(w.xp_balance, u.xp, 0) AS xp, u.rank_tier AS "rankTier"
+      FROM users u
+      LEFT JOIN wallet w ON w.user_id = u.id
+      WHERE u.id = ${userId}
+      LIMIT 1;
+    `)
 
     const row = extractRows(res)[0]
     const totalXp = Number(row?.xp ?? 0)
@@ -59,17 +56,10 @@ export default defineEventHandler(async (event) => {
 
     return {
       success: true,
-      stats: {
-        xp: totalXp,
-        level: levelName,
-        nextLevelXp,
-        progress
-      }
+      authenticated: true,
+      stats: { xp: totalXp, level: levelName, nextLevelXp, progress }
     }
   } catch {
-    return {
-      success: true,
-      stats: { xp: 0, level: 'COMMUNITY MEMBER', nextLevelXp: 500, progress: 0 }
-    }
+    return { success: true, authenticated: true, stats: EMPTY_STATS }
   }
 })

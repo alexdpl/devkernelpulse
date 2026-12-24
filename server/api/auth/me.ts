@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
       username: dbUser.username,
       email: dbUser.email,
       role,
-      isAdmin: role === 'admin',
+      isAdmin: role === 'admin' || role === 'superadmin',
       avatar,
       avatarUrl: avatar,
       xp,

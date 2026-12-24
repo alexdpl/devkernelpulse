@@ -1,5 +1,5 @@
 // server/api/auth/me.get.ts
-import { defineEventHandler } from 'h3'
+import { defineEventHandler, setResponseStatus } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import {
@@ -21,11 +21,12 @@ export default defineEventHandler(async (event) => {
 
   const db = await getDb()
   if (!db) {
-    syncCrossSubdomainSessionCookie(event, tokenUser)
+    setResponseStatus(event, 503)
     return {
-      success: true,
-      authenticated: true,
-      user: tokenUser
+      success: false,
+      authenticated: false,
+      error: 'AUTH_DB_UNAVAILABLE',
+      user: null
     }
   }
 
@@ -63,7 +64,7 @@ export default defineEventHandler(async (event) => {
       username: dbUser.username,
       email: dbUser.email,
       role,
-      isAdmin: role === 'admin',
+      isAdmin: role === 'admin' || role === 'superadmin',
       avatar,
       avatarUrl: avatar,
       xp,
@@ -78,11 +79,12 @@ export default defineEventHandler(async (event) => {
       user: freshUser
     }
   } catch {
-    syncCrossSubdomainSessionCookie(event, tokenUser)
+    setResponseStatus(event, 503)
     return {
-      success: true,
-      authenticated: true,
-      user: tokenUser
+      success: false,
+      authenticated: false,
+      error: 'AUTH_DB_UNAVAILABLE',
+      user: null
     }
   }
 })

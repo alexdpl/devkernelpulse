@@ -242,7 +242,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const userId = Number(u.id)
-  const isAdmin = String(u.role || '').toUpperCase() === 'ADMIN' || String(u.username || '').toLowerCase() === 'alexdpl'
+  const isAdmin = ['ADMIN', 'SUPERADMIN', 'SUPER_ADMIN'].includes(String(u.role || '').toUpperCase())
   const customSocials = normalizeCustomSocials(u.customSocialsJson)
 
   // 0. Recupero saldo $PULSE e XP dal wallet unificato
@@ -251,7 +251,7 @@ export default defineEventHandler(async (event) => {
   try {
     const wRes = await db.execute(sql`
       SELECT COALESCE(xp_balance, 0)::int AS xp_balance, COALESCE(pulse_balance, 0)::int AS pulse_balance
-      FROM user_wallets
+      FROM wallet
       WHERE user_id = ${userId}
       LIMIT 1;
     `)

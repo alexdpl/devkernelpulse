@@ -406,7 +406,7 @@ export const nodePosts = pgTable('node_posts', {
   content: text('content').notNull(), // DKP Markdown integrato
   karmaScore: integer('karma_score').default(1).notNull(), // Upvotes - Downvotes
   commentsCount: integer('comments_count').default(0).notNull(),
-  vaultHash: varchar('vault_hash', { length: 64 }), // Integrazione Sentinel / Proof-of-Code
+  vaultHash: varchar('vault_hash', { length: 128 }), // Integrazione Sentinel / Proof-of-Code
   isPinned: boolean('is_pinned').default(false).notNull(),
   isLocked: boolean('is_locked').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),

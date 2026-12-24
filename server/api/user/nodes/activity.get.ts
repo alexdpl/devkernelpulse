@@ -1,5 +1,6 @@
 // server/api/user/nodes/activity.get.ts
-import { defineEventHandler, getQuery, getCookie, setResponseHeaders, createError } from 'h3'
+import { defineEventHandler, getQuery, setResponseHeaders, createError } from 'h3'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 
@@ -9,31 +10,23 @@ export default defineEventHandler(async (event) => {
     'Cache-Control': 'no-cache, no-store, must-revalidate'
   })
 
-  // Estrazione flessibile dell'ID utente da Context, Query o Cookie
   const query = getQuery(event)
-  const sessionCookie = getCookie(event, 'dkp_session')
-  const userIdCookie = getCookie(event, 'dkp_user_id') || getCookie(event, 'user_id')
+  const sessionUser = extractDkpUserFromEvent(event)
+  const sessionUserId = Number(sessionUser?.id || 0)
+  const ctxUserId = Number((event.context as any)?.user?.id || (event.context as any)?.auth?.user?.id || 0)
+  const queryUserId = Number(query.userId || 0)
 
-  let userId: number | null = (event.context as any).user?.id || (event.context as any).auth?.user?.id || null
+  const validQuery = Number.isSafeInteger(queryUserId) && queryUserId > 0 ? queryUserId : null
+  const validSession = Number.isSafeInteger(sessionUserId) && sessionUserId > 0 ? sessionUserId : null
+  const validCtx = Number.isSafeInteger(ctxUserId) && ctxUserId > 0 ? ctxUserId : null
+  const userId = validQuery ?? validSession ?? validCtx
 
-  if (!userId && query.userId) {
-    userId = Number(query.userId)
-  }
-
-  if (!userId && sessionCookie) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(sessionCookie))
-      if (parsed?.id) userId = Number(parsed.id)
-    } catch (_) {}
-  }
-
-  if (!userId && userIdCookie) {
-    userId = parseInt(userIdCookie, 10)
-  }
-
-  // Fallback ad ID 1 se l'utente non è autenticato in dev/test
-  if (!userId || isNaN(userId)) {
-    userId = 1
+  if (!userId) {
+    return {
+      success: true,
+      authenticated: false,
+      data: { threads: [], comments: [] }
+    }
   }
 
   try {

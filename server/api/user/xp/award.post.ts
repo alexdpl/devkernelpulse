@@ -1,44 +1,60 @@
 // server/api/user/xp/award.post.ts
-import { defineEventHandler, readBody, getCookie, createError } from 'h3'
-import { eq, sql } from 'drizzle-orm'
+import { defineEventHandler, readBody, createError } from 'h3'
 import { getDb } from '~~/server/utils/db'
-import { users, xpTransactions } from '~~/drizzle/schema'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
+import { grantUserXp } from '~~/server/utils/dkpGamification'
+
+const MAX_AWARD_ABS = 100000
 
 export default defineEventHandler(async (event) => {
-  const username = getCookie(event, 'dkp_user') || 'alexdpl'
-  const db = await getDb()
-
-  const body = await readBody(event)
-  const { amount, points, actionType, action, description } = body || {}
-
-  const numAmount = Number(amount ?? points ?? 0)
-  const resolvedAction = String(action || actionType || description || '').trim()
-
-  if (!numAmount || !resolvedAction) {
-    throw createError({ statusCode: 400, statusMessage: 'Parametri amount/points e action/actionType obbligatori' })
+  const sessionUser = extractDkpUserFromEvent(event)
+  const sessionUserId = Number(sessionUser?.id || 0)
+  if (!Number.isSafeInteger(sessionUserId) || sessionUserId <= 0) {
+    throw createError({ statusCode: 401, statusMessage: 'Autenticazione richiesta.' })
+  }
+  if (!isServerSuperAdmin(sessionUser)) {
+    throw createError({ statusCode: 403, statusMessage: 'Solo un amministratore puo assegnare XP manualmente.' })
   }
 
-  try {
-    const userRecords = await db.select().from(users).where(eq(users.username, username)).limit(1)
-    const userId = userRecords.length > 0 ? userRecords[0].id : 1
+  const db = await getDb()
+  if (!db) {
+    throw createError({ statusCode: 503, statusMessage: 'Database Neon non disponibile.' })
+  }
 
-    await db.insert(xpTransactions).values({
-      userId,
-      action: description ? `${resolvedAction}: ${description}` : resolvedAction,
-      points: numAmount
+  const body = (await readBody(event).catch(() => ({}))) || {}
+  const { userId: rawTargetUserId, amount, points, actionType, action, description } = body
+
+  const targetUserId = rawTargetUserId !== undefined ? Number(rawTargetUserId) : sessionUserId
+  if (!Number.isSafeInteger(targetUserId) || targetUserId <= 0) {
+    throw createError({ statusCode: 400, statusMessage: 'userId non valido.' })
+  }
+
+  const numAmount = Math.trunc(Number(amount ?? points ?? 0))
+  const resolvedAction = String(action || actionType || description || '').trim()
+
+  if (!Number.isFinite(numAmount) || numAmount === 0 || Math.abs(numAmount) > MAX_AWARD_ABS || !resolvedAction) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Parametri amount/points (diverso da 0, max +-100000) e action/actionType obbligatori.'
     })
+  }
 
-    await db.update(users)
-      .set({ xp: sql`COALESCE(${users.xp}, 0) + ${numAmount}` })
-      .where(eq(users.id, userId))
+  const finalAction = description && description !== resolvedAction
+    ? `${resolvedAction}: ${String(description).trim()}`
+    : resolvedAction
 
-    return {
-      success: true,
-      message: `Assegnati +${numAmount} XP con successo`,
-      data: { userId, points: numAmount, action: resolvedAction }
-    }
-  } catch (error: any) {
-    console.error('[XP AWARD ERROR]:', error)
-    return { success: false, error: error.message || 'Errore durante l\'assegnazione degli XP' }
+  const wallet = await grantUserXp(db, {
+    userId: targetUserId,
+    points: numAmount,
+    action: finalAction,
+    sourceType: 'admin',
+    trackStreak: false
+  })
+
+  return {
+    success: true,
+    message: `Assegnati ${numAmount > 0 ? `+${numAmount}` : numAmount} XP con successo`,
+    data: { userId: targetUserId, points: numAmount, action: finalAction, wallet }
   }
 })

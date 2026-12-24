@@ -1,10 +1,11 @@
 // server/api/user/keys/generate.post.ts
 import { defineEventHandler, readBody, createError } from 'h3'
-import { randomBytes, scryptSync } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
 import { isServerSuperAdmin } from '~~/server/utils/rbac'
+import { hashDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 
 const MAX_ACTIVE_KEYS_PER_USER = 5
 
@@ -105,69 +106,52 @@ export default defineEventHandler(async (event) => {
       );
     `).catch(() => null)
 
-    // 3. Controllo quota massima chiavi attive per utente (escluso Admin)
-    if (!isDbAdmin) {
-      const countRes = await db.execute(sql`
-        SELECT COUNT(*)::int AS total
-        FROM api_keys
-        WHERE user_id = ${userId} AND status = 'ACTIVE';
-      `)
-      const activeCount = Number(extractRows(countRes)[0]?.total || 0)
+    await db.execute(sql`
+      CREATE INDEX IF NOT EXISTS idx_api_keys_prefix_status ON api_keys (key_prefix, status);
+    `).catch(() => null)
 
-      if (activeCount >= MAX_ACTIVE_KEYS_PER_USER) {
-        throw createError({
-          statusCode: 429,
-          statusMessage: `Hai raggiunto il limite massimo di ${MAX_ACTIVE_KEYS_PER_USER} API Key attive. Revocane una prima di crearne una nuova.`
-        })
-      }
-    }
-
-    // 4. Generazione sicura del token in chiaro e del relativo hash scrypt
+    // 3. Generazione sicura del token in chiaro, prefisso selettivo (16 char) e hash scrypt unificato (N=32768)
     const rawSecret = randomBytes(32).toString('hex')
     const fullApiKey = `dkp_live_${rawSecret}`
-    const keyPrefix = fullApiKey.slice(0, 9) // 'dkp_live_' -> allineato a cronAuth.ts
+    const keyPrefix = fullApiKey.slice(0, 16)
     const keyMasked = `${fullApiKey.slice(0, 12)}...${fullApiKey.slice(-4)}`
+    const hashedKey = hashDkpApiKey(fullApiKey)
 
-    const salt = randomBytes(16).toString('hex')
-    const derivedKey = scryptSync(fullApiKey, salt, 64).toString('hex')
-    const hashedKey = `${salt}:${derivedKey}`
-
-    const insertRes = await db.execute(sql`
-      INSERT INTO api_keys (
-        user_id,
-        name,
-        key_prefix,
-        key_masked,
-        key_hash,
-        role,
-        status,
-        usage_count,
-        created_at
-      )
-      VALUES (
-        ${userId},
-        ${keyName},
-        ${keyPrefix},
-        ${keyMasked},
-        ${hashedKey},
-        ${safeRole},
-        'ACTIVE',
-        0,
-        NOW()
-      )
-      RETURNING
-        id,
-        user_id AS "userId",
-        name,
-        key_prefix AS "keyPrefix",
-        key_masked AS "keyMasked",
-        role,
-        status,
-        usage_count AS "usageCount",
-        created_at AS "createdAt";
-    `)
+    // 4. Insert atomico con cap chiavi attive anti-TOCTOU (escluso Admin)
+    const insertRes = isDbAdmin
+      ? await db.execute(sql`
+          INSERT INTO api_keys (
+            user_id, name, key_prefix, key_masked, key_hash, role, status, usage_count, created_at
+          )
+          VALUES (
+            ${userId}, ${keyName}, ${keyPrefix}, ${keyMasked}, ${hashedKey}, ${safeRole}, 'ACTIVE', 0, NOW()
+          )
+          RETURNING
+            id, user_id AS "userId", name, key_prefix AS "keyPrefix", key_masked AS "keyMasked",
+            role, status, usage_count AS "usageCount", created_at AS "createdAt";
+        `)
+      : await db.execute(sql`
+          INSERT INTO api_keys (
+            user_id, name, key_prefix, key_masked, key_hash, role, status, usage_count, created_at
+          )
+          SELECT
+            ${userId}, ${keyName}, ${keyPrefix}, ${keyMasked}, ${hashedKey}, ${safeRole}, 'ACTIVE', 0, NOW()
+          WHERE (
+            SELECT COUNT(*)::int FROM api_keys
+            WHERE user_id = ${userId} AND UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
+          ) < ${MAX_ACTIVE_KEYS_PER_USER}
+          RETURNING
+            id, user_id AS "userId", name, key_prefix AS "keyPrefix", key_masked AS "keyMasked",
+            role, status, usage_count AS "usageCount", created_at AS "createdAt";
+        `)
 
     const insertedKey = extractRows(insertRes)[0]
+    if (!insertedKey) {
+      throw createError({
+        statusCode: 429,
+        statusMessage: `Hai raggiunto il limite massimo di ${MAX_ACTIVE_KEYS_PER_USER} API Key attive. Revocane una prima di crearne una nuova.`
+      })
+    }
 
     return {
       success: true,

@@ -37,9 +37,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Thread non trovato.' })
   }
 
-  const username = String(sessionUser.username || '').toLowerCase()
   const role = String(sessionUser.role || '').toLowerCase()
-  const isAdmin = Boolean(sessionUser.isAdmin || sessionUser.is_admin || username === 'alexdpl' || role === 'admin')
+  const isAdmin = Boolean(sessionUser.isAdmin || sessionUser.is_admin || role === 'admin' || role === 'superadmin')
   const isAuthor = Number(sessionUser.id) === Number(post.authorId)
 
   if (!isAdmin && !isAuthor) {

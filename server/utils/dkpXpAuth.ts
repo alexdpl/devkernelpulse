@@ -1,5 +1,6 @@
 import { getHeader, getCookie, parseCookies } from 'h3'
 import { neon } from '@neondatabase/serverless'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 export interface DkpAuthIdentity {
   id: number
@@ -65,67 +66,36 @@ export async function resolveAuthenticatedDkpUser(event: any): Promise<DkpAuthId
   if (!sql) return null
 
   const cookies = parseCookies(event) || {}
-  const sessionCookieRaw = cookies.dkp_session || getCookie(event, 'dkp_session')
   const tokenCookie = cookies.dkp_token || cookies.dkp_auth_token || getCookie(event, 'dkp_token')
-  const userCookie = cookies.dkp_user || getCookie(event, 'dkp_user')
 
   const authHeader = String(getHeader(event, 'authorization') || '').trim()
   const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
     ? authHeader.slice(7).trim()
     : ''
   const customToken = String(getHeader(event, 'x-dkp-token') || '').trim()
-  const customUserHeader = String(getHeader(event, 'x-dkp-user') || '').trim()
 
-  // A. Sessione JSON nel cookie dkp_session
-  if (sessionCookieRaw) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(sessionCookieRaw))
-      if (parsed?.id && Number(parsed.id) > 0) {
-        const rows = await sql.query(
-          'SELECT id, username, email, role FROM users WHERE id = $1 LIMIT 1',
-          [Number(parsed.id)]
-        ).catch(() => [])
-        if (rows[0]) {
-          return {
-            id: Number(rows[0].id),
-            username: String(rows[0].username),
-            email: rows[0].email ? String(rows[0].email) : undefined,
-            role: rows[0].role ? String(rows[0].role) : undefined,
-            source: 'cookie:dkp_session'
-          }
-        }
+  // A. Sessione firmata verificata (rimosso JSON non firmato da cookie dkp_session)
+  const signedSession = extractDkpUserFromEvent(event)
+  if (signedSession?.id && Number(signedSession.id) > 0) {
+    const rows = await sql.query(
+      'SELECT id, username, email, role FROM users WHERE id = $1 LIMIT 1',
+      [Number(signedSession.id)]
+    ).catch(() => [])
+    if (rows[0]) {
+      return {
+        id: Number(rows[0].id),
+        username: String(rows[0].username),
+        email: rows[0].email ? String(rows[0].email) : undefined,
+        role: rows[0].role ? String(rows[0].role) : undefined,
+        source: 'signed_session'
       }
-    } catch {}
+    }
   }
 
   // B. Token JWT / Session / API Key (Authorization Bearer, x-dkp-token, cookie dkp_token)
   const candidateTokens = [bearerToken, customToken, tokenCookie].filter(Boolean)
   for (const tok of candidateTokens) {
-    // 1. Verifica se e' un payload JSON/Base64 firmato con userId/id
-    if (tok.includes('.')) {
-      const parts = tok.split('.')
-      for (const part of parts) {
-        try {
-          const decoded = JSON.parse(Buffer.from(part, 'base64url').toString('utf8'))
-          const uid = Number(decoded?.id || decoded?.userId || decoded?.sub || 0)
-          if (uid > 0) {
-            const rows = await sql.query(
-              'SELECT id, username, email, role FROM users WHERE id = $1 LIMIT 1',
-              [uid]
-            ).catch(() => [])
-            if (rows[0]) {
-              return {
-                id: Number(rows[0].id),
-                username: String(rows[0].username),
-                email: rows[0].email ? String(rows[0].email) : undefined,
-                role: rows[0].role ? String(rows[0].role) : undefined,
-                source: 'jwt_payload'
-              }
-            }
-          }
-        } catch {}
-      }
-    }
+    // 1. Rimossa decodifica JWT non verificata crittograficamente (fail-closed)
 
     // 2. Verifica su tabella api_keys tramite SHA-256
     if (tok.startsWith('dkp_')) {
@@ -135,10 +105,10 @@ export async function resolveAuthenticatedDkpUser(event: any): Promise<DkpAuthId
         `SELECT u.id, u.username, u.email, u.role
          FROM api_keys k
          JOIN users u ON u.id = k.user_id
-         WHERE (k.key_hash = $1 OR k.key_prefix = $2)
+         WHERE k.key_hash = $1
            AND UPPER(COALESCE(k.status, 'ACTIVE')) = 'ACTIVE'
          LIMIT 1`,
-        [keyHash, tok.slice(0, 12)]
+        [keyHash]
       ).catch(() => [])
       if (keyRows[0]) {
         return {
@@ -152,49 +122,7 @@ export async function resolveAuthenticatedDkpUser(event: any): Promise<DkpAuthId
     }
   }
 
-  // C. Header x-dkp-user o cookie dkp_user (JSON o username)
-  const userHints = [customUserHeader, userCookie].filter(Boolean)
-  for (const hint of userHints) {
-    let username = hint
-    let uid = 0
-    if (hint.startsWith('{')) {
-      try {
-        const parsed = JSON.parse(hint)
-        uid = Number(parsed?.id || 0)
-        username = String(parsed?.username || '').trim()
-      } catch {}
-    }
-    if (uid > 0) {
-      const rows = await sql.query(
-        'SELECT id, username, email, role FROM users WHERE id = $1 LIMIT 1',
-        [uid]
-      ).catch(() => [])
-      if (rows[0]) {
-        return {
-          id: Number(rows[0].id),
-          username: String(rows[0].username),
-          email: rows[0].email ? String(rows[0].email) : undefined,
-          role: rows[0].role ? String(rows[0].role) : undefined,
-          source: 'header_or_cookie_uid'
-        }
-      }
-    }
-    if (username) {
-      const rows = await sql.query(
-        'SELECT id, username, email, role FROM users WHERE LOWER(username) = LOWER($1) LIMIT 1',
-        [username]
-      ).catch(() => [])
-      if (rows[0]) {
-        return {
-          id: Number(rows[0].id),
-          username: String(rows[0].username),
-          email: rows[0].email ? String(rows[0].email) : undefined,
-          role: rows[0].role ? String(rows[0].role) : undefined,
-          source: 'header_or_cookie_username'
-        }
-      }
-    }
-  }
+  // C. Header x-dkp-user / cookie dkp_user non firmati rimossi (fail-closed)
 
   return null
 }

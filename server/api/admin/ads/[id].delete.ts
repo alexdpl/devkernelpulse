@@ -16,7 +16,7 @@ function requireAdminSession(event: H3Event) {
   }
   const username = String(verified.username || '').trim()
   const role = String(verified.role || 'user').trim().toLowerCase()
-  const isAdmin = role === 'admin' || username.toLowerCase() === 'alexdpl'
+  const isAdmin = role === 'admin' || role === 'superadmin'
   if (!isAdmin) {
     throw createError({ statusCode: 403, statusMessage: 'Accesso riservato agli amministratori.' })
   }

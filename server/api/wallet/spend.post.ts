@@ -1,76 +1,102 @@
 // server/api/wallet/spend.post.ts
-import { defineEventHandler, readBody, getHeader, createError } from 'h3'
-import { sql, eq } from 'drizzle-orm'
+import { defineEventHandler, readBody, createError } from 'h3'
+import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { users, pulseTransactions } from '~~/server/db/schema'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import {
+  BOUNTY_REWARDS_CATALOG,
+  ensureDkpGamificationSchema,
+  ensureUserWallet,
+  grantUserBadge
+} from '~~/server/utils/dkpGamification'
 
-// Catalogo Prezzi interno
-const PULSE_STORE = {
-  'BADGE_PRO': { cost: 50, type: 'profile_badge', value: 'badge-pro-gold' },
-  'COLOR_NEON': { cost: 30, type: 'name_color', value: '#00dc82' },
-  'BOOST_SHOWCASE': { cost: 100, type: 'boost', duration: '24h' }
+const LEGACY_PERKS: Record<string, { type: 'profile_badge' | 'name_color' | 'boost'; value?: string; duration?: string }> = {
+  BADGE_PRO: { type: 'profile_badge', value: 'badge-pro-gold' },
+  COLOR_NEON: { type: 'name_color', value: '#00dc82' },
+  BOOST_SHOWCASE: { type: 'boost', duration: '48h' }
+}
+
+function extractRows(res: any): any[] {
+  return Array.isArray(res) ? res : (res?.rows || [])
+}
+
+function toSlug(name: string): string {
+  return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
 
 export default defineEventHandler(async (event) => {
-  // 1. Validazione sessione (Esempio tramite cookie o auth header)
-  const authHeader = getHeader(event, 'authorization')
-  if (!authHeader) throw createError({ statusCode: 401, statusMessage: 'Non autorizzato' })
-  
-  // Simuliamo l'ID utente (nella realtà lo estrai dal token/sessione decodificata)
-  const userId = 1 // Sostituisci con la logica di estrazione sessione
+  const sessionUser = extractDkpUserFromEvent(event)
+  const userId = Number(sessionUser?.id || 0)
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    throw createError({ statusCode: 401, statusMessage: 'Effettua il login per spendere $PULSE.' })
+  }
 
-  const body = await readBody(event)
-  const { itemId } = body // Es: 'COLOR_NEON'
+  const body = (await readBody(event).catch(() => ({}))) || {}
+  const itemId = String(body?.itemId || '').trim()
+  const perk = LEGACY_PERKS[itemId]
+  const catalogItem: any = BOUNTY_REWARDS_CATALOG.find((c: any) => c.id === itemId)
 
-  if (!itemId || !PULSE_STORE[itemId as keyof typeof PULSE_STORE]) {
+  if (!perk || !catalogItem) {
     throw createError({ statusCode: 400, statusMessage: 'Articolo non valido o inesistente' })
   }
 
-  const item = PULSE_STORE[itemId as keyof typeof PULSE_STORE]
+  const costPulse = Math.max(1, Math.trunc(Number(catalogItem.costPulse || 0)))
   const db = await getDb()
+  if (!db) {
+    throw createError({ statusCode: 500, statusMessage: 'Database Neon non disponibile.' })
+  }
 
-  // 2. Controllo Saldo
-  const userResult = await db.select({ pulseBalance: users.pulseBalance }).from(users).where(eq(users.id, userId)).limit(1)
-  const user = userResult[0]
+  await ensureDkpGamificationSchema(db)
+  await ensureUserWallet(db, userId)
 
-  if (!user || user.pulseBalance < item.cost) {
-    throw createError({ 
-      statusCode: 403, 
-      statusMessage: `Saldo insufficiente. Costo: ${item.cost} $PULSE. Saldo attuale: ${user?.pulseBalance || 0} $PULSE.` 
+  // Decurtazione atomica su wallet con guardia anti-saldo negativo
+  const deductRes = await db.execute(sql`
+    UPDATE wallet
+    SET pulse_balance = pulse_balance - ${costPulse}, updated_at = NOW()
+    WHERE user_id = ${userId} AND pulse_balance >= ${costPulse}
+    RETURNING pulse_balance;
+  `)
+  const updatedWallet = extractRows(deductRes)[0]
+  if (!updatedWallet) {
+    throw createError({
+      statusCode: 402,
+      statusMessage: `Saldo $PULSE insufficiente. Costo: ${costPulse} $PULSE.`
     })
   }
 
-  // 3. Transazione (Scala $PULSE e applica il Perk)
-  try {
-    // A. Sottrai i $PULSE
-    await db.update(users)
-      .set({ pulseBalance: sql`${users.pulseBalance} - ${item.cost}` })
-      .where(eq(users.id, userId))
+  const nextBalance = Number(updatedWallet.pulse_balance || 0)
 
-    // B. Applica la modifica estetica (se applicabile)
-    if (item.type === 'name_color') {
-      await db.update(users).set({ nameColor: item.value }).where(eq(users.id, userId))
-    } else if (item.type === 'profile_badge') {
-      await db.update(users).set({ profileBadge: item.value }).where(eq(users.id, userId))
-    }
-    // (Se è un boost showcase, andrai ad aggiornare la tabella dei progetti)
+  await db.execute(sql`
+    UPDATE users SET pulse_balance = ${nextBalance} WHERE id = ${userId};
+  `).catch(() => null)
 
-    // C. Registra la ricevuta nel Ledger
-    await db.insert(pulseTransactions).values({
+  if (perk.type === 'name_color' && perk.value) {
+    await db.execute(sql`
+      UPDATE users SET name_color = ${perk.value} WHERE id = ${userId};
+    `).catch(() => null)
+  } else if (perk.type === 'profile_badge' && perk.value) {
+    await db.execute(sql`
+      UPDATE users SET profile_badge = ${perk.value} WHERE id = ${userId};
+    `).catch(() => null)
+  }
+
+  if (catalogItem.badgeName) {
+    await grantUserBadge(db, {
       userId,
-      amount: -item.cost,
-      txType: `SPEND_${item.type.toUpperCase()}`,
-      description: `Acquisto store interno: ${itemId}`
-    })
+      badgeSlugOrId: toSlug(String(catalogItem.badgeName)),
+      reason: `Acquisto store interno: ${catalogItem.title}`
+    }).catch(() => null)
+  }
 
-    return { 
-      success: true, 
-      message: `Acquisto confermato! Hai speso ${item.cost} $PULSE.`,
-      newBalance: user.pulseBalance - item.cost
-    }
+  await db.execute(sql`
+    INSERT INTO pulse_transactions (user_id, amount, tx_type, description)
+    VALUES (${userId}, ${-costPulse}, ${`SPEND_${perk.type.toUpperCase()}`}, ${String(catalogItem.title)});
+  `).catch(() => null)
 
-  } catch (err: any) {
-    console.error('Errore Wallet:', err)
-    throw createError({ statusCode: 500, statusMessage: 'Errore durante la transazione' })
+  return {
+    success: true,
+    message: `Acquisto confermato! Hai speso ${costPulse} $PULSE.`,
+    newBalance: nextBalance,
+    pulseBalance: nextBalance
   }
 })

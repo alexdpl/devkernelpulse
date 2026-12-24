@@ -67,6 +67,12 @@ export class BlockchainService {
     `).catch(() => null)
 
     await db.execute(sql`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_dkp_vault_block_number_uniq ON dkp_vault_ledger (block_number);
+    `).catch((err: any) => {
+      console.warn('[VAULT] Impossibile creare indice unico block_number:', err?.message || err)
+    })
+
+    await db.execute(sql`
       ALTER TABLE node_posts ADD COLUMN IF NOT EXISTS vault_hash VARCHAR(128);
     `).catch(() => null)
 
@@ -110,29 +116,59 @@ export class BlockchainService {
     const { entityType, entityId, title, content } = params
     const contentHash = computeContentHash(entityType, entityId, title, content)
 
-    const lastBlockRes = await db.execute(sql`
-      SELECT block_number, vault_hash
-      FROM dkp_vault_ledger
-      ORDER BY block_number DESC, id DESC
-      LIMIT 1;
-    `)
-    const lastBlock = extractRows(lastBlockRes)[0]
+    let blockNumber = 0
+    let previousHash = '0'.repeat(64)
+    let vaultHash = ''
+    let merkleRoot = ''
+    let notarizedAt: string | Date = new Date().toISOString()
+    let committed = false
 
-    const blockNumber = lastBlock ? Number(lastBlock.block_number) + 1 : 1
-    const previousHash = lastBlock?.vault_hash || '0'.repeat(64)
-    const vaultHash = sha256(`${blockNumber}:${previousHash}:${contentHash}`)
-    const merkleRoot = sha256(`${contentHash}:${vaultHash}`)
+    // Serializzazione ottimistica compatibile con neon-http: UNIQUE(block_number) + retry su conflitto/23505
+    const MAX_ATTEMPTS = 8
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const lastBlockRes = await db.execute(sql`
+        SELECT block_number, vault_hash
+        FROM dkp_vault_ledger
+        ORDER BY block_number DESC, id DESC
+        LIMIT 1;
+      `)
+      const lastBlock = extractRows(lastBlockRes)[0]
 
-    const insertedRes = await db.execute(sql`
-      INSERT INTO dkp_vault_ledger (
-        block_number, entity_type, entity_id, content_hash, previous_hash, vault_hash, merkle_root, status
-      )
-      VALUES (
-        ${blockNumber}, ${entityType}, ${entityId}, ${contentHash}, ${previousHash}, ${vaultHash}, ${merkleRoot}, 'VERIFIED'
-      )
-      RETURNING notarized_at;
-    `)
-    const notarizedAt = extractRows(insertedRes)[0]?.notarized_at || new Date().toISOString()
+      blockNumber = lastBlock ? Number(lastBlock.block_number) + 1 : 1
+      previousHash = lastBlock?.vault_hash || '0'.repeat(64)
+      vaultHash = sha256(`${blockNumber}:${previousHash}:${contentHash}`)
+      merkleRoot = sha256(`${contentHash}:${vaultHash}`)
+
+      try {
+        const insertedRes = await db.execute(sql`
+          INSERT INTO dkp_vault_ledger (
+            block_number, entity_type, entity_id, content_hash, previous_hash, vault_hash, merkle_root, status
+          )
+          SELECT
+            ${blockNumber}, ${entityType}, ${entityId}, ${contentHash}, ${previousHash}, ${vaultHash}, ${merkleRoot}, 'VERIFIED'
+          WHERE COALESCE((SELECT MAX(block_number) FROM dkp_vault_ledger), 0) + 1 = ${blockNumber}
+          RETURNING notarized_at;
+        `)
+        const inserted = extractRows(insertedRes)[0]
+        if (inserted) {
+          notarizedAt = inserted.notarized_at || new Date().toISOString()
+          committed = true
+          break
+        }
+      } catch (err: any) {
+        const pgCode = err?.code || err?.cause?.code
+        if (pgCode !== '23505') throw err
+      }
+
+      if (attempt < MAX_ATTEMPTS) {
+        const jitterMs = 10 + Math.floor(Math.random() * 30) * attempt
+        await new Promise((resolve) => setTimeout(resolve, jitterMs))
+      }
+    }
+
+    if (!committed) {
+      throw new Error('[VAULT] Impossibile appendere il blocco al ledger per elevata contesa concorrente.')
+    }
 
     if (entityType === 'forum') {
       await db.execute(sql`
@@ -245,10 +281,12 @@ export class BlockchainService {
       const blogTable = await this.resolveBlogTable(db)
       if (!blogTable) return { verified: false, status: 'NOT_NOTARIZED', postTitle: null, proof: null }
 
-      const blogRes = targetId > 0
-        ? await db.execute(sql.raw(`SELECT * FROM ${blogTable} WHERE id = ${targetId} LIMIT 1;`))
+      const blogTblIdent = sql.identifier(blogTable)
+      const safeTargetId = Number.isSafeInteger(targetId) && targetId > 0 ? targetId : 0
+      const blogRes = safeTargetId > 0
+        ? await db.execute(sql`SELECT * FROM ${blogTblIdent} WHERE id = ${safeTargetId} LIMIT 1;`)
         : params.slug
-          ? await db.execute(sql.raw(`SELECT * FROM ${blogTable} WHERE slug = '${String(params.slug).replace(/'/g, "''")}' LIMIT 1;`))
+          ? await db.execute(sql`SELECT * FROM ${blogTblIdent} WHERE slug = ${String(params.slug).trim()} LIMIT 1;`)
           : null
 
       const article = extractRows(blogRes)[0]

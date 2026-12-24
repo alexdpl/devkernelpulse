@@ -161,7 +161,7 @@ const handleSend = async () => {
         message: userText,
         mode: selectedMode.value,
         history: contextHistory,
-        userId: currentUser.value?.id || 1,
+        userId: currentUser.value?.id || undefined,
         username: userName.value,
         role: userRole.value
       }
@@ -182,17 +182,6 @@ const handleSend = async () => {
     })
 
     if (isLogged.value && xpEarned > 0) {
-      if (!res?.xpAwardedInBackend) {
-        await $fetch('/api/user/xp/award', {
-          method: 'POST',
-          body: {
-            amount: xpEarned,
-            actionType: 'CHAT_NEXUS',
-            description: 'Interazione con Pulse Nexus v2.8-NEXT'
-          }
-        }).catch(() => {})
-      }
-
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('dkp:xp_updated'))
       }
