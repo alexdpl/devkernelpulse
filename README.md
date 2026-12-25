@@ -6,7 +6,7 @@
 
 ## Core Architecture (v2.8.0 Pure SQL Next)
 - **Pure SQL Engine**: Direct parameterized SQL queries on Neon PostgreSQL; zero legacy \/api/v2.5/\ routes.
-- **Official SDK**: \@devkernelpulse/sdk@2.8.0\ (see \sdk/README.md\).
+- **Official SDK**: \@devkernelpulse/sdk@2.8.1\ (see \sdk/README.md\).
 - **Sentinel SAST & Grammar**: Passive real-time grammar/code auditing in \DkpEditor.vue\ and \/api/tools/sentinel-scan\.
 - **SaaS Shop & Mail Nexus**: Stripe checkout/webhooks, \dkp_live_...\ API keys, and SMTP/Resend Mail Nexus.
 

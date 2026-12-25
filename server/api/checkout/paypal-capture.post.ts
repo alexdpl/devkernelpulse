@@ -5,22 +5,28 @@ import { generateLicenseKey } from '~~/server/utils/license'
 import { sendOrderReceiptEmail } from '~~/server/utils/orderReceipt'
 import { fulfillXpPackIfApplicable } from '~~/server/utils/fulfillXpPack'
 
-async function getPayPalAccessToken() {
-  const clientId = process.env.PAYPAL_CLIENT_ID
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET
-  const mode = process.env.PAYPAL_MODE || 'sandbox'
+function getPayPalConfig() {
+  const clientId = String(process.env.PAYPAL_CLIENT_ID || '').trim()
+  const clientSecret = String(process.env.PAYPAL_CLIENT_SECRET || '').trim()
+  const mode = String(process.env.PAYPAL_MODE || 'sandbox').trim().toLowerCase()
+  if (!clientId || !clientSecret) {
+    throw createError({ statusCode: 503, statusMessage: 'Credenziali PayPal non configurate sul server.' })
+  }
   const baseUrl = mode === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com'
+  return { clientId, clientSecret, baseUrl }
+}
 
-  const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64')
-  const res: any = await $fetch(`${baseUrl}/v1/oauth2/token`, {
+async function getPayPalAccessToken() {
+  const { clientId, clientSecret, baseUrl } = getPayPalConfig()
+  const auth = Buffer.from(clientId + ':' + clientSecret).toString('base64')
+  const res: any = await $fetch(baseUrl + '/v1/oauth2/token', {
     method: 'POST',
     headers: {
-      'Authorization': `Basic ${auth}`,
+      'Authorization': 'Basic ' + auth,
       'Content-Type': 'application/x-www-form-urlencoded'
     },
     body: 'grant_type=client_credentials'
   })
-
   return { token: res.access_token, baseUrl }
 }
 
@@ -33,80 +39,89 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 400, statusMessage: 'ID Ordine PayPal mancante o non valido.' })
     }
 
-    const { token, baseUrl } = await getPayPalAccessToken()
+    getPayPalConfig()
+    const db = await getDb()
+    if (!db) {
+      throw createError({ statusCode: 503, statusMessage: 'Database non disponibile.' })
+    }
 
-    const captureData: any = await $fetch(`${baseUrl}/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}/capture`, {
+    // Verifica ordine nel DB PRIMA di eseguire la capture verso PayPal
+    const existingRes: any = await db.execute(sql`
+      SELECT id, amount, status FROM orders
+      WHERE payment_intent_id = ${paypalOrderId}
+        AND payment_provider = 'paypal'
+      LIMIT 1;
+    `)
+    const existingOrder = existingRes?.rows?.[0] || existingRes?.[0]
+    if (!existingOrder) {
+      throw createError({ statusCode: 404, statusMessage: 'Ordine PayPal non trovato.' })
+    }
+    if (existingOrder.status === 'completed') {
+      return { success: true, status: 'ALREADY_COMPLETED', alreadyProcessed: true }
+    }
+    if (existingOrder.status !== 'pending') {
+      return { success: false, status: 'ORDER_NOT_PENDING' }
+    }
+
+    const { token, baseUrl } = await getPayPalAccessToken()
+    const captureData: any = await $fetch(baseUrl + '/v2/checkout/orders/' + encodeURIComponent(paypalOrderId) + '/capture', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${token}`,
+        'Authorization': 'Bearer ' + token,
         'Content-Type': 'application/json'
       }
     })
 
     if (captureData.status === 'COMPLETED') {
-      const db = await getDb()
-      if (db) {
-        const pendingRes: any = await db.execute(sql`
-          SELECT id, amount FROM orders
-          WHERE payment_intent_id = ${paypalOrderId}
-            AND payment_provider = 'paypal'
-            AND status = 'pending'
-          LIMIT 1;
-        `)
-        const pendingOrder = pendingRes?.rows?.[0] || pendingRes?.[0]
-        if (!pendingOrder) {
-          return { success: false, status: 'ORDER_NOT_PENDING' }
-        }
+      const capture = captureData.purchase_units?.[0]?.payments?.captures?.[0]
+      const capturedCurrency = String(capture?.amount?.currency_code || '').toUpperCase()
+      const capturedValue = Number(capture?.amount?.value)
+      if (!Number.isFinite(capturedValue) || capturedCurrency !== 'EUR' || Math.abs(Number(existingOrder.amount) - capturedValue) > 0.01) {
+        throw createError({ statusCode: 400, statusMessage: 'Importo o valuta PayPal non coerenti con l’ordine.' })
+      }
 
-        const capture = captureData.purchase_units?.[0]?.payments?.captures?.[0]
-        const capturedCurrency = String(capture?.amount?.currency_code || '').toUpperCase()
-        const capturedValue = Number(capture?.amount?.value)
-        if (!Number.isFinite(capturedValue) || capturedCurrency !== 'EUR' || Math.abs(Number(pendingOrder.amount) - capturedValue) > 0.01) {
-          throw createError({ statusCode: 400, statusMessage: 'Importo o valuta PayPal non coerenti con l’ordine.' })
-        }
+      const orderResult: any = await db.execute(sql`
+        UPDATE orders
+        SET status = 'completed', updated_at = NOW()
+        WHERE id = ${existingOrder.id}
+          AND status = 'pending'
+        RETURNING id, customer_email, product_id, product_name, amount;
+      `)
 
-        const orderResult: any = await db.execute(sql`
-          UPDATE orders
-          SET status = 'completed', updated_at = NOW()
-          WHERE id = ${pendingOrder.id}
-            AND status = 'pending'
-          RETURNING id, customer_email, product_id, product_name, amount;
-        `)
+      const order = orderResult?.rows?.[0] || orderResult?.[0]
+      if (!order) {
+        return { success: true, status: 'ALREADY_COMPLETED', alreadyProcessed: true }
+      }
 
-        const order = orderResult?.rows?.[0] || orderResult?.[0]
+      const prefix = String(order.product_id || '').includes('crawler') ? 'CRW' : 'DKP'
+      const licenseKey = generateLicenseKey(prefix)
 
-        if (order) {
-          const prefix = String(order.product_id || '').includes('crawler') ? 'CRW' : 'DKP'
-          const licenseKey = generateLicenseKey(prefix)
+      await db.execute(sql`
+        INSERT INTO licenses (order_id, license_key, customer_email, product_id, status, max_downloads)
+        VALUES (${order.id}, ${licenseKey}, ${order.customer_email}, ${order.product_id}, 'active', 10);
+      `)
 
-          await db.execute(sql`
-            INSERT INTO licenses (order_id, license_key, customer_email, product_id, status, max_downloads)
-            VALUES (${order.id}, ${licenseKey}, ${order.customer_email}, ${order.product_id}, 'active', 10);
-          `)
+      await fulfillXpPackIfApplicable(db, {
+        productId: String(order.product_id || '').trim(),
+        customerEmail: String(order.customer_email || '').trim(),
+        paymentRef: paypalOrderId
+      }).catch((xpErr: any) => console.warn('[PAYPAL XP FULFILL WARN]:', xpErr?.message))
 
-          await fulfillXpPackIfApplicable(db, {
-            productId: String(order.product_id || '').trim(),
-            customerEmail: String(order.customer_email || '').trim(),
-            paymentRef: paypalOrderId
-          }).catch((xpErr: any) => console.warn('[PAYPAL XP FULFILL WARN]:', xpErr?.message))
+      await sendOrderReceiptEmail({
+        customerEmail: order.customer_email,
+        orderId: order.id,
+        productId: order.product_id,
+        productName: order.product_name || order.product_id,
+        amountEur: Number(order.amount || 0),
+        provider: 'paypal',
+        billingCycle: 'one_time',
+        licenseKey
+      }).catch((mailErr: any) => console.warn('[PAYPAL RECEIPT MAIL WARN]:', mailErr?.message))
 
-          await sendOrderReceiptEmail({
-            customerEmail: order.customer_email,
-            orderId: order.id,
-            productId: order.product_id,
-            productName: order.product_name || order.product_id,
-            amountEur: Number(order.amount || 0),
-            provider: 'paypal',
-            billingCycle: 'one_time',
-            licenseKey
-          }).catch((mailErr: any) => console.warn('[PAYPAL RECEIPT MAIL WARN]:', mailErr?.message))
-
-          return {
-            success: true,
-            status: 'COMPLETED',
-            licenseKey
-          }
-        }
+      return {
+        success: true,
+        status: 'COMPLETED',
+        licenseKey
       }
     }
 

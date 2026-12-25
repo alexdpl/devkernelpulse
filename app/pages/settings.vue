@@ -6,7 +6,7 @@ import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 useDkpSeo({
   title: 'Impostazioni Kernel, API Keys & Sentinel Network — DevKernelPulse v2.8.0',
   description:
-    "Gestisci chiavi API dkp_live_..., stato del Sentinel Network (DocKeeper, ArchGuard), SDK v2.8.0 e preferenze account DevKernelPulse.",
+    "Gestisci chiavi API dkp_live_..., stato del Sentinel Network (DocKeeper, ArchGuard), SDK v2.8.1 e preferenze account DevKernelPulse.",
   noindex: true,
   canonicalPath: '/settings'
 })
@@ -80,7 +80,7 @@ onMounted(() => {
 <template>
   <DkpLayout
     title="API Keys, Sentinel Status & Settings"
-    subtitle="Gestione chiavi dkp_live_..., integrazioni AI Sentinel Network© e documentazione SDK v2.8.0"
+    subtitle="Gestione chiavi dkp_live_..., integrazioni AI Sentinel Network© e documentazione SDK v2.8.1"
     :show-sidebar-ads="true"
   >
     <div class="max-w-5xl mx-auto py-6 pb-20 px-4 sm:px-6 flex flex-col gap-6 font-sans">
@@ -106,7 +106,7 @@ onMounted(() => {
         </h1>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
           Configura le tue chiavi live <code class="text-emerald-400 font-mono">dkp_live_...</code> per autenticare il
-          <strong class="text-cyan-300">Nexus API Explorer©</strong>, lo <strong class="text-emerald-400">SDK v2.8.0</strong> e gli agenti autonomi del
+          <strong class="text-cyan-300">Nexus API Explorer©</strong>, lo <strong class="text-emerald-400">SDK v2.8.1</strong> e gli agenti autonomi del
           <strong class="text-violet-300">Sentinel Network©</strong> governati dal contratto <code class="text-amber-300 font-mono">BEMYAGENT.md</code>.
         </p>
 

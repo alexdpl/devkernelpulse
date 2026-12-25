@@ -3,6 +3,7 @@ import { defineEventHandler, getRequestHeader, readBody } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { getTrustedClientIp } from '~~/server/utils/clientIp'
 
 export interface ActiveSessionRecord {
   sessionKey: string
@@ -105,13 +106,7 @@ export default defineEventHandler(async (event) => {
     return { ok: true, skipped: 'bot' }
   }
 
-  const cfIp = getRequestHeader(event, 'cf-connecting-ip')
-  const forwarded = getRequestHeader(event, 'x-forwarded-for')
-  const realIp = getRequestHeader(event, 'x-real-ip')
-  const socketIp = event.node?.req?.socket?.remoteAddress
-  const ip = String(cfIp || forwarded?.split(',')[0] || realIp || socketIp || '127.0.0.1')
-    .replace(/^::ffff:/, '')
-    .trim()
+  const ip = getTrustedClientIp(event).replace(/^::ffff:/, '').trim() || 'unknown'
 
   const user = resolveUser(event)
   const isAuthenticated = Boolean(user?.id)

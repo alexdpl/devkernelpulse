@@ -123,7 +123,7 @@ useDkpSeo({
 
         <div class="inline-flex items-center gap-3 mb-4 flex-wrap justify-center font-mono relative z-10">
           <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 text-xs font-extrabold px-3.5 py-1 rounded-full">
-            @devkernelpulse/sdk v2.8.0 &bull; v2.8.0-PURE-SQL-NEXT
+            @devkernelpulse/sdk v2.8.1 &bull; v2.8.0-PURE-SQL-NEXT
           </span>
           <span class="bg-purple-500/15 text-purple-300 border border-purple-500/40 text-xs font-extrabold px-3.5 py-1 rounded-full">
             Sentinel AI v2.8 Active

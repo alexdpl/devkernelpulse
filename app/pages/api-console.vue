@@ -12,20 +12,10 @@ useHead({
 
 const { getMainUrl } = useDomain()
 
-// Stato Utente / Admin
-const user = ref({
-  username: 'alexdpl',
-  role: 'admin', // 'admin' | 'user'
-  requestsUsed: 742,
-  requestsLimit: 1000
-})
-
-const isAdmin = computed(() => user.value.role === 'admin')
-
-const usagePercentage = computed(() => {
-  if (isAdmin.value) return 0
-  return Math.min(100, Math.round((user.value.requestsUsed / user.value.requestsLimit) * 100))
-})
+// Stato Utente Reale da Sessione
+const { currentUser } = useAuthCore()
+const isAuthenticated = computed(() => Number(currentUser.value?.id || 0) > 0)
+const isAdmin = computed(() => String(currentUser.value?.role || '').toUpperCase() === 'ADMIN')
 
 // 🔑 Gestione Chiavi API Reali da Neon DB (Pure SQL)
 const { data: keysResponse, refresh: refreshKeys, pending: isLoadingKeys } = await useFetch<any>('/api/user/keys', {
@@ -34,15 +24,19 @@ const { data: keysResponse, refresh: refreshKeys, pending: isLoadingKeys } = awa
 })
 
 const apiKeys = computed(() => keysResponse.value?.data || [])
+const activeKeysCount = computed(() => apiKeys.value.filter((k: any) => k?.status === 'ACTIVE').length)
+const totalRecordedCalls = computed(() =>
+  apiKeys.value.reduce((acc: number, k: any) => acc + Number(k?.usageCount || 0), 0)
+)
 
 const copiedKeyId = ref<number | null>(null)
 const newlyCreatedSecret = ref<{ id: number; key: string } | null>(null)
-const realLatency = ref<number | string>(12)
-const memoryMb = ref<number>(42)
-const uptimeSec = ref<number>(0) // 👈 Corretto: rimosso 'font-mono' dal tipo TS
-const serverStatus = ref<string>('HEALTHY')
-const totalCallsCount = ref<string>('28,490')
-const errorRate = ref<string>('0.01%')
+const realLatency = ref<number | null>(null)
+const memoryMb = ref<number | null>(null)
+const uptimeSec = ref<number | null>(null)
+const serverStatus = ref<string>('CHECKING')
+const dbBadge = ref<string>('UNKNOWN')
+const dbLatencyMs = ref<number | null>(null)
 
 // ⚡ Misura Telemetria e Latenza Reale Nitro Engine v2.8
 async function fetchTelemetryData() {
@@ -50,15 +44,24 @@ async function fetchTelemetryData() {
   const startTime = performance.now()
   try {
     const healthData: any = await $fetch('/api/public/health')
-    const elapsed = Math.round(performance.now() - startTime)
-    realLatency.value = elapsed > 0 ? elapsed : 9
-    if (healthData?.status) serverStatus.value = healthData.status
-
-    const metricsData: any = await $fetch('/api/public/metrics')
-    if (metricsData?.memoryUsageMb) memoryMb.value = metricsData.memoryUsageMb
-    if (metricsData?.uptimeSeconds) uptimeSec.value = metricsData.uptimeSeconds
+    realLatency.value = Math.max(1, Math.round(performance.now() - startTime))
+    serverStatus.value = String(healthData?.status || 'UNKNOWN')
+    if (healthData?.database) dbBadge.value = String(healthData.database)
   } catch {
-    realLatency.value = 14
+    realLatency.value = null
+    serverStatus.value = 'UNAVAILABLE'
+  }
+
+  try {
+    const metricsData: any = await $fetch('/api/public/metrics')
+    memoryMb.value = typeof metricsData?.memoryUsageMb === 'number' ? metricsData.memoryUsageMb : null
+    uptimeSec.value = typeof metricsData?.uptimeSeconds === 'number' ? metricsData.uptimeSeconds : null
+    if (metricsData?.database?.badge) dbBadge.value = String(metricsData.database.badge)
+    dbLatencyMs.value = typeof metricsData?.database?.latencyMs === 'number' ? metricsData.database.latencyMs : null
+  } catch {
+    memoryMb.value = null
+    uptimeSec.value = null
+    dbLatencyMs.value = null
   }
 }
 
@@ -180,18 +183,21 @@ onMounted(() => {
 
           <template v-else>
             <div class="flex items-center justify-between text-xs">
-              <span class="text-slate-400 font-bold">Consumo Mese:</span>
-              <strong class="text-white font-mono">{{ user.requestsUsed.toLocaleString() }} / {{ user.requestsLimit.toLocaleString() }} req</strong>
-              <span class="bg-sky-500/20 text-sky-400 text-[10px] font-bold px-2 py-0.5 rounded font-mono">{{ usagePercentage }}%</span>
+              <span class="text-slate-400 font-bold">Chiavi Attive:</span>
+              <strong class="text-white font-mono">{{ isAuthenticated ? activeKeysCount : 'Login richiesto' }}</strong>
             </div>
 
-            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-              <div class="h-full bg-emerald-400 transition-all duration-300" :style="{ width: `${usagePercentage}%` }"></div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400 font-bold">Chiamate Registrate:</span>
+              <strong class="text-sky-400 font-mono">{{ totalRecordedCalls.toLocaleString('it-IT') }} req</strong>
             </div>
 
-            <button class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-2 rounded-lg transition-all cursor-pointer font-mono" @click="user.role = 'admin'">
-              🚀 Upgrade a Pro (100k req/m)
-            </button>
+            <NuxtLink
+              to="/shop"
+              class="w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-2 rounded-lg transition-all no-underline font-mono"
+            >
+              🚀 Piani API su DKP Shop
+            </NuxtLink>
           </template>
         </div>
       </header>
@@ -216,38 +222,38 @@ onMounted(() => {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <!-- CARD 1: CIANO -->
           <div class="bg-gradient-to-br from-cyan-500/5 to-[#080d1a] border border-cyan-500/30 rounded-2xl p-5 flex flex-col justify-between hover:border-cyan-500/60 transition-all shadow-lg group">
-            <span class="text-xs font-bold text-slate-400 font-mono uppercase">Chiamate Totali (30 gg)</span>
+            <span class="text-xs font-bold text-slate-400 font-mono uppercase">Chiamate Chiavi Utente</span>
             <div class="text-3xl font-black text-cyan-400 my-2 font-mono group-hover:scale-105 transition-transform">
-              {{ totalCallsCount }}
+              {{ totalRecordedCalls.toLocaleString('it-IT') }}
             </div>
-            <span class="text-xs font-bold text-cyan-400 font-mono">▲ +12% rispetto al mese scorso</span>
+            <span class="text-xs font-bold text-cyan-400 font-mono">Totale usage_count su {{ apiKeys.length }} chiavi</span>
           </div>
 
           <!-- CARD 2: VERDE NEON -->
           <div class="bg-gradient-to-br from-emerald-500/5 to-[#080d1a] border border-emerald-500/30 rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-500/60 transition-all shadow-lg group">
-            <span class="text-xs font-bold text-slate-400 font-mono uppercase">Latenza Media API</span>
+            <span class="text-xs font-bold text-slate-400 font-mono uppercase">Latenza Endpoint Health</span>
             <div class="text-3xl font-black text-emerald-400 my-2 font-mono group-hover:scale-105 transition-transform">
-              {{ realLatency }} ms
+              {{ realLatency !== null ? realLatency + ' ms' : 'N/D' }}
             </div>
-            <span class="text-xs font-bold text-emerald-400 font-mono">⚡ Nitro v2.8 Pure SQL Optimal</span>
+            <span class="text-xs font-bold text-emerald-400 font-mono">Misura diretta /api/public/health</span>
           </div>
 
           <!-- CARD 3: VIOLETTO -->
           <div class="bg-gradient-to-br from-purple-500/5 to-[#080d1a] border border-purple-500/30 rounded-2xl p-5 flex flex-col justify-between hover:border-purple-500/60 transition-all shadow-lg group">
             <span class="text-xs font-bold text-slate-400 font-mono uppercase">RAM Heap &amp; Uptime</span>
             <div class="text-3xl font-black text-purple-400 my-2 font-mono group-hover:scale-105 transition-transform">
-              {{ memoryMb }} MB
+              {{ memoryMb !== null ? memoryMb + ' MB' : 'N/D' }}
             </div>
-            <span class="text-xs font-bold text-purple-300 font-mono">🟢 {{ serverStatus }} (Uptime: {{ uptimeSec }}s)</span>
+            <span class="text-xs font-bold text-purple-300 font-mono">{{ serverStatus }} (Uptime: {{ uptimeSec !== null ? uptimeSec + 's' : 'N/D' }})</span>
           </div>
 
           <!-- CARD 4: ORO GOLD -->
           <div class="bg-gradient-to-br from-amber-500/5 to-[#080d1a] border border-amber-500/30 rounded-2xl p-5 flex flex-col justify-between hover:border-amber-500/60 transition-all shadow-lg group">
-            <span class="text-xs font-bold text-slate-400 font-mono uppercase">Tasso Errori (4xx / 5xx)</span>
+            <span class="text-xs font-bold text-slate-400 font-mono uppercase">Stato Database Neon</span>
             <div class="text-3xl font-black text-amber-400 my-2 font-mono group-hover:scale-105 transition-transform">
-              {{ errorRate }}
+              {{ dbBadge }}
             </div>
-            <span class="text-xs font-bold text-amber-400 font-mono">Monitoraggio errori 4xx / 5xx</span>
+            <span class="text-xs font-bold text-amber-400 font-mono">Ping SQL: {{ dbLatencyMs !== null ? dbLatencyMs + ' ms' : 'N/D' }}</span>
           </div>
         </div>
       </section>

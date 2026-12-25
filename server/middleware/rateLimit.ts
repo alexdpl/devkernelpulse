@@ -90,7 +90,7 @@ async function consumeRateLimitBucket(
     if (Math.random() < 0.01) {
       db.execute(sql`
         DELETE FROM dkp_rate_limit_buckets
-        WHERE window_start < NOW() - INTERVAL '1 hour';
+        WHERE window_start < NOW() - INTERVAL '2 hours';
       `).catch(() => null)
     }
     return {

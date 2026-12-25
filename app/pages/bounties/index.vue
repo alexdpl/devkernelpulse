@@ -1,6 +1,6 @@
 <!-- app/pages/bounties/index.vue -->
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
@@ -12,9 +12,7 @@ useDkpSeo({
 const { currentUser } = useAuthCore()
 
 const isAdmin = computed(
-  () =>
-    String(currentUser.value?.role || '').toUpperCase() === 'ADMIN' ||
-    String(currentUser.value?.username || '').toLowerCase() === 'alexdpl'
+  () => String(currentUser.value?.role || '').toUpperCase() === 'ADMIN'
 )
 
 function isGithubUrl(rawUrl?: string | null): boolean {
@@ -78,121 +76,14 @@ const { data: response, pending, error: bountyError, refresh: refreshBounties } 
   refresh: async () => {}
 }))
 
-const expandedBountiesCatalog = [
-  {
-    github_issue_id: 'issue-101',
-    repo_name: 'devkernelpulse/nitro-engine',
-    title: 'Ottimizzazione Latenza SSE & Streaming Telemetria Live',
-    reward_pulse: 150,
-    reward_xp: 300,
-    difficulty: 'Hard',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/101',
-    tags: ['Nuxt 3', 'SSE', 'Nitro']
-  },
-  {
-    github_issue_id: 'issue-88',
-    repo_name: 'devkernelpulse/vault-sdk',
-    title: 'Supporto Notarizzazione Hash SHA3-256 & Merkle Proof nel Vault',
-    reward_pulse: 110,
-    reward_xp: 220,
-    difficulty: 'Medium',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/88',
-    tags: ['Crypto', 'TypeScript', 'Vault']
-  },
-  {
-    github_issue_id: 'issue-74',
-    repo_name: 'devkernelpulse/ai-scanner',
-    title: 'Fix Parsificazione AST per File Vue SFC & Script Setup',
-    reward_pulse: 60,
-    reward_xp: 120,
-    difficulty: 'Easy',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/74',
-    tags: ['Vue 3', 'AST', 'Parser']
-  },
-  {
-    github_issue_id: 'issue-112',
-    repo_name: 'devkernelpulse/dkp-cli',
-    title: 'Implementazione CLI Command per Audit SAST Automatico Pre-Commit',
-    reward_pulse: 130,
-    reward_xp: 250,
-    difficulty: 'Medium',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/112',
-    tags: ['Node.js', 'CLI', 'Security']
-  },
-  {
-    github_issue_id: 'issue-119',
-    repo_name: 'devkernelpulse/pure-sql-core',
-    title: 'Query Planner Index Hint & Connection Pooling Zero-Lock su Neon DB',
-    reward_pulse: 220,
-    reward_xp: 450,
-    difficulty: 'Expert',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/119',
-    tags: ['PostgreSQL', 'Neon', 'Pure-SQL']
-  },
-  {
-    github_issue_id: 'issue-124',
-    repo_name: 'devkernelpulse/ads-telemetry',
-    title: 'Anti-Bot CTR Filter & Deduplicazione Impressioni Edge',
-    reward_pulse: 140,
-    reward_xp: 280,
-    difficulty: 'Hard',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/124',
-    tags: ['Edge', 'Anti-Fraud', 'Ads']
-  },
-  {
-    github_issue_id: 'issue-131',
-    repo_name: 'devkernelpulse/mcp-bridge',
-    title: 'Connettore MCP Server per Verifica Certificati Vault da IDE AI',
-    reward_pulse: 180,
-    reward_xp: 360,
-    difficulty: 'Hard',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/131',
-    tags: ['MCP', 'AI Agents', 'SDK']
-  },
-  {
-    github_issue_id: 'issue-137',
-    repo_name: 'devkernelpulse/wasm-sandbox',
-    title: 'Isolamento Deterministico Snippet Untrusted in WebAssembly',
-    reward_pulse: 260,
-    reward_xp: 520,
-    difficulty: 'Expert',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/137',
-    tags: ['WASM', 'Rust', 'Sandbox']
-  },
-  {
-    github_issue_id: 'issue-142',
-    repo_name: 'devkernelpulse/docs-hub',
-    title: 'Esempi Interattivi API Key Rotation & Webhook HMAC Signature',
-    reward_pulse: 55,
-    reward_xp: 110,
-    difficulty: 'Easy',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/142',
-    tags: ['Docs', 'HMAC', 'REST']
-  },
-  {
-    github_issue_id: 'issue-149',
-    repo_name: 'devkernelpulse/edge-waf',
-    title: 'Rate Limiter Sliding-Window Distribuito per Endpoint Pubblici',
-    reward_pulse: 95,
-    reward_xp: 190,
-    difficulty: 'Medium',
-    url: 'https://github.com/alexdpl/devkernelpulse/issues/149',
-    tags: ['WAF', 'Security', 'Nitro']
-  }
-]
-
 const bounties = computed(() => {
-  const raw = response.value?.bounties
-  if (Array.isArray(raw) && raw.length > 0) {
-    const existingIds = new Set(raw.map((b: any) => String(b.github_issue_id || b.id)))
-    const merged = [
-      ...raw,
-      ...expandedBountiesCatalog.filter((item) => !existingIds.has(item.github_issue_id))
-    ]
-    return merged
-  }
-  return expandedBountiesCatalog
+  const raw = (response.value as any)?.bounties
+  return Array.isArray(raw) ? raw : []
 })
+
+const bountyApiFailed = computed(() =>
+  Boolean(bountyError.value) || (response.value !== null && (response.value as any)?.success === false)
+)
 
 // Filtri Bounty
 const selectedDifficulty = ref<'All' | 'Easy' | 'Medium' | 'Hard' | 'Expert'>('All')
@@ -220,26 +111,54 @@ const filteredBounties = computed(() => {
 const claimingId = ref<string | null>(null)
 const claimedIds = ref<string[]>([])
 
+watch(
+  () => (response.value as any)?.claimedIds,
+  (ids) => {
+    if (Array.isArray(ids)) {
+      claimedIds.value = Array.from(new Set([...claimedIds.value, ...ids.map((x: any) => String(x))]))
+    }
+  },
+  { immediate: true }
+)
+
 async function claimBounty(bounty: any) {
   const id = String(bounty.github_issue_id || bounty.id)
   if (claimedIds.value.includes(id)) return
 
+  if (!currentUser.value?.id) {
+    triggerToast('Effettua il login per prendere in carico questa bounty.', 'error')
+    return
+  }
+
   claimingId.value = id
   try {
-    await $fetch('/api/bounties/claim', {
+    const res: any = await $fetch('/api/bounties/claim', {
       method: 'POST',
       body: {
         bountyId: id,
         repoName: bounty.repo_name,
         title: bounty.title,
-        rewardPulse: bounty.reward_pulse
+        url: isGithubUrl(bounty.url) ? bounty.url : ''
       }
-    }).catch(() => null)
+    })
 
-    claimedIds.value.push(id)
+    if (!res?.success) {
+      throw new Error(res?.message || 'Richiesta di claim non confermata dal server.')
+    }
+
+    if (!claimedIds.value.includes(id)) {
+      claimedIds.value.push(id)
+    }
     triggerToast(
-      `🎯 Bounty "${String(bounty.title).slice(0, 32)}..." accettata! Invia la PR su GitHub per ricevere +${bounty.reward_pulse} $PULSE.`
+      `🎯 Bounty "${String(bounty.title).slice(0, 32)}..." presa in carico! Invia la PR su GitHub per la verifica.`
     )
+  } catch (err: any) {
+    const msg =
+      err?.data?.statusMessage ||
+      err?.data?.message ||
+      err?.message ||
+      'Impossibile prendere in carico la bounty in questo momento.'
+    triggerToast(msg, 'error')
   } finally {
     claimingId.value = null
   }
@@ -610,8 +529,12 @@ onUnmounted(() => {
             <span class="animate-spin mr-2">⚡</span> Sincronizzazione rete Bounties...
           </div>
 
-          <div v-else-if="bountyError" class="p-6 bg-red-950/40 text-red-300 rounded-3xl border border-red-800 text-center text-sm font-bold">
-            ✕ Errore durante il caricamento delle issue di rete.
+          <div v-else-if="bountyApiFailed" class="p-6 bg-red-950/40 text-red-300 rounded-3xl border border-red-800 text-center text-sm font-bold">
+            ✕ Errore durante il caricamento delle bounties dal server. Riprova con Sync.
+          </div>
+
+          <div v-else-if="bounties.length === 0" class="p-12 text-center text-slate-400 bg-[#090d16] rounded-3xl border border-slate-800 text-sm">
+            Nessuna issue live disponibile da GitHub in questo momento. Riprova più tardi con Sync.
           </div>
 
           <div v-else-if="filteredBounties.length === 0" class="p-12 text-center text-slate-500 bg-[#090d16] rounded-3xl border border-slate-800 italic text-sm">
@@ -639,6 +562,7 @@ onUnmounted(() => {
                 </div>
 
                 <a
+                  v-if="isGithubUrl(bounty.url)"
                   :href="bounty.url"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -646,6 +570,12 @@ onUnmounted(() => {
                 >
                   {{ bounty.title }}
                 </a>
+                <span
+                  v-else
+                  class="text-white font-extrabold text-sm leading-snug"
+                >
+                  {{ bounty.title }}
+                </span>
 
                 <!-- TAGS & DIFFICOLTÀ -->
                 <div class="flex flex-wrap gap-1.5 mt-1">

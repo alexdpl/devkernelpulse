@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { getDb } from './db'
 
-export type VaultEntityType = 'forum' | 'blog'
+export type VaultEntityType = 'forum' | 'blog' | 'sentinel_scan'
 
 export interface VaultProofRecord {
   blockNumber: number
@@ -108,13 +108,17 @@ export class BlockchainService {
       entityId: number
       title: string
       content: string
+      contentHashOverride?: string
     }
   ): Promise<VaultProofRecord> {
     const db = dbInstance || (await getDb())
     await this.ensureSchema(db)
 
-    const { entityType, entityId, title, content } = params
-    const contentHash = computeContentHash(entityType, entityId, title, content)
+    const { entityType, entityId, title, content, contentHashOverride } = params
+    const contentHash =
+      contentHashOverride && /^[a-f0-9]{64}$/i.test(contentHashOverride)
+        ? contentHashOverride.toLowerCase()
+        : computeContentHash(entityType, entityId, title, content)
 
     let blockNumber = 0
     let previousHash = '0'.repeat(64)

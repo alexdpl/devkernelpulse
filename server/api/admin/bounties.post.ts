@@ -6,6 +6,16 @@ function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
 }
 
+function isValidHttpUrl(raw: string): boolean {
+  if (!raw) return true
+  try {
+    const parsed = new URL(raw)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
   const action = String(body?.action || 'create')
@@ -21,9 +31,14 @@ export default defineEventHandler(async (event) => {
     const difficulty = ['EASY', 'MEDIUM', 'HARD', 'CRITICAL'].includes(String(body?.difficulty))
       ? String(body.difficulty)
       : 'MEDIUM'
-    const rewardEur = Math.max(0, Number(body?.rewardEur || 100))
-    const rewardXp = Math.max(50, Number(body?.rewardXp || 300))
+    const rawRewardEur = Number(body?.rewardEur)
+    const rewardEur = Number.isFinite(rawRewardEur) ? Math.max(0, Math.round(rawRewardEur)) : 100
+    const rawRewardXp = Number(body?.rewardXp)
+    const rewardXp = Number.isFinite(rawRewardXp) ? Math.max(50, Math.round(rawRewardXp)) : 300
     const repoUrl = String(body?.repoUrl || '').trim()
+    if (!isValidHttpUrl(repoUrl)) {
+      throw createError({ statusCode: 400, statusMessage: 'repoUrl deve essere un URL http:// o https:// valido' })
+    }
     const description = String(body?.description || '').trim()
 
     const inserted = await db.execute(sql`
@@ -51,7 +66,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const id = Number(body?.id)
-  if (!id || Number.isNaN(id)) {
+  if (!Number.isSafeInteger(id) || id <= 0) {
     throw createError({ statusCode: 400, statusMessage: 'ID bounty non valido' })
   }
 

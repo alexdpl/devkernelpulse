@@ -1,5 +1,6 @@
 // server/middleware/sentinel-shield.ts
-import { defineEventHandler, getRequestURL, getMethod, readBody, createError, getRequestIP } from 'h3'
+import { defineEventHandler, getRequestURL, getMethod, readBody, createError } from 'h3'
+import { getTrustedClientIp } from '~~/server/utils/clientIp'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { inspectPayloadWithSentinelShield } from '~~/server/utils/sentinelPromptShield'
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event) => {
   try {
     const db = await getDb()
     if (db) {
-      const clientIp = getRequestIP(event, { xForwardedFor: true }) || 'unknown'
+      const clientIp = getTrustedClientIp(event)
       if (!sentinelSecSchemaReady) {
         let ddlOk = true
         await db.execute(sql`

@@ -6,6 +6,8 @@ import { getDb } from '~~/server/utils/db'
 import { apiLogs } from '~~/server/db/schema'
 import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 import { BlockchainService } from '~~/server/utils/blockchainService'
+import { getTrustedClientIp } from '~~/server/utils/clientIp'
+import { extractDkpUserFromEvent } from '~~/server/utils/session'
 
 interface SentinelFinding {
   id: string
@@ -17,8 +19,11 @@ interface SentinelFinding {
   remediation: string
 }
 
-const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000
+const RATE_LIMIT_WINDOW_SEC = 60 * 60
+const RATE_LIMIT_WINDOW_MS = RATE_LIMIT_WINDOW_SEC * 1000
+const MAX_MEMORY_BUCKETS = 5000
 const memoryWindowBuckets = new Map<string, { count: number; resetAt: number }>()
+let sharedRlSchemaReady = false
 
 const TIER_HOURLY_LIMITS: Record<string, number> = {
   GUEST: 5,
@@ -42,8 +47,17 @@ function verifyKeyHash(rawKey: string, storedKeyHash: string): boolean {
   return computedHash === storedHash
 }
 
-function checkRateLimit(bucketKey: string, limit: number): { allowed: boolean; remaining: number; resetEpochSec: number } {
+function checkMemoryRateLimitFallback(bucketKey: string, limit: number): { allowed: boolean; remaining: number; resetEpochSec: number; backend: 'memory-fallback' } {
   const now = Date.now()
+  if (memoryWindowBuckets.size >= MAX_MEMORY_BUCKETS) {
+    for (const [k, v] of memoryWindowBuckets.entries()) {
+      if (now >= v.resetAt) memoryWindowBuckets.delete(k)
+    }
+    if (memoryWindowBuckets.size >= MAX_MEMORY_BUCKETS) {
+      const oldestKey = memoryWindowBuckets.keys().next().value
+      if (oldestKey !== undefined) memoryWindowBuckets.delete(oldestKey)
+    }
+  }
   let entry = memoryWindowBuckets.get(bucketKey)
   if (!entry || now >= entry.resetAt) {
     entry = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }
@@ -53,14 +67,69 @@ function checkRateLimit(bucketKey: string, limit: number): { allowed: boolean; r
     return {
       allowed: false,
       remaining: 0,
-      resetEpochSec: Math.ceil(entry.resetAt / 1000)
+      resetEpochSec: Math.ceil(entry.resetAt / 1000),
+      backend: 'memory-fallback'
     }
   }
   entry.count += 1
   return {
     allowed: true,
     remaining: Math.max(0, limit - entry.count),
-    resetEpochSec: Math.ceil(entry.resetAt / 1000)
+    resetEpochSec: Math.ceil(entry.resetAt / 1000),
+    backend: 'memory-fallback'
+  }
+}
+
+async function consumeSharedHourlyRateLimit(
+  db: any,
+  rawBucketKey: string,
+  limit: number
+): Promise<{ allowed: boolean; remaining: number; resetEpochSec: number; backend: 'postgres' | 'memory-fallback' }> {
+  const bucketKey = rawBucketKey.length <= 150
+    ? rawBucketKey
+    : 'sentinel_scan:h:' + sha256Hex(rawBucketKey).slice(0, 48)
+
+  if (!db) {
+    return checkMemoryRateLimitFallback(bucketKey, limit)
+  }
+
+  try {
+    if (!sharedRlSchemaReady) {
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS dkp_rate_limit_buckets (
+          bucket_key VARCHAR(160) NOT NULL,
+          window_start TIMESTAMPTZ NOT NULL,
+          count INTEGER NOT NULL DEFAULT 1,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (bucket_key, window_start)
+        );
+      `)
+      sharedRlSchemaReady = true
+    }
+
+    const nowMs = Date.now()
+    const windowStartMs = Math.floor(nowMs / RATE_LIMIT_WINDOW_MS) * RATE_LIMIT_WINDOW_MS
+    const windowStartIso = new Date(windowStartMs).toISOString()
+    const resetEpochSec = Math.ceil((windowStartMs + RATE_LIMIT_WINDOW_MS) / 1000)
+
+    const res: any = await db.execute(sql`
+      INSERT INTO dkp_rate_limit_buckets (bucket_key, window_start, count, updated_at)
+      VALUES (${bucketKey}, ${windowStartIso}::timestamptz, 1, NOW())
+      ON CONFLICT (bucket_key, window_start)
+      DO UPDATE SET count = dkp_rate_limit_buckets.count + 1, updated_at = NOW()
+      RETURNING count::int AS count;
+    `)
+    const row = (Array.isArray(res) ? res : (res?.rows || []))[0]
+    const count = Number(row?.count || 1)
+    return {
+      allowed: count <= limit,
+      remaining: Math.max(0, limit - count),
+      resetEpochSec,
+      backend: 'postgres'
+    }
+  } catch (err: any) {
+    console.warn('[SENTINEL-SCAN RL] Fallback memory bucket:', err?.message || err)
+    return checkMemoryRateLimitFallback(bucketKey, limit)
   }
 }
 
@@ -147,6 +216,16 @@ function runStaticSastEngine(code: string, language: string): SentinelFinding[] 
     if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('#')) return
     for (const rule of rules) {
       if (rule.pattern.test(lineText)) {
+        if (rule.id === 'XSS-DOM-04') {
+          if (trimmed.startsWith('<!--')) continue
+          const hasInnerOrDangerous = /(?:\.innerHTML\s*=|dangerouslySetInnerHTML)/i.test(lineText)
+          const hasVHtml = /v-html\s*=/i.test(lineText)
+          const safeInner = hasInnerOrDangerous && !/dangerouslySetInnerHTML/i.test(lineText) &&
+            /\.innerHTML\s*=\s*(?:DOMPurify\.sanitize|sanitizeHtml|escapeHtml)\s*\(/i.test(lineText)
+          const safeVHtml = hasVHtml && /v-html\s*=\s*["']sanitized[A-Za-z0-9_]*["']/i.test(lineText)
+          const isLineSafe = (hasInnerOrDangerous && hasVHtml) ? (safeInner && safeVHtml) : hasInnerOrDangerous ? safeInner : safeVHtml
+          if (isLineSafe) continue
+        }
         findings.push({
           id: `${rule.id}-L${idx + 1}`,
           cwe: rule.cwe,
@@ -169,89 +248,55 @@ async function notarizeProofOfSafety(db: any, payload: {
   score: number
   grade: string
   language: string
+  ownerUserId: number
 }) {
-  await BlockchainService.ensureSchema(db)
-
-  const latestRes: any = await db.execute(sql`
-    SELECT block_number, vault_hash
-    FROM dkp_vault_ledger
-    ORDER BY id DESC
-    LIMIT 1
-  `)
-  const latestRow = (Array.isArray(latestRes) ? latestRes : (latestRes?.rows || []))[0]
-  const nextBlock = Number(latestRow?.block_number || 1000) + 1
-  const previousHash = String(latestRow?.vault_hash || '0'.repeat(64))
-
   const entityId = parseInt(payload.artifactHash.slice(0, 7), 16) || 1
   const contentHash = sha256Hex(`${payload.artifactHash}:${payload.reportHash}:${payload.score}:${payload.grade}`)
-  const vaultHash = sha256Hex(`sentinel_scan:${nextBlock}:${contentHash}:${previousHash}`)
-  const merkleRoot = sha256Hex(`${contentHash}:${vaultHash}`)
 
-  await db.execute(sql`
-    INSERT INTO dkp_vault_ledger (
-      block_number, entity_type, entity_id, content_hash, previous_hash, vault_hash, merkle_root, status
-    )
-    VALUES (
-      ${nextBlock},
-      'sentinel_scan',
-      ${entityId},
-      ${contentHash},
-      ${previousHash},
-      ${vaultHash},
-      ${merkleRoot},
-      'VERIFIED'
-    )
-    ON CONFLICT (vault_hash) DO NOTHING
-  `)
-
-  const metaJson = JSON.stringify({
-    certificateType: 'PROOF_OF_SAFETY_V1',
-    blockNumber: nextBlock,
-    merkleRoot,
-    score: payload.score,
-    grade: payload.grade,
-    language: payload.language,
-    artifactSha256: payload.artifactHash
+  const proof = await BlockchainService.notarizeEntity(db, {
+    entityType: 'sentinel_scan',
+    entityId,
+    title: `[Scan Attestation] ${payload.language.toUpperCase()} (${payload.grade} ${payload.score}/100)`,
+    content: `${payload.artifactHash}:${payload.reportHash}`,
+    contentHashOverride: contentHash
   })
 
-  try {
-    const vaultNodeRes: any = await db.execute(sql`
-      SELECT id FROM nodes WHERE slug = 'blockchain-vault' LIMIT 1
-    `)
-    const vaultNodeRow = (Array.isArray(vaultNodeRes) ? vaultNodeRes : (vaultNodeRes?.rows || []))[0]
-    if (vaultNodeRow?.id) {
-      const nodeId = Number(vaultNodeRow.id)
-      const postTitle = '[Scan Attestation #' + nextBlock + '] ' + payload.language.toUpperCase() + ' (' + payload.grade + ' ' + payload.score + '/100)'
-      const postBody = 'Certificazione SHA-256 generata da Sentinel Scan\n\n- Block: #' + nextBlock + '\n- Vault Hash: `' + vaultHash + '`\n- Merkle Root: `' + merkleRoot + '`'
-      await db.execute(sql`
-        INSERT INTO node_posts (node_id, author_id, title, content, vault_hash, vault_block_number)
-        VALUES (${nodeId}, 1, ${postTitle}, ${postBody}, ${vaultHash}, ${nextBlock})
-      `).catch(() => null)
-    }
-  } catch {}
-
-  await db.execute(sql`
-    INSERT INTO vault_certs (user_id, tool_type, title, hash, metadata)
-    VALUES (
-      1,
-      'sentinel-scan',
-      ${'Sentinel Scan [' + payload.grade + ' - ' + payload.score + '/100] (' + payload.language.toUpperCase() + ')'},
-      ${vaultHash},
-      ${metaJson}::jsonb
-    )
-  `).catch(() => null)
+  if (Number.isSafeInteger(payload.ownerUserId) && payload.ownerUserId > 0) {
+    const metaJson = JSON.stringify({
+      certificateType: 'PROOF_OF_SAFETY_V1',
+      blockNumber: proof.blockNumber,
+      merkleRoot: proof.merkleRoot,
+      score: payload.score,
+      grade: payload.grade,
+      language: payload.language,
+      artifactSha256: payload.artifactHash
+    })
+    await db.execute(sql`
+      INSERT INTO vault_certs (user_id, tool_type, title, hash, metadata)
+      VALUES (
+        ${payload.ownerUserId},
+        'sentinel-scan',
+        ${'Sentinel Scan [' + payload.grade + ' - ' + payload.score + '/100] (' + payload.language.toUpperCase() + ')'},
+        ${proof.vaultHash},
+        ${metaJson}::jsonb
+      )
+    `).catch((certErr: any) => {
+      console.warn('[SENTINEL-SCAN VAULT_CERT WARN]', certErr?.message || certErr)
+    })
+  }
 
   return {
     certificateType: 'PROOF_OF_SAFETY_V1',
-    network: 'DKP-PURE-SQL-VAULT',
-    blockNumber: nextBlock,
+    network: proof.chainNetwork,
+    blockNumber: proof.blockNumber,
     artifactSha256: payload.artifactHash,
     reportSha256: payload.reportHash,
-    vaultHash,
-    merkleRoot,
-    status: 'VERIFIED',
+    vaultHash: proof.vaultHash,
+    merkleRoot: proof.merkleRoot,
+    status: proof.status,
+    persisted: true,
     ledgerUrl: '/vault',
-    notarizedAt: new Date().toISOString()
+    notarizedAt: proof.notarizedAt
   }
 }
 
@@ -272,9 +317,13 @@ export default defineEventHandler(async (event) => {
   }
 
   const headers = getRequestHeaders(event)
-  const clientIp = (getRequestHeader(event, 'x-forwarded-for') || event.node.req.socket.remoteAddress || '127.0.0.1')
-    .split(',')[0]
-    .trim()
+  const clientIp = getTrustedClientIp(event)
+  let sessionUser: any = null
+  try {
+    sessionUser = extractDkpUserFromEvent(event)
+  } catch {
+    sessionUser = null
+  }
 
   let rawApiKey = (headers['x-api-key'] || headers['X-API-Key']) as string | undefined
   if (!rawApiKey && headers.authorization) {
@@ -284,7 +333,12 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const db = await getDb()
+  let db: any = null
+  try {
+    db = getDb() || null
+  } catch {
+    db = null
+  }
   let tier = 'GUEST'
   let keyRecord: any = null
 
@@ -303,8 +357,10 @@ export default defineEventHandler(async (event) => {
   }
 
   const hourlyLimit = TIER_HOURLY_LIMITS[tier] || TIER_HOURLY_LIMITS.GUEST
-  const bucketId = keyRecord ? `key:${keyRecord.source}:${keyRecord.id}` : `ip:${clientIp}:${tier}`
-  const rl = checkRateLimit(bucketId, hourlyLimit)
+  const bucketId = keyRecord
+    ? `sentinel_scan:key:${keyRecord.source}:${keyRecord.id}`
+    : `sentinel_scan:ip:${clientIp}:${tier}`
+  const rl = await consumeSharedHourlyRateLimit(db, bucketId, hourlyLimit)
 
   setResponseHeader(event, 'X-RateLimit-Limit', hourlyLimit)
   setResponseHeader(event, 'X-RateLimit-Remaining', rl.remaining)
@@ -383,21 +439,31 @@ export default defineEventHandler(async (event) => {
   const reportSha256 = sha256Hex(JSON.stringify({ artifactSha256, score, grade, findings }))
 
   let vaultProof: any = null
-  if (db) {
-    const shouldNotarize = notarizeParam === true || (notarizeParam !== false && tier !== 'GUEST')
-    if (shouldNotarize) {
+  let vaultError: string | null = null
+  const shouldNotarize = notarizeParam === true || (notarizeParam !== false && tier !== 'GUEST')
+  const ownerUserId = Number(keyRecord?.userId || sessionUser?.id || 0)
+
+  if (shouldNotarize) {
+    if (!db) {
+      vaultError = 'Database Vault non disponibile.'
+    } else {
       try {
         vaultProof = await notarizeProofOfSafety(db, {
           artifactHash: artifactSha256,
           reportHash: reportSha256,
           score,
           grade,
-          language
+          language,
+          ownerUserId
         })
-      } catch (vaultErr) {
+      } catch (vaultErr: any) {
+        vaultError = vaultErr?.message || 'Notarizzazione Vault non riuscita.'
         console.warn('[SENTINEL-SCAN VAULT WARNING]', vaultErr)
       }
     }
+  }
+
+  if (db) {
 
     if (keyRecord && keyRecord.source === 'api_keys') {
       const latencyMs = Math.round(performance.now() - startedAt)
@@ -415,12 +481,13 @@ export default defineEventHandler(async (event) => {
 
   return {
     success: true,
-    engine: openRouterKey && useAiDeepAudit ? 'sentinel-hybrid-ai-sast-v2.8.0' : 'sentinel-deterministic-sast-v2.8.0',
+    engine: aiSummary ? 'sentinel-hybrid-ai-sast-v2.8.0' : 'sentinel-deterministic-sast-v2.8.0',
     latencyMs: Math.round(performance.now() - startedAt),
     rateLimit: {
       tier,
       limit: hourlyLimit,
       remaining: rl.remaining,
+      backend: rl.backend,
       resetAt: new Date(rl.resetEpochSec * 1000).toISOString()
     },
     audit: {
@@ -430,11 +497,15 @@ export default defineEventHandler(async (event) => {
       grade,
       passed: score >= 75 && !findings.some((f) => f.severity === 'CRITICAL'),
       summary: aiSummary || (findings.length === 0
-        ? 'Nessuna vulnerabilità critica o secret leak rilevato. Artefatto coperto da Scan Attestation (SHA-256).'
+        ? (vaultProof
+          ? 'Nessuna vulnerabilità critica o secret leak rilevato. Artefatto coperto da Scan Attestation (SHA-256).'
+          : 'Nessuna vulnerabilità critica o secret leak rilevato. (Notarizzazione Vault non eseguita).')
         : `Rilevate ${findings.length} segnalazioni di sicurezza (${findings.filter((f) => f.severity === 'CRITICAL').length} critiche). Applica le remediation consigliate prima del deploy.`),
       findings,
       hardenedPatch
     },
-    vaultProof
+    vaultProof,
+    vaultNotarized: Boolean(vaultProof),
+    ...(vaultError ? { vaultError } : {})
   }
 })

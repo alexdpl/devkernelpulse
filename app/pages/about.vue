@@ -64,7 +64,7 @@ useDkpSeo({
                 <div class="text-slate-400 mt-1">Query parametrizzate dirette su Neon PostgreSQL serverless senza overhead ORM.</div>
               </div>
               <div class="bg-[#020420] border border-slate-800 rounded-2xl p-4">
-                <div class="text-cyan-400 font-extrabold text-lg">SDK v2.8.0</div>
+                <div class="text-cyan-400 font-extrabold text-lg">SDK v2.8.1</div>
                 <div class="text-slate-400 mt-1">Client tipizzato e Nexus API Explorer© per integrare DKP in qualsiasi pipeline CI/CD.</div>
               </div>
               <div class="bg-[#020420] border border-slate-800 rounded-2xl p-4">
@@ -175,11 +175,11 @@ useDkpSeo({
               <span>Risorse per Sviluppatori</span>
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
-              Integra DevKernelPulse nei tuoi workflow, automazioni e agenti AI utilizzando la nostra documentazione ufficiale e la SDK v2.8.0:
+              Integra DevKernelPulse nei tuoi workflow, automazioni e agenti AI utilizzando la nostra documentazione ufficiale e la SDK v2.8.1:
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 font-mono text-xs">
               <NuxtLink to="/docs/sdk" class="bg-[#020420] border border-emerald-500/40 hover:bg-emerald-500/10 rounded-2xl p-4 flex flex-col gap-1.5 no-underline transition-all">
-                <span class="text-emerald-400 font-extrabold text-sm">DKP SDK v2.8.0 &rarr;</span>
+                <span class="text-emerald-400 font-extrabold text-sm">DKP SDK v2.8.1 &rarr;</span>
                 <span class="text-slate-400">Client ufficiale TypeScript/Node per pubblicare thread, leggere feed e verificare hash Vault.</span>
               </NuxtLink>
               <NuxtLink to="/docs" class="bg-[#020420] border border-sky-500/40 hover:bg-sky-500/10 rounded-2xl p-4 flex flex-col gap-1.5 no-underline transition-all">

@@ -39,7 +39,9 @@ export default defineEventHandler((event) => {
     '/api/mail/',
     '/api/newsletter/',
     '/api/vault/',
-    '/api/shop/'
+    '/api/shop/',
+    '/api/checkout/',
+    '/api/webhooks/'
   ]
 
   if (selfAuthenticatedPrefixes.some(prefix => path === prefix || path.startsWith(prefix))) {

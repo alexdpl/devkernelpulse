@@ -1,5 +1,6 @@
 // server/api/contact.post.ts
-import { defineEventHandler, readBody, createError, getHeader } from 'h3'
+import { defineEventHandler, readBody, createError } from 'h3'
+import { getTrustedClientIp } from '~~/server/utils/clientIp'
 import { sql } from 'drizzle-orm'
 import { createHash } from 'node:crypto'
 import { getDb } from '~~/server/utils/db'
@@ -25,7 +26,14 @@ export default defineEventHandler(async (event) => {
   const subject = sanitizePlainText(body?.subject || 'Informazioni sulla Community', 160)
   const message = sanitizePlainText(body?.message, 4000)
   const gdprConsent = Boolean(body?.gdprConsent)
-  const gdprAcceptedAt = body?.gdprAcceptedAt ? new Date(body.gdprAcceptedAt).toISOString() : null
+  let gdprAcceptedAt: string | null = null
+  if (body?.gdprAcceptedAt) {
+    const parsedGdpr = new Date(body.gdprAcceptedAt)
+    if (Number.isNaN(parsedGdpr.getTime())) {
+      throw createError({ statusCode: 400, statusMessage: 'Timestamp consenso GDPR non valido.' })
+    }
+    gdprAcceptedAt = parsedGdpr.toISOString()
+  }
 
   if (!name || name.length < 2) {
     throw createError({ statusCode: 400, statusMessage: 'Inserisci un nome valido di almeno 2 caratteri.' })
@@ -46,8 +54,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Verifica DKP Kernel Captcha non superata.' })
   }
 
-  const forwarded = String(getHeader(event, 'x-forwarded-for') || 'unknown').split(',')[0].trim()
-  const ipHash = createHash('sha256').update(`dkp-contact:${forwarded}`).digest('hex').slice(0, 24)
+  const clientIp = getTrustedClientIp(event)
+  const ipHash = createHash('sha256').update(`dkp-contact:${clientIp}`).digest('hex').slice(0, 24)
 
   let ticketId: number | null = null
   const db = await getDb()

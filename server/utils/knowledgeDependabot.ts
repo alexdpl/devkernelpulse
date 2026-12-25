@@ -432,11 +432,22 @@ export class KnowledgeDependabotService {
 
       for (const rule of archRules) {
         if (rule.title.includes('DOM-XSS')) {
-          const unsafeBlockHit = blocks.some(
-            (b) =>
-              rule.regex.test(b.code) &&
-              !/(?:DOMPurify\.sanitize|sanitizeHtml|escapeHtml)/i.test(b.code) &&
-              !/v-html\s*=\s*["']sanitized[A-Za-z0-9_]*["']/i.test(b.code)
+          const isSafeDomXssLine = (line: string): boolean => {
+            const trimmed = line.trim()
+            if (!trimmed || /^(?:\/\/|\/\*|\*|#|<!--)/.test(trimmed)) return true
+            if (!rule.regex.test(line)) return true
+            const hasInnerOrDangerous = /(?:\.innerHTML\s*=|dangerouslySetInnerHTML)/i.test(line)
+            const hasVHtml = /v-html\s*=/i.test(line)
+            const safeInner = hasInnerOrDangerous && !/dangerouslySetInnerHTML/i.test(line) &&
+              /\.innerHTML\s*=\s*(?:DOMPurify\.sanitize|sanitizeHtml|escapeHtml)\s*\(/i.test(line)
+            const safeVHtml = hasVHtml && /v-html\s*=\s*["']sanitized[A-Za-z0-9_]*["']/i.test(line)
+            if (hasInnerOrDangerous && hasVHtml) return safeInner && safeVHtml
+            if (hasInnerOrDangerous) return safeInner
+            if (hasVHtml) return safeVHtml
+            return false
+          }
+          const unsafeBlockHit = blocks.some((b) =>
+            String(b.code || '').split(/\r?\n/).some((line) => !isSafeDomXssLine(line))
           )
           if (!unsafeBlockHit) continue
         } else if (!rule.regex.test(inspectionTarget)) {

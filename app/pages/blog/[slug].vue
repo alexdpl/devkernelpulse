@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { useBlog } from '~/composables/useBlog'
 import { useDynamicPrism } from '~/composables/useDynamicPrism'
 import { parseDkpMarkdown } from '~/utils/dkpMarkdown'
+import { safeVideoEmbedUrl, sanitizeBlogHtml } from '~/utils/sanitizeBlogHtml'
 import SocialShare from '~/components/blog/SocialShare.vue'
 import DkpRelatedPosts from '~/components/blog/DkpRelatedPosts.vue'
 import DkpRelatedNodesWidget from '~/components/widgets/DkpRelatedNodesWidget.vue'
@@ -151,13 +152,7 @@ function stripMarkdownForSeo(raw: string, maxLen = 160): string {
   return `${clean.slice(0, maxLen - 1).trimEnd()}…`
 }
 
-function safeVideoEmbedUrl(raw: string): string | null {
-  const normalized = String(raw || '').replace(/&amp;/g, '&').trim()
-  if (/^https:\/\/(?:www\.youtube\.com\/embed\/|www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)[a-zA-Z0-9_-]+(?:\?[a-zA-Z0-9_=&%-]*)?$/.test(normalized)) {
-    return normalized
-  }
-  return null
-}
+// safeVideoEmbedUrl importato da ~/utils/sanitizeBlogHtml
 
 async function loadOnChainBlogProof(autoNotarizeIfMissing = true) {
   if (!post.value?.id && !slug.value) return
@@ -290,6 +285,8 @@ const parsedContent = computed(() => {
     return `<div class="dkp-video-wrapper not-prose"><iframe src="${validEmbed}" title="Video embed" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`
   })
 })
+
+const sanitizedContent = computed(() => sanitizeBlogHtml(parsedContent.value))
 
 const authorAvatarError = ref(false)
 const safeAuthorAvatar = computed(() => {
@@ -782,7 +779,7 @@ function handleLike() {
           <div
             ref="articleBodyRef"
             class="post-content prose prose-invert max-w-none text-slate-200 mb-12 dkp-preview-content relative z-10"
-            v-html="parsedContent"
+            v-html="sanitizedContent"
           ></div>
 
           <div v-if="post.tags && post.tags.length > 0" class="flex flex-wrap gap-2 mb-10 relative z-10">

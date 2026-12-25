@@ -237,7 +237,7 @@ const dkpTools = [
 const apiLinks = [
   { name: 'Documentazione API v2.8', description: 'Endpoint REST, payload e cURL live', icon: '📖', route: '/docs/api', tone: 'cyan' },
   { name: 'Docs Ecosistema & BEMYAGENT', description: 'Architettura Pure SQL & Policy AI', icon: '📘', route: '/docs/ecosystem', tone: 'violet' },
-  { name: 'SDK & Integrazione', description: 'Pacchetto @devkernelpulse/sdk v2.8.0', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
+  { name: 'SDK & Integrazione', description: 'Pacchetto @devkernelpulse/sdk v2.8.1', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
   { name: 'API & Ads Shop', description: 'Piani SaaS, chiavi dkp_live_ e Ads', icon: '💳', route: '/shop', tone: 'amber' },
   { name: 'API Status & Latency', description: 'Telemetria NeonDB & Cloud Run', icon: '🟢', route: '/status', tone: 'emerald' }
 ]
