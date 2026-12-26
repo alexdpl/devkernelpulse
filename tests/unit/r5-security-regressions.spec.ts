@@ -25,7 +25,10 @@ vi.mock('h3', () => {
   }
 })
 
-vi.mock('~~/server/utils/session', () => ({ extractDkpUserFromEvent: () => mocks.sessionUser }))
+vi.mock('~~/server/utils/session', () => ({
+  extractDkpUserFromEvent: () => mocks.sessionUser,
+  extractDkpAuthFromEvent: () => (mocks.sessionUser ? { user: mocks.sessionUser, source: 'cookie' as const } : null)
+}))
 
 import snippetsHandler from '../../server/api/vault/snippets'
 import authMiddleware from '../../server/middleware/auth'

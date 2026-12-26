@@ -62,6 +62,7 @@ describe('R2 Security & SDK Regressions', () => {
 
   it('kernelSecurityPolicy rifiuta bypass token arbitrario e valida BEMYAGENT_TOKEN in fail-closed', async () => {
     delete process.env.BEMYAGENT_TOKEN
+    process.env.KERNEL_HMAC_SECRET = process.env.KERNEL_HMAC_SECRET || Array.from({ length: 48 }, (_, i) => (i % 16).toString(16)).join('')
     const noEnv = await evaluateKernelSecurityContext(makeEvent({
       'x-bemyagent-id': 'my-agent',
       'x-bemyagent-token': 'arbitrary-fake-token-123456'
@@ -69,7 +70,7 @@ describe('R2 Security & SDK Regressions', () => {
     expect(noEnv.agentMode).toBe('blocked_policy')
     expect(noEnv.riskScore).toBeGreaterThanOrEqual(90)
 
-    process.env.BEMYAGENT_TOKEN = 'real-secret-token-xyz-987'
+    process.env.BEMYAGENT_TOKEN = 'real-secret-token-xyz-987-padded-test'
     const wrongTok = await evaluateKernelSecurityContext(makeEvent({
       'x-bemyagent-id': 'my-agent',
       'x-bemyagent-token': 'arbitrary-fake-token-123456'
@@ -78,7 +79,7 @@ describe('R2 Security & SDK Regressions', () => {
 
     const validTok = await evaluateKernelSecurityContext(makeEvent({
       'x-bemyagent-id': 'my-agent',
-      'x-bemyagent-token': 'real-secret-token-xyz-987'
+      'x-bemyagent-token': 'real-secret-token-xyz-987-padded-test'
     }))
     expect(validTok.agentMode).toBe('verified_agent')
     expect(validTok.riskScore).toBe(15)
