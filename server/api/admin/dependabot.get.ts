@@ -1,6 +1,7 @@
 // server/api/admin/dependabot.get.ts
 import { defineEventHandler, createError } from 'h3'
 import { sql } from 'drizzle-orm'
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
 import { getDb } from '~~/server/utils/db'
 import { KnowledgeDependabotService } from '~~/server/utils/knowledgeDependabot'
 
@@ -10,12 +11,11 @@ function extractRows(res: any): any[] {
 
 export default defineEventHandler(async (event) => {
   const user = event.context.adminUser || event.context.user
-  const roleUpper = String(user?.role || '').toUpperCase()
+  const roleUpper = String(user?.role || '').trim().toUpperCase()
   const isKernelAdmin = Boolean(
-    event.context.adminUser ||
-    ['ADMIN', 'SUPERADMIN', 'SUPER_ADMIN', 'KERNEL_ADMIN'].includes(roleUpper)
+    user && (user.system === true || isServerSuperAdmin(user) || ['SUPER_ADMIN', 'KERNEL_ADMIN'].includes(roleUpper))
   )
-  if (!user || !isKernelAdmin) {
+  if (!isKernelAdmin) {
     throw createError({ statusCode: 403, statusMessage: 'Accesso riservato al Kernel Admin.' })
   }
 

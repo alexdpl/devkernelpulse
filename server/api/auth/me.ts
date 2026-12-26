@@ -1,5 +1,5 @@
 // server/api/me.ts
-import { defineEventHandler } from 'h3'
+import { defineEventHandler, setResponseStatus } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import {
@@ -21,11 +21,12 @@ export default defineEventHandler(async (event) => {
 
   const db = await getDb()
   if (!db) {
-    syncCrossSubdomainSessionCookie(event, tokenUser)
+    setResponseStatus(event, 503)
     return {
-      success: true,
-      authenticated: true,
-      user: tokenUser
+      success: false,
+      authenticated: false,
+      error: 'AUTH_DB_UNAVAILABLE',
+      user: null
     }
   }
 
@@ -37,7 +38,8 @@ export default defineEventHandler(async (event) => {
         email,
         role,
         COALESCE(xp, 0)::int AS xp,
-        avatar_url AS "avatarUrl"
+        avatar_url AS "avatarUrl",
+        banned_until AS "bannedUntil"
       FROM users
       WHERE id = ${Number(tokenUser.id)}
       LIMIT 1;
@@ -47,6 +49,11 @@ export default defineEventHandler(async (event) => {
     if (!dbUser) {
       clearCrossSubdomainSessionCookie(event)
       return { success: false, authenticated: false, user: null }
+    }
+
+    if (dbUser.bannedUntil && new Date(dbUser.bannedUntil).getTime() > Date.now()) {
+      clearCrossSubdomainSessionCookie(event)
+      return { success: false, authenticated: false, error: 'ACCOUNT_SUSPENDED', user: null }
     }
 
     const role = String(dbUser.role || 'user').toLowerCase()
@@ -78,11 +85,12 @@ export default defineEventHandler(async (event) => {
       user: freshUser
     }
   } catch {
-    syncCrossSubdomainSessionCookie(event, tokenUser)
+    setResponseStatus(event, 503)
     return {
-      success: true,
-      authenticated: true,
-      user: tokenUser
+      success: false,
+      authenticated: false,
+      error: 'AUTH_DB_UNAVAILABLE',
+      user: null
     }
   }
 })

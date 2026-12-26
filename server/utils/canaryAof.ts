@@ -1,17 +1,18 @@
 // server/utils/canaryAof.ts
 // DKP Sentinel Network - Active Deception / Canary AOF (100% Pure SQL on Neon)
 import crypto from 'node:crypto'
+import { isIP } from 'node:net'
 import { sql } from 'drizzle-orm'
 import {
   getHeader,
   getMethod,
-  getRequestIP,
   getRequestURL,
   readBody,
   setResponseHeader,
   setResponseStatus,
   type H3Event
 } from 'h3'
+import { getTrustedClientIp } from '~~/server/utils/clientIp'
 import { getDb } from '~~/server/utils/db'
 
 export type CanaryEventType = 'DECOY_ROUTE_HIT' | 'HONEY_TOKEN_REUSE' | 'PROMPT_TRIPWIRE'
@@ -64,19 +65,29 @@ function getSafeRuntimeConfig(event?: H3Event): Record<string, any> {
 
 function getCanaryHmacSecret(event?: H3Event): string {
   const cfg = getSafeRuntimeConfig(event)
-  const configured = String(
+  const dedicated = String(
     process.env.CANARY_HMAC_SECRET ||
     cfg.canaryHmacSecret ||
+    ''
+  ).trim()
+  if (dedicated.length >= 32) return dedicated
+
+  const fallback = String(
     process.env.NUXT_ADMIN_SECRET ||
     cfg.adminSecret ||
     ''
   ).trim()
-
-  if (configured.length >= 16) return configured
+  if (fallback.length >= 32) {
+    if (!warnedEphemeralSecret) {
+      warnedEphemeralSecret = true
+      console.warn('[canaryAof] CANARY_HMAC_SECRET dedicato assente: fallback temporaneo a NUXT_ADMIN_SECRET.')
+    }
+    return fallback
+  }
 
   if (!warnedEphemeralSecret) {
     warnedEphemeralSecret = true
-    console.warn('[canaryAof] CANARY_HMAC_SECRET / NUXT_ADMIN_SECRET assente o corto: uso chiave effimera per processo.')
+    console.warn('[canaryAof] CANARY_HMAC_SECRET / NUXT_ADMIN_SECRET assente o < 32 caratteri: uso chiave effimera per processo.')
   }
   return EPHEMERAL_BOOT_KEY
 }
@@ -97,10 +108,8 @@ function timingSafeEquals(a: string, b: string): boolean {
 }
 
 function getClientIp(event: H3Event): string {
-  const cfIp = String(getHeader(event, 'cf-connecting-ip') || '').trim()
-  if (cfIp) return cfIp
-  const fwd = getRequestIP(event, { xForwardedFor: true }) || ''
-  return String(fwd).split(',')[0].trim() || 'unknown'
+  const raw = String(getTrustedClientIp(event) || '').trim()
+  return isIP(raw) !== 0 ? raw : 'unknown'
 }
 
 function isAllowlistedIp(ip: string): boolean {
@@ -112,16 +121,14 @@ function isAllowlistedIp(ip: string): boolean {
 
 export function isAuthorizedCanaryTest(event: H3Event): boolean {
   const provided = String(getHeader(event, 'x-dkp-canary-test') || '').trim()
-  if (provided.length < 16) return false
+  if (provided.length < 32) return false
   const cfg = getSafeRuntimeConfig(event)
   const expected = String(
     process.env.CANARY_TEST_SECRET ||
     cfg.canaryTestSecret ||
-    process.env.NUXT_ADMIN_SECRET ||
-    cfg.adminSecret ||
     ''
   ).trim()
-  if (expected.length < 16) return false
+  if (expected.length < 32) return false
   return timingSafeEquals(provided, expected)
 }
 
@@ -180,7 +187,11 @@ function registerDedupeHit(dedupeKey: string): { isNew: boolean; hitCount: numbe
     for (const [k, v] of dedupeMap.entries()) {
       if (now - v.firstAt > DEDUPE_WINDOW_MS) dedupeMap.delete(k)
     }
-    if (dedupeMap.size > MAX_DEDUPE_ENTRIES) dedupeMap.clear()
+    while (dedupeMap.size > MAX_DEDUPE_ENTRIES) {
+      const oldestKey = dedupeMap.keys().next().value
+      if (oldestKey === undefined) break
+      dedupeMap.delete(oldestKey)
+    }
   }
 
   const prev = dedupeMap.get(dedupeKey)
@@ -251,7 +262,7 @@ async function notarizeCanaryBlock(
 
 async function syncCloudflareIpBlock(event: H3Event, ip: string, threatId: string): Promise<boolean> {
   if (String(process.env.CANARY_CF_SYNC || '').toLowerCase() !== 'true') return false
-  if (!ip || ip === 'unknown') return false
+  if (!ip || ip === 'unknown' || isIP(ip) === 0) return false
 
   const cfg = getSafeRuntimeConfig(event)
   const zoneId = String(cfg.cloudflareZoneId || process.env.CLOUDFLARE_ZONE_ID || '').trim()

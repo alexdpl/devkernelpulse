@@ -67,6 +67,17 @@ export default defineEventHandler(async (event) => {
       answer = a * b + c
     }
 
+    const floodRes: any = await db.execute(sql`
+      SELECT COUNT(*)::int AS cnt
+      FROM dkp_captcha_challenges
+      WHERE ip_hash = ${sec.ipHash}
+        AND created_at > NOW() - INTERVAL '1 minute'
+    `)
+    const recentCount = Number(((Array.isArray(floodRes) ? floodRes : (floodRes?.rows || []))[0]?.cnt) || 0)
+    if (recentCount >= 20) {
+      throw createError({ statusCode: 429, statusMessage: 'Troppe richieste CAPTCHA. Riprova tra un minuto.' })
+    }
+
     const challengeId = randomUUID()
     const answerHash = sha256Hex(`${challengeId}:${String(answer)}`)
 
@@ -117,7 +128,7 @@ export default defineEventHandler(async (event) => {
       return { success: false, verified: false, error: 'Sentinel trap triggered.' }
     }
 
-    if (!challengeId || !userAnswer || !/^-?\d+$/.test(userAnswer)) {
+    if (!challengeId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(challengeId) || !userAnswer || !/^-?\d+$/.test(userAnswer)) {
       return { success: false, verified: false, error: 'Parametri sfida non validi.' }
     }
 
@@ -143,19 +154,23 @@ export default defineEventHandler(async (event) => {
         attempts = attempts + 1,
         consumed_at = CASE
           WHEN answer_hash = ${expectedHash}
-           AND ip_hash = ${sec.ipHash}
            AND consumed_at IS NULL
            AND expires_at > NOW()
            AND attempts < 5
+           AND (agent_mode <> 'human' OR EXTRACT(EPOCH FROM (NOW() - created_at)) * 1000 >= 450)
           THEN NOW()
           ELSE consumed_at
         END
       WHERE id = ${challengeId}
+        AND ip_hash = ${sec.ipHash}
+        AND consumed_at IS NULL
+        AND attempts < 5
       RETURNING
         id,
         consumed_at AS "consumedAt",
         attempts,
-        (expires_at <= NOW()) AS "isExpired"
+        (expires_at <= NOW()) AS "isExpired",
+        (agent_mode = 'human' AND EXTRACT(EPOCH FROM (NOW() - created_at)) * 1000 < 450) AS "tooFast"
     `)
 
     const row = (Array.isArray(verifyRes) ? verifyRes : (verifyRes?.rows || []))[0]
@@ -165,6 +180,19 @@ export default defineEventHandler(async (event) => {
 
     if (row.isExpired) {
       return { success: false, verified: false, expired: true, error: 'Sfida scaduta. Generane una nuova.' }
+    }
+
+    if (row.tooFast) {
+      await logSentinelSecurityEvent(db, {
+        module: 'dkp-captcha',
+        eventType: 'inhuman_latency',
+        severity: 'warn',
+        ipHash: sec.ipHash,
+        agentMode: sec.agentMode,
+        riskScore: Math.max(sec.riskScore, 65),
+        details: { challengeId, serverElapsedCheck: true }
+      })
+      return { success: false, verified: false, error: 'Verifica troppo rapida. Riprova.' }
     }
 
     if (!row.consumedAt) {

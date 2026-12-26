@@ -1,4 +1,3 @@
-import { timingSafeEqual as __dkpTimingSafeEqual } from 'node:crypto'
 // server/api/auth/login.post.ts
 import crypto from 'node:crypto'
 import { defineEventHandler, readBody, createError } from 'h3'
@@ -51,14 +50,7 @@ async function verifyPasswordAndUpgrade(
 
 
 
-  // 3. Formato legacy plaintext -> verifica constant-time + migrazione a scrypt
-  if (safeStringEqual(plainPassword, storedHash)) {
-    const upgraded = hashPasswordScrypt(plainPassword)
-    await db.execute(sql`
-      UPDATE users SET password_hash = ${upgraded} WHERE id = ${userId};
-    `).catch(() => {})
-    return true
-  }
+  // Account non-scrypt disabilitati: solo formati salt:scryptHex ammessi.
 
   return false
 }
@@ -91,10 +83,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    // Assicura colonna avatar_url se non ancora migrata
-    await db.execute(sql`
-      ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);
-    `).catch(() => null)
+
 
     const userRes = await db.execute(sql`
       SELECT
@@ -104,7 +93,8 @@ export default defineEventHandler(async (event) => {
         password_hash AS "passwordHash",
         role,
         COALESCE(xp, 0)::int AS xp,
-        avatar_url AS "avatarUrl"
+        avatar_url AS "avatarUrl",
+        banned_until AS "bannedUntil"
       FROM users
       WHERE (LOWER(email) = LOWER(${identifier}) OR LOWER(username) = LOWER(${identifier}))
         AND COALESCE(is_bot, FALSE) = FALSE
@@ -123,18 +113,10 @@ export default defineEventHandler(async (event) => {
       identifier.toLowerCase() === 'alexdpl' ||
       identifier.toLowerCase() === 'alex@devkernelpulse.org'
 
-    const __dkpSecretEq = (a: string, b: string): boolean => {
-      if (!a || !b) return false
-      const bufA = Buffer.from(a, 'utf8')
-      const bufB = Buffer.from(b, 'utf8')
-      if (bufA.length !== bufB.length) return false
-      return __dkpTimingSafeEqual(bufA, bufB)
-    }
-
     const matchedAdminSecret =
       isFounderIdentifier &&
-      configuredAdminSecret.length >= 16 &&
-      __dkpSecretEq(String(password || ''), configuredAdminSecret)
+      configuredAdminSecret.length >= 32 &&
+      safeStringEqual(String(password || ''), configuredAdminSecret)
 
     // Se l'utente non esiste nel DB ma combacia la secret d'emergenza, creiamolo al volo!
     if (!dbUser && matchedAdminSecret) {
@@ -153,7 +135,9 @@ export default defineEventHandler(async (event) => {
     }
 	
 	if (!dbUser && !matchedAdminSecret) {
-      console.warn('[AUTH 401 - INVALID CREDENTIALS]', { identifier, isFounderIdentifier })
+      // Equalizza la latenza rispetto ai tentativi con utente esistente
+      crypto.scryptSync(String(password || '').slice(0, 128), 'dkp-dummy-salt-0000000000000000', 64)
+      console.warn('[AUTH 401 - INVALID CREDENTIALS]', { isFounderIdentifier })
       throw createError({
         statusCode: 401,
         statusMessage: 'Credenziali non valide.'
@@ -184,6 +168,12 @@ export default defineEventHandler(async (event) => {
           statusMessage: 'Credenziali non valide.'
         })
       }
+    }
+    if (dbUser && !matchedAdminSecret && dbUser.bannedUntil && new Date(dbUser.bannedUntil).getTime() > Date.now()) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: 'Account sospeso.'
+      })
     }
 
     if (!dbUser) {

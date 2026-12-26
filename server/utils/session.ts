@@ -34,8 +34,7 @@ function getSigningSecret(): string {
     config?.jwtSecret ||
     process.env.NUXT_AUTH_SECRET ||
     process.env.AUTH_SECRET ||
-    process.env.JWT_SECRET ||
-    process.env.DATABASE_URL
+    process.env.JWT_SECRET
 
   if (!secret || typeof secret !== 'string') {
     throw new Error('Secret di firma sessione non configurato (imposta NUXT_AUTH_SECRET o JWT_SECRET).')
@@ -109,7 +108,8 @@ function verifyAndDecodeToken(raw: string): DkpSessionUser | null {
       const parsed = JSON.parse(base64UrlDecode(encodedPayload))
       if (!parsed || typeof parsed !== 'object' || !parsed.id || !parsed.username) return null
       const nowSec = Math.floor(Date.now() / 1000)
-      if (parsed.exp && Number(parsed.exp) < nowSec) return null
+      const expNum = Number(parsed.exp)
+      if (!Number.isFinite(expNum) || expNum <= nowSec) return null
       const role = resolveNormalizedRole(parsed.role, parsed.username)
       return {
         id: Number(parsed.id),
@@ -141,7 +141,8 @@ function verifyAndDecodeToken(raw: string): DkpSessionUser | null {
       const parsed = JSON.parse(base64UrlDecode(payloadB64))
       if (!parsed || typeof parsed !== 'object' || !parsed.id || !parsed.username) return null
       const nowSec = Math.floor(Date.now() / 1000)
-      if (parsed.exp && Number(parsed.exp) < nowSec) return null
+      const expNum = Number(parsed.exp)
+      if (!Number.isFinite(expNum) || expNum <= nowSec) return null
       const role = resolveNormalizedRole(parsed.role, parsed.username)
       return {
         id: Number(parsed.id),
@@ -160,19 +161,24 @@ function verifyAndDecodeToken(raw: string): DkpSessionUser | null {
   return null
 }
 
-export function extractDkpUserFromEvent(event: H3Event): DkpSessionUser | null {
+export interface DkpAuthResult {
+  user: DkpSessionUser
+  source: 'bearer' | 'header' | 'cookie'
+}
+
+export function extractDkpAuthFromEvent(event: H3Event): DkpAuthResult | null {
   try {
     const authHeader = getRequestHeader(event, 'authorization') || ''
     if (authHeader.toLowerCase().startsWith('bearer ')) {
       const bearerToken = authHeader.slice(7).trim()
       const decodedBearer = verifyAndDecodeToken(bearerToken)
-      if (decodedBearer) return decodedBearer
+      if (decodedBearer) return { user: decodedBearer, source: 'bearer' }
     }
 
     const customHeaderToken = getRequestHeader(event, 'x-dkp-token') || ''
     if (customHeaderToken) {
       const decodedHeader = verifyAndDecodeToken(customHeaderToken)
-      if (decodedHeader) return decodedHeader
+      if (decodedHeader) return { user: decodedHeader, source: 'header' }
     }
 
     const cookies = parseCookies(event)
@@ -180,10 +186,14 @@ export function extractDkpUserFromEvent(event: H3Event): DkpSessionUser | null {
       const rawCookie = cookies[cookieName]
       if (!rawCookie) continue
       const decoded = verifyAndDecodeToken(rawCookie)
-      if (decoded) return decoded
+      if (decoded) return { user: decoded, source: 'cookie' }
     }
   } catch {}
   return null
+}
+
+export function extractDkpUserFromEvent(event: H3Event): DkpSessionUser | null {
+  return extractDkpAuthFromEvent(event)?.user || null
 }
 
 export function isProductionDkpHost(event: H3Event): boolean {

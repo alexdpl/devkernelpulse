@@ -76,6 +76,14 @@ export default defineNuxtConfig({
       headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
     },
 
+    // Default fail-closed per tutte le API: nessuna cache Edge/CDN salvo opt-in esplicito (es. /api/blog/**)
+    '/api/**': {
+      cache: false,
+      headers: {
+        'Cache-Control': 'no-store, max-age=0',
+        'CDN-Cache-Control': 'no-store'
+      }
+    },
     // API Blog: Cache Edge allineata (2 min) per aggiornamenti rapidi post/commenti/karma
     '/api/blog/**': {
       headers: {
@@ -84,6 +92,22 @@ export default defineNuxtConfig({
       }
     },
     // Rotte autenticate, dinamiche e pagamenti: mai in cache Edge/Cloudflare
+    '/api-console': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/api-console/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/settings': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
+    '/settings/**': {
+      cache: false,
+      headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }
+    },
     '/login': {
       cache: false,
       headers: { 'Cache-Control': 'no-store, max-age=0', 'CDN-Cache-Control': 'no-store' }

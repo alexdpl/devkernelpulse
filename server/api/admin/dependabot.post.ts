@@ -1,6 +1,7 @@
 // server/api/admin/dependabot.post.ts
 import { defineEventHandler, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
 import { getDb } from '~~/server/utils/db'
 import { KnowledgeDependabotService } from '~~/server/utils/knowledgeDependabot'
 
@@ -10,12 +11,11 @@ function extractRows(res: any): any[] {
 
 export default defineEventHandler(async (event) => {
   const user = event.context.adminUser || event.context.user
-  const roleUpper = String(user?.role || '').toUpperCase()
+  const roleUpper = String(user?.role || '').trim().toUpperCase()
   const isKernelAdmin = Boolean(
-    event.context.adminUser ||
-    ['ADMIN', 'SUPERADMIN', 'SUPER_ADMIN', 'KERNEL_ADMIN'].includes(roleUpper)
+    user && (user.system === true || isServerSuperAdmin(user) || ['SUPER_ADMIN', 'KERNEL_ADMIN'].includes(roleUpper))
   )
-  if (!user || !isKernelAdmin) {
+  if (!isKernelAdmin) {
     throw createError({ statusCode: 403, statusMessage: 'Accesso riservato al Kernel Admin.' })
   }
 
@@ -179,6 +179,23 @@ export default defineEventHandler(async (event) => {
       success: true,
       message: `Audit batch completato su ${auditedCount} contenuti (${autoCommentedCount} auto-commenti pubblicati).`
     }
+  }
+
+  if (body.action === 'record_feedback') {
+    const agent = body.agent === 'sentinel_archguard' ? 'sentinel_archguard' : 'sentinel_dockeeper'
+    const verdict = body.verdict === 'false_positive' ? 'false_positive' : 'confirmed'
+    const ruleTitle = String(body.ruleTitle || '').trim()
+    if (!ruleTitle) {
+      throw createError({ statusCode: 400, statusMessage: 'ruleTitle obbligatorio.' })
+    }
+    await KnowledgeDependabotService.recordFeedback(db, {
+      agent,
+      ruleTitle,
+      verdict,
+      notes: body.notes ? String(body.notes) : undefined,
+      scanId: body.scanId ? Number(body.scanId) : undefined
+    })
+    return { success: true, message: 'Feedback registrato per il tuning delle sentinelle.' }
   }
 
   throw createError({ statusCode: 400, statusMessage: 'Azione non supportata.' })

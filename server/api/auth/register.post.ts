@@ -125,6 +125,13 @@ export default defineEventHandler(async (event) => {
     }
   } catch (err: any) {
     if (err?.statusCode) throw err
+    const pgCode = err?.code || err?.cause?.code
+    if (pgCode === '23505') {
+      throw createError({
+        statusCode: 409,
+        statusMessage: 'Username o email gia in uso.'
+      })
+    }
     console.error('❌ [AUTH REGISTER ERROR]:', err?.message)
     throw createError({
       statusCode: 500,

@@ -156,18 +156,23 @@ async function exchangeCodeForProfile(
       headers: { Authorization: `Bearer ${accessToken}`, 'User-Agent': 'DevKernelPulse-v2.6' }
     })
 
-    let email: string | null = ghUser?.email || null
-    let emailVerified = Boolean(ghUser?.email)
+        let email: string | null = null
+    let emailVerified = false
 
-    if (!email) {
-      const emails: any[] = await $fetch('https://api.github.com/user/emails', {
-        headers: { Authorization: `Bearer ${accessToken}`, 'User-Agent': 'DevKernelPulse-v2.6' }
-      }).catch(() => [])
-      const primary = emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified)
-      if (primary?.email) {
-        email = primary.email
-        emailVerified = true
-      }
+    const emails: any[] = await $fetch('https://api.github.com/user/emails', {
+      headers: { Authorization: 
+`
+Bearer ${accessToken}
+`
+, 'User-Agent': 'DevKernelPulse-v2.6' }
+    }).catch(() => [])
+    const primary = emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified)
+    if (primary?.email) {
+      email = String(primary.email).trim()
+      emailVerified = true
+    } else if (ghUser?.email) {
+      email = String(ghUser.email).trim()
+      emailVerified = false
     }
 
     return {
@@ -239,7 +244,7 @@ async function exchangeCodeForProfile(
       providerId: String(glUser.id),
       username: String(glUser.username || `gl_${glUser.id}`),
       email: glUser.email || null,
-      emailVerified: Boolean(glUser.confirmed_at || glUser.email),
+      emailVerified: Boolean(glUser.confirmed_at),
       avatarUrl: glUser.avatar_url || null,
       bio: String(glUser.bio || '').slice(0, 450)
     }
@@ -448,10 +453,11 @@ export default defineEventHandler(async (event) => {
 
     // 1. Ricerca per (oauth_provider, oauth_provider_id)
     const byProviderRes = await db.execute(sql`
-      SELECT id, username, email, role, COALESCE(xp, 0)::int AS xp, avatar_url AS "avatarUrl"
+      SELECT id, username, email, role, COALESCE(xp, 0)::int AS xp, avatar_url AS "avatarUrl", banned_until AS "bannedUntil"
       FROM users
       WHERE oauth_provider = ${profile.provider}
         AND oauth_provider_id = ${profile.providerId}
+        AND COALESCE(is_bot, FALSE) = FALSE
       LIMIT 1;
     `)
     let dbUser = extractRows(byProviderRes)[0]
@@ -459,14 +465,22 @@ export default defineEventHandler(async (event) => {
     // 2. Collegamento automatico ad account esistente se l'email è verificata dal provider
     if (!dbUser && profile.email && profile.emailVerified) {
       const byEmailRes = await db.execute(sql`
-        SELECT id, username, email, role, COALESCE(xp, 0)::int AS xp, avatar_url AS "avatarUrl"
+        SELECT id, username, email, role, COALESCE(xp, 0)::int AS xp, avatar_url AS "avatarUrl", banned_until AS "bannedUntil"
         FROM users
         WHERE LOWER(email) = LOWER(${profile.email})
+          AND COALESCE(is_bot, FALSE) = FALSE
         LIMIT 1;
       `)
       const existingByEmail = extractRows(byEmailRes)[0]
 
       if (existingByEmail) {
+        if (existingByEmail.bannedUntil && new Date(existingByEmail.bannedUntil).getTime() > Date.now()) {
+          return sendRedirect(event, 
+`
+/login?error=account_suspended&provider=${encodeURIComponent(provider)}
+`
+)
+        }
         const updatedRes = await db.execute(sql`
           UPDATE users
           SET
@@ -474,7 +488,8 @@ export default defineEventHandler(async (event) => {
             oauth_provider_id = COALESCE(oauth_provider_id, ${profile.providerId}),
             avatar_url = COALESCE(avatar_url, ${profile.avatarUrl})
           WHERE id = ${Number(existingByEmail.id)}
-          RETURNING id, username, email, role, COALESCE(xp, 0)::int AS xp, avatar_url AS "avatarUrl";
+            AND COALESCE(is_bot, FALSE) = FALSE
+          RETURNING id, username, email, role, COALESCE(xp, 0)::int AS xp, avatar_url AS "avatarUrl", banned_until AS "bannedUntil";
         `)
         dbUser = extractRows(updatedRes)[0] || existingByEmail
       }
@@ -529,6 +544,14 @@ export default defineEventHandler(async (event) => {
       throw new Error('Impossibile creare o recuperare il profilo utente OAuth.')
     }
 
+    if (dbUser.bannedUntil && new Date(dbUser.bannedUntil).getTime() > Date.now()) {
+      return sendRedirect(event, 
+`
+/login?error=account_suspended&provider=${encodeURIComponent(provider)}
+`
+)
+    }
+
     const normalizedRole = String(dbUser.role || 'user').toLowerCase()
 
     syncCrossSubdomainSessionCookie(event, {
@@ -536,7 +559,7 @@ export default defineEventHandler(async (event) => {
       username: dbUser.username,
       email: dbUser.email,
       role: normalizedRole,
-      isAdmin: normalizedRole === 'admin',
+      isAdmin: normalizedRole === 'admin' || normalizedRole === 'superadmin',
       avatarUrl: dbUser.avatarUrl || profile.avatarUrl || null
     })
 

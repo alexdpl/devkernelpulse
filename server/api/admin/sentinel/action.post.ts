@@ -1,3 +1,4 @@
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
 // server/api/admin/sentinel/action.post.ts
 import { defineEventHandler, readBody, createError, setResponseHeaders } from 'h3'
 import { eq } from 'drizzle-orm'
@@ -14,6 +15,13 @@ function isValidIP(ip: string): boolean {
 }
 
 export default defineEventHandler(async (event) => {
+  const sessionUser = event.context.adminUser || event.context.user
+  if (!sessionUser) {
+    throw createError({ statusCode: 401, statusMessage: 'Unauthorized: Autenticazione richiesta.' })
+  }
+  if (!isServerSuperAdmin(sessionUser)) {
+    throw createError({ statusCode: 403, statusMessage: 'Forbidden: Accesso riservato ad Admin.' })
+  }
   const db = getDb()
   setResponseHeaders(event, { 'X-Cloud-Region': 'europe-west4' })
 

@@ -50,15 +50,38 @@ export default defineEventHandler(async (event) => {
   setSafeHeader(event, 'X-Cloud-Region', 'europe-west4')
   setSafeHeader(event, 'X-Sentinel-Protection', 'ACTIVE')
 
-  const origin = getSafeHeader(event, 'origin')
-  const allowedOrigins = [
+  const origin = getSafeHeader(event, 'origin').trim()
+  const isProd = process.env.NODE_ENV === 'production'
+  const allowedOrigins = new Set([
     'https://devkernelpulse.org',
+    'https://www.devkernelpulse.org',
     'https://api.devkernelpulse.org',
     'https://mail.devkernelpulse.org',
-    'http://localhost:3000'
-  ]
+    ...(isProd ? [] : ['http://localhost:3000'])
+  ])
 
-  if (origin && (allowedOrigins.includes(origin) || origin.endsWith('.devkernelpulse.org'))) {
+  let isAllowedOrigin = false
+  if (origin) {
+    setSafeHeader(event, 'Vary', 'Origin')
+    if (allowedOrigins.has(origin)) {
+      isAllowedOrigin = true
+    } else {
+      try {
+        const parsedOrigin = new URL(origin)
+        isAllowedOrigin =
+          origin === parsedOrigin.origin &&
+          parsedOrigin.protocol === 'https:' &&
+          !parsedOrigin.username &&
+          !parsedOrigin.password &&
+          !parsedOrigin.port &&
+          /^[a-z0-9-]+(\.[a-z0-9-]+)*\.devkernelpulse\.org$/i.test(parsedOrigin.hostname)
+      } catch {
+        isAllowedOrigin = false
+      }
+    }
+  }
+
+  if (isAllowedOrigin) {
     setSafeHeader(event, 'Access-Control-Allow-Origin', origin)
     setSafeHeader(event, 'Access-Control-Allow-Credentials', 'true')
     setSafeHeader(event, 'Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS')
@@ -103,7 +126,14 @@ export default defineEventHandler(async (event) => {
         path = rewrittenPath
       }
 
-      if (path.startsWith('/api/admin/') || path.startsWith('/api/public/')) {
+      let decodedCheck = path.split('?')[0] || '/'
+      try { decodedCheck = decodeURIComponent(decodedCheck) } catch {}
+      const normalizedCheck = new URL(
+        decodedCheck.replace(/\\+/g, '/').replace(/\/+/g, '/'),
+        'http://localhost'
+      ).pathname.toLowerCase()
+
+      if (normalizedCheck.startsWith('/api/admin/') || normalizedCheck.startsWith('/api/public/')) {
         return
       }
 
@@ -135,6 +165,13 @@ export default defineEventHandler(async (event) => {
     if (error.statusCode) {
       throw error
     }
-    console.error('❌ Errore critico in Sentinel AI v2.4-GOLD:', error)
+    console.error('[sentinelAI] Errore critico middleware:', error)
+    if (isApiSubdomain) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: 'Internal Server Error',
+        message: 'API Sentinel AI: errore interno di verifica.'
+      })
+    }
   }
 })

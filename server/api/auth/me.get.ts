@@ -38,7 +38,8 @@ export default defineEventHandler(async (event) => {
         email,
         role,
         COALESCE(xp, 0)::int AS xp,
-        avatar_url AS "avatarUrl"
+        avatar_url AS "avatarUrl",
+        banned_until AS "bannedUntil"
       FROM users
       WHERE id = ${Number(tokenUser.id)}
       LIMIT 1;
@@ -48,6 +49,11 @@ export default defineEventHandler(async (event) => {
     if (!dbUser) {
       clearCrossSubdomainSessionCookie(event)
       return { success: false, authenticated: false, user: null }
+    }
+
+    if (dbUser.bannedUntil && new Date(dbUser.bannedUntil).getTime() > Date.now()) {
+      clearCrossSubdomainSessionCookie(event)
+      return { success: false, authenticated: false, error: 'ACCOUNT_SUSPENDED', user: null }
     }
 
     const role = String(dbUser.role || 'user').toLowerCase()

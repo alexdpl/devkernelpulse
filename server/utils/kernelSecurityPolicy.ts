@@ -1,7 +1,7 @@
 // server/utils/kernelSecurityPolicy.ts
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
 import { getHeader } from 'h3'
 import { sql } from 'drizzle-orm'
@@ -31,13 +31,27 @@ export interface KernelSecurityContext {
 let cachedBemyAgentDoc: { content: string; loadedAt: number } | null = null
 let schemaEnsured = false
 
+const EPHEMERAL_KERNEL_KEY = randomBytes(32).toString('hex')
+let warnedEphemeralKernelKey = false
+
 export function getKernelHmacSecret(): string {
-  return (
-    process.env.NUXT_SESSION_SECRET ||
-    process.env.JWT_SECRET ||
-    process.env.DATABASE_URL ||
-    'dkp-kernel-v2.6-pure-sql-fallback-secret'
-  ).trim()
+  const candidates = [
+    process.env.KERNEL_HMAC_SECRET,
+    process.env.NUXT_SESSION_SECRET,
+    process.env.JWT_SECRET
+  ]
+  for (const raw of candidates) {
+    const val = String(raw || '').trim()
+    if (val.length >= 32) return val
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('[kernelSecurityPolicy] Segreto mancante o < 32 caratteri: imposta KERNEL_HMAC_SECRET o NUXT_SESSION_SECRET.')
+  }
+  if (!warnedEphemeralKernelKey) {
+    warnedEphemeralKernelKey = true
+    console.warn('[kernelSecurityPolicy] Segreto assente in dev: uso chiave effimera di processo.')
+  }
+  return EPHEMERAL_KERNEL_KEY
 }
 
 export function sha256Hex(input: string): string {
@@ -67,6 +81,7 @@ export async function loadBemyAgentPolicy(): Promise<{ content: string; loaded: 
 
 export async function ensureKernelSecurityTables(db: any): Promise<void> {
   if (schemaEnsured || !db) return
+  let ddlOk = true
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS dkp_captcha_challenges (
@@ -81,7 +96,7 @@ export async function ensureKernelSecurityTables(db: any): Promise<void> {
       expires_at TIMESTAMPTZ NOT NULL,
       consumed_at TIMESTAMPTZ NULL
     );
-  `).catch(() => null)
+  `).catch(() => { ddlOk = false })
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS dkp_translation_cache (
@@ -97,7 +112,7 @@ export async function ensureKernelSecurityTables(db: any): Promise<void> {
       last_accessed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (source_sha256, target_lang)
     );
-  `).catch(() => null)
+  `).catch(() => { ddlOk = false })
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS dkp_sentinel_security_events (
@@ -111,9 +126,9 @@ export async function ensureKernelSecurityTables(db: any): Promise<void> {
       details JSONB NOT NULL DEFAULT '{}'::jsonb,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-  `).catch(() => null)
+  `).catch(() => { ddlOk = false })
 
-  schemaEnsured = true
+  if (ddlOk) schemaEnsured = true
 }
 
 export async function logSentinelSecurityEvent(
@@ -156,9 +171,9 @@ export async function evaluateKernelSecurityContext(event: H3Event): Promise<Ker
   const agentToken = String(getHeader(event, 'x-bemyagent-token') || '').trim()
   const acceptLang = String(getHeader(event, 'accept-language') || '')
 
-  const salt = getKernelHmacSecret().slice(0, 16)
-  const ipHash = sha256Hex(`${salt}:ip:${rawIp}`)
-  const uaHash = sha256Hex(`${salt}:ua:${userAgent}`)
+  const secret = getKernelHmacSecret()
+  const ipHash = createHmac('sha256', secret).update('ip:' + rawIp).digest('hex')
+  const uaHash = createHmac('sha256', secret).update('ua:' + userAgent).digest('hex')
 
   const policy = await loadBemyAgentPolicy()
   let agentMode: AgentPolicyMode = 'human'
@@ -169,8 +184,8 @@ export async function evaluateKernelSecurityContext(event: H3Event): Promise<Ker
   if (declaredAgent || agentToken) {
     const expectedEnvToken = (process.env.BEMYAGENT_TOKEN || '').trim()
     const validSignature = Boolean(
-      expectedEnvToken &&
-      agentToken &&
+      expectedEnvToken.length >= 32 &&
+      agentToken.length >= 32 &&
       safeTokenEqual(agentToken, expectedEnvToken)
     )
 

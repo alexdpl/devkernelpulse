@@ -1,29 +1,46 @@
 // server/api/admin/posts.ts
+import { timingSafeEqual } from 'node:crypto'
 import { defineEventHandler, getQuery, createError, getHeader } from 'h3'
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
 import { getDb } from '~~/server/utils/db' // <-- Import con alias di radice Nuxt 4
 import { posts } from '~~/server/db/schema' // <-- Import con alias di radice Nuxt 4
 import { desc, sql } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   try {
-    // 1. Controllo di sicurezza centralizzato (ADMIN_SECRET)
-    const config = useRuntimeConfig(event)
-    const expectedSecret = 
-      config.adminSecret || 
-      process.env.ADMIN_SECRET || 
-      process.env.NUXT_ADMIN_SECRET
+    // 1. Controllo di sicurezza centralizzato (sessione admin/superadmin o ADMIN_SECRET >= 32 constant-time)
+    const adminSessionUser = event.context.adminUser || event.context.user
+    const hasAdminSession = Boolean(adminSessionUser && isServerSuperAdmin(adminSessionUser))
 
-    const authHeader = getHeader(event, 'authorization')
-    const xAdminSecret = getHeader(event, 'x-admin-secret')
+    if (!hasAdminSession) {
+      const config = useRuntimeConfig(event)
+      const expectedSecret = String(
+        config.adminSecret ||
+        process.env.NUXT_ADMIN_SECRET ||
+        process.env.ADMIN_SECRET ||
+        ''
+      ).trim()
 
-    // Supporta sia l'header 'x-admin-secret' sia l'header 'Authorization: Bearer <token>'
-    const token = xAdminSecret || (authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : authHeader)
+      const authHeader = String(getHeader(event, 'authorization') || '').trim()
+      const xAdminSecret = String(getHeader(event, 'x-admin-secret') || '').trim()
+      const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i)
+      const token = xAdminSecret || (bearerMatch?.[1] || '').trim()
 
-    if (!expectedSecret || !token || token !== expectedSecret) {
-      throw createError({
-        statusCode: 401,
-        statusMessage: 'Accesso negato. Chiave amministrativa non valida o mancante.',
-      })
+      const bufA = token ? Buffer.from(token, 'utf8') : null
+      const bufB = expectedSecret.length >= 32 ? Buffer.from(expectedSecret, 'utf8') : null
+      const validSecret = Boolean(
+        bufA &&
+        bufB &&
+        bufA.length === bufB.length &&
+        timingSafeEqual(bufA, bufB)
+      )
+
+      if (!validSecret) {
+        throw createError({
+          statusCode: 401,
+          statusMessage: 'Accesso negato. Chiave amministrativa non valida o mancante.',
+        })
+      }
     }
 
     // 2. Estrazione e normalizzazione parametri di paginazione O(N)
@@ -77,7 +94,7 @@ export default defineEventHandler(async (event) => {
     // Format unico per gli errori di connessione DB Neon
     throw createError({
       statusCode: 500,
-      statusMessage: `Errore DB Neon: impossibile recuperare i dati di manutenzione (${error.message || 'Errore interno'})`,
+      statusMessage: 'Errore DB Neon: impossibile recuperare i dati di manutenzione.',
     })
   }
 })

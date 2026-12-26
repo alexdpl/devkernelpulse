@@ -5,7 +5,8 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import {
   extractDkpUserFromEvent,
-  syncCrossSubdomainSessionCookie
+  syncCrossSubdomainSessionCookie,
+  clearCrossSubdomainSessionCookie
 } from '~~/server/utils/session'
 
 function extractRows(res: any): any[] {
@@ -59,6 +60,13 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  if (currentPassword.length > 128) {
+    throw createError({
+      statusCode: 401,
+      statusMessage: 'La password attuale non e corretta.'
+    })
+  }
+
   if (newPassword.length < 8 || newPassword.length > 128) {
     throw createError({
       statusCode: 400,
@@ -88,7 +96,7 @@ export default defineEventHandler(async (event) => {
   try {
     const userId = Number(sessionUser.id)
     const userRes = await db.execute(sql`
-      SELECT id, username, email, role, password_hash AS "passwordHash", avatar_url AS "avatarUrl"
+      SELECT id, username, email, role, password_hash AS "passwordHash", avatar_url AS "avatarUrl", banned_until AS "bannedUntil"
       FROM users
       WHERE id = ${userId}
       LIMIT 1;
@@ -97,6 +105,14 @@ export default defineEventHandler(async (event) => {
 
     if (!dbUser) {
       throw createError({ statusCode: 404, statusMessage: 'Utente non trovato.' })
+    }
+
+    if (dbUser.bannedUntil && new Date(dbUser.bannedUntil).getTime() > Date.now()) {
+      clearCrossSubdomainSessionCookie(event)
+      throw createError({
+        statusCode: 403,
+        statusMessage: 'Account sospeso.'
+      })
     }
 
     if (!verifyStoredPassword(currentPassword, String(dbUser.passwordHash || ''))) {

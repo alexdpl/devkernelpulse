@@ -1,9 +1,10 @@
 // server/utils/clientIp.ts
+import { isIP } from 'node:net'
 import type { H3Event } from 'h3'
 
 function isPlausibleIp(value: string): boolean {
   if (!value || value.length > 64) return false
-  return /^[0-9a-fA-F:.]+$/.test(value)
+  return isIP(value) !== 0
 }
 
 function readHeader(event: any, name: string): string {

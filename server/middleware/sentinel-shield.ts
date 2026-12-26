@@ -18,7 +18,10 @@ export default defineEventHandler(async (event) => {
   const method = getMethod(event)
   if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH') return
 
-  const pathname = getRequestURL(event).pathname
+  let decodedPath = String(getRequestURL(event).pathname || '/')
+  try { decodedPath = decodeURIComponent(decodedPath) } catch {}
+  const collapsedPath = decodedPath.replace(/\\+/g, '/').replace(/\/+/g, '/')
+  const pathname = new URL(collapsedPath, 'http://localhost').pathname.toLowerCase()
   const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   if (!isProtected) return
 
@@ -69,6 +72,7 @@ export default defineEventHandler(async (event) => {
 
   throw createError({
     statusCode: 403,
-    statusMessage: `Pulse Sentinel AI Shield [${verdict.threatId}]: richiesta bloccata (${verdict.reasons[0] || 'tentativo di prompt injection / offuscamento'}).`
+    statusMessage: 'Forbidden',
+    message: `Pulse Sentinel AI Shield [${verdict.threatId}]: richiesta bloccata (${verdict.reasons[0] || 'tentativo di prompt injection / offuscamento'}).`
   })
 })

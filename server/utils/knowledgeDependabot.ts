@@ -50,6 +50,7 @@ export class KnowledgeDependabotService {
     if (this.schemaReady) return
     const db = dbInstance || (await getDb())
     if (!db) return
+    let ddlOk = true
 
     // 1. Tabella Ruoli e Permessi dedicati per le Sentinels nel DB
     await db.execute(sql`
@@ -69,7 +70,7 @@ export class KnowledgeDependabotService {
         is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
-    `).catch(() => null)
+    `).catch(() => { ddlOk = false })
 
     // 2. Tabella Audit Scansioni Knowledge Dependabot
     await db.execute(sql`
@@ -87,17 +88,31 @@ export class KnowledgeDependabotService {
         auto_commented BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
-    `).catch(() => null)
+    `).catch(() => { ddlOk = false })
 
     await db.execute(sql`
       CREATE INDEX IF NOT EXISTS idx_sentinel_dependabot_scans_created_at
       ON sentinel_dependabot_scans (created_at DESC);
-    `).catch(() => null)
+    `).catch(() => { ddlOk = false })
 
     await db.execute(sql`
       CREATE INDEX IF NOT EXISTS idx_sentinel_dependabot_fingerprint
       ON sentinel_dependabot_scans (entity_type, entity_id, fingerprint);
-    `).catch(() => null)
+    `).catch(() => { ddlOk = false })
+    await db.execute(sql
+`
+      CREATE TABLE IF NOT EXISTS sentinel_feedback (
+        id SERIAL PRIMARY KEY,
+        agent VARCHAR(64) NOT NULL,
+        rule_title VARCHAR(255) NOT NULL,
+        verdict VARCHAR(32) NOT NULL,
+        notes TEXT,
+        scan_id INTEGER,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    
+`
+).catch(() => { ddlOk = false })
 
     // 3. Seed Ruoli & Permessi RBAC per DocKeeper e ArchGuard
     await db.execute(sql`
@@ -123,7 +138,7 @@ export class KnowledgeDependabotService {
           TRUE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, TRUE
         )
       ON CONFLICT (role_key) DO NOTHING;
-    `).catch(() => null)
+    `).catch(() => { ddlOk = false })
 
     // 4. Assicura gli account bot dedicati nella tabella users con ruolo dedicato
     const botSpecs = [
@@ -146,7 +161,7 @@ export class KnowledgeDependabotService {
     for (const bot of botSpecs) {
       const existing = await db.execute(sql`
         SELECT id FROM users WHERE username = ${bot.username} LIMIT 1;
-      `).catch(() => null)
+      `).catch(() => { ddlOk = false })
 
       if (extractRows(existing).length === 0) {
         await db.execute(sql`
@@ -161,17 +176,41 @@ export class KnowledgeDependabotService {
             ${bot.bio},
             500
           );
-        `).catch(() => null)
+        `).catch(() => { ddlOk = false })
       } else {
         await db.execute(sql`
           UPDATE users
           SET is_bot = TRUE, role = ${bot.role}, bot_specialty = ${bot.specialty}
           WHERE username = ${bot.username};
-        `).catch(() => null)
+        `).catch(() => { ddlOk = false })
       }
     }
 
-    this.schemaReady = true
+    if (ddlOk) this.schemaReady = true
+  }
+
+  static async recordFeedback(db: any, params: {
+    agent: SentinelBotRole
+    ruleTitle: string
+    verdict: 'confirmed' | 'false_positive'
+    notes?: string
+    scanId?: number
+  }): Promise<{ success: boolean }> {
+    await this.ensureSchemaAndRoles(db)
+    await db.execute(sql
+`
+      INSERT INTO sentinel_feedback (agent, rule_title, verdict, notes, scan_id)
+      VALUES (
+        ${params.agent},
+        ${String(params.ruleTitle || '').slice(0, 250)},
+        ${params.verdict},
+        ${params.notes ? String(params.notes).slice(0, 1000) : null},
+        ${params.scanId ? Number(params.scanId) : null}
+      );
+    
+`
+)
+    return { success: true }
   }
 
   static async getPermissionsMap(db: any): Promise<Record<string, any>> {
@@ -548,8 +587,9 @@ export class KnowledgeDependabotService {
     await this.ensureSchemaAndRoles(db)
 
     // Evita loop se l'autore è già uno dei bot Sentinel
+    const SENTINEL_BOT_USERNAMES = new Set(['sentinel_dockeeper', 'sentinel_archguard', 'guardian_bot', 'snippet_master', 'security_watch', 'sentinel_ai'])
     const lowerAuthor = String(params.authorUsername || '').toLowerCase()
-    if (lowerAuthor === 'sentinel_dockeeper' || lowerAuthor === 'sentinel_archguard' || lowerAuthor === 'guardian_bot') {
+    if (SENTINEL_BOT_USERNAMES.has(lowerAuthor)) {
       return {
         success: true,
         fingerprint,
@@ -575,6 +615,8 @@ export class KnowledgeDependabotService {
       const dupRes = await db.execute(sql`
         SELECT id FROM sentinel_dependabot_scans
         WHERE entity_type = ${params.entityType}
+          AND entity_id = ${entityId}
+          AND COALESCE(entity_slug, '') = ${entitySlug}
           AND fingerprint = ${fingerprint}
           AND auto_commented = TRUE
         LIMIT 1;
@@ -695,7 +737,7 @@ export class KnowledgeDependabotService {
           ${params.entityType},
           ${entityId},
           ${autoCommented ? 'DEPENDABOT_AUTO_COMMENT' : 'DEPENDABOT_AUDIT'},
-          ${'Semantic code-block & dependency parser (DKP Knowledge Dependabot v2.6)'},
+          ${JSON.stringify({ protocol: 'BEMYAGENT-DEPENDABOT-v2', engine: 'KnowledgeDependabot', codeBlocksCount: analysis.codeBlocksCount, docKeeperCount: analysis.docKeeperFindings.length, archGuardCount: analysis.archGuardFindings.length, autoCommented, verdict: 'PASS' })}::jsonb,
           ${summary},
           FALSE
         );

@@ -1,6 +1,7 @@
 // server/middleware/admin-guard.ts
 import { timingSafeEqual } from 'node:crypto'
-import { defineEventHandler, getHeader, createError, setResponseHeader } from 'h3'
+import { posix as pathPosix } from 'node:path'
+import { defineEventHandler, getHeader, getRequestPath, createError, setResponseHeader } from 'h3'
 
 function safeSecretEqual(a: string, b: string): boolean {
   if (!a || !b) return false
@@ -14,8 +15,25 @@ import { canStaffAccessApiPath, isServerSuperAdmin } from '~~/server/utils/rbac'
 import { isCanaryDecoyPath } from '~~/server/utils/canaryAof'
 
 export default defineEventHandler(async (event) => {
-  if (!event.path.startsWith('/api/admin')) return
-  if (isCanaryDecoyPath(event.path)) return
+  const rawPath = getRequestPath(event) || '/'
+  let decodedPath = rawPath
+  try {
+    decodedPath = decodeURIComponent(rawPath)
+  } catch {
+    if (rawPath.toLowerCase().startsWith('/api/admin')) {
+      throw createError({ statusCode: 400, statusMessage: 'Bad Request: Malformed path' })
+    }
+    return
+  }
+  const normalizedPath = pathPosix.normalize(decodedPath.replace(/\\/g, '/'))
+  const lowerNormalized = normalizedPath.toLowerCase()
+  const lowerRaw = rawPath.toLowerCase()
+
+  if (!lowerNormalized.startsWith('/api/admin') && !lowerRaw.startsWith('/api/admin')) return
+  if (rawPath.includes('..') || decodedPath.includes('..') || /(?:%2e|%2f|%5c)/i.test(rawPath) || /(?:%2e|%2f|%5c)/i.test(decodedPath)) {
+    throw createError({ statusCode: 400, statusMessage: 'Bad Request: Invalid path sequence' })
+  }
+  if (isCanaryDecoyPath(lowerNormalized)) return
 
   setResponseHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
@@ -24,10 +42,10 @@ export default defineEventHandler(async (event) => {
   const providedSecret = (getHeader(event, 'x-admin-secret') || '').trim()
 
   const isAutomatedRoute =
-    event.path.startsWith('/api/admin/cron/')
+    lowerNormalized.startsWith('/api/admin/cron/')
 
   if (isAutomatedRoute) {
-    if (expectedSecret.length >= 16 && safeSecretEqual(providedSecret, expectedSecret)) {
+    if (expectedSecret.length >= 32 && safeSecretEqual(providedSecret, expectedSecret)) {
       event.context.adminUser = { id: 'system', role: 'superadmin', system: true }
       return
     }
@@ -40,7 +58,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const sessionUser = extractDkpUserFromEvent(event)
-  if (sessionUser && canStaffAccessApiPath(event.path, sessionUser)) {
+  if (sessionUser && canStaffAccessApiPath(lowerNormalized, sessionUser)) {
     event.context.adminUser = sessionUser
     return
   }

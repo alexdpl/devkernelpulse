@@ -1,7 +1,9 @@
 // server/utils/sentinelNetwork.ts
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { sendSentinelEmail, sendSentinelEmailDetailed } from '~~/server/utils/mailer'
+import { sendSentinelEmail } from '~~/server/utils/mailer'
+import { dispatchNexusMail } from '~~/server/utils/mailNexus'
+import { KnowledgeDependabotService } from '~~/server/utils/knowledgeDependabot'
 import { callOpenRouterStructured } from '~~/server/utils/openrouterStructured'
 import { pruneContextForAgent } from '~~/server/agents/contextPruner'
 
@@ -189,11 +191,13 @@ async function postSentinelReply(
     await db.execute(sql`
       UPDATE blog_posts SET comments_count = COALESCE(comments_count, 0) + 1 WHERE id = ${ctx.postId};
     `).catch(() => {})
+  } else {
     await db.execute(sql`
-      UPDATE posts SET comments_count = COALESCE(comments_count, 0) + 1 WHERE id = ${ctx.postId};
+      INSERT INTO comments (post_id, user_id, author, content, target_type, sentinel_verdict, sentinel_score, sentinel_note)
+      VALUES (${ctx.postId}, ${bot.id}, ${bot.username}, ${replyText}, 'post', 'VERIFIED', 95, 'Automated review by DKP Sentinel Network');
     `).catch(() => {})
     await db.execute(sql`
-      UPDATE blog_posts SET comments_count = COALESCE(comments_count, 0) + 1 WHERE id = ${ctx.postId};
+      UPDATE posts SET comments_count = COALESCE(comments_count, 0) + 1 WHERE id = ${ctx.postId};
     `).catch(() => {})
   }
 }
@@ -423,53 +427,51 @@ export async function runSentinelSweep(options?: { recipientEmail?: string; trig
   ).trim()
   const triggerSource = String(options?.triggerSource || 'scheduled-cron').trim()
 
-  const [postsRes, nodePostsRes, blogRes, storiesRes] = await Promise.all([
-    db.execute(sql`
-      SELECT id, title, COALESCE(content, text, '') AS body, user_id AS "authorId"
-      FROM posts
-      WHERE LOWER(COALESCE(title, '')) NOT LIKE '%smoke test%'
-        AND LOWER(COALESCE(title, '')) NOT LIKE '%e2e test%'
-        AND LOWER(COALESCE(title, '')) NOT LIKE '%[test]%'
-      ORDER BY created_at DESC
-      LIMIT 15;
-    `).catch(() => []),
-    db.execute(sql`
-      SELECT id, title, COALESCE(content, '') AS body, author_id AS "authorId"
-      FROM node_posts
-      WHERE LOWER(COALESCE(title, '')) NOT LIKE '%smoke test%'
-        AND LOWER(COALESCE(title, '')) NOT LIKE '%e2e test%'
-        AND LOWER(COALESCE(title, '')) NOT LIKE '%[test]%'
-      ORDER BY created_at DESC
-      LIMIT 15;
-    `).catch(() => []),
-    db.execute(sql`
-      SELECT id, title, COALESCE(content, '') AS body, author_id AS "authorId"
-      FROM blog_posts
-      WHERE LOWER(COALESCE(title, '')) NOT LIKE '%smoke test%'
-        AND LOWER(COALESCE(title, '')) NOT LIKE '%e2e test%'
-        AND LOWER(COALESCE(title, '')) NOT LIKE '%[test]%'
-      ORDER BY created_at DESC
-      LIMIT 10;
-    `).catch(() => []),
-    Promise.resolve([])
+    const [postsRes, nodePostsRes, blogRes] = await Promise.all([
+    db.execute(sql`SELECT id, title, COALESCE(content, text, '') AS body, user_id AS "authorId" FROM posts WHERE LOWER(COALESCE(title, '')) NOT LIKE '%smoke test%' AND LOWER(COALESCE(title, '')) NOT LIKE '%e2e test%' AND LOWER(COALESCE(title, '')) NOT LIKE '%[test]%' ORDER BY created_at DESC LIMIT 15;`).catch(() => []),
+    db.execute(sql`SELECT id, title, COALESCE(content, '') AS body, author_id AS "authorId" FROM node_posts WHERE LOWER(COALESCE(title, '')) NOT LIKE '%smoke test%' AND LOWER(COALESCE(title, '')) NOT LIKE '%e2e test%' AND LOWER(COALESCE(title, '')) NOT LIKE '%[test]%' ORDER BY created_at DESC LIMIT 15;`).catch(() => []),
+    db.execute(sql`SELECT id, slug, title, COALESCE(content, '') AS body, author_id AS "authorId" FROM blog_posts WHERE LOWER(COALESCE(title, '')) NOT LIKE '%smoke test%' AND LOWER(COALESCE(title, '')) NOT LIKE '%e2e test%' AND LOWER(COALESCE(title, '')) NOT LIKE '%[test]%' ORDER BY created_at DESC LIMIT 10;`).catch(() => [])
   ])
 
-  const items: Array<{ kind: string; id: number; title: string; body: string }> = [
+  const items: Array<{ kind: string; id: number; slug?: string; title: string; body: string }> = [
     ...extractRows(postsRes).map((r: any) => ({ kind: 'POST', id: Number(r.id), title: String(r.title || ''), body: String(r.body || '') })),
     ...extractRows(nodePostsRes).map((r: any) => ({ kind: 'NODE_POST', id: Number(r.id), title: String(r.title || ''), body: String(r.body || '') })),
-    ...extractRows(blogRes).map((r: any) => ({ kind: 'BLOG_POST', id: Number(r.id), title: String(r.title || ''), body: String(r.body || '') })),
-    ...extractRows(storiesRes).map((r: any) => ({ kind: 'HN_STORY', id: Number(r.id), title: String(r.title || ''), body: String(r.body || '') }))
-  ].filter((item) => !TEST_ARTIFACT_REGEX.test(`${item.title}\n${item.body}`))
+    ...extractRows(blogRes).map((r: any) => ({ kind: 'BLOG_POST', id: Number(r.id), slug: String(r.slug || ''), title: String(r.title || ''), body: String(r.body || '') }))
+  ].filter((item) => !TEST_ARTIFACT_REGEX.test(
+`
+${item.title}\n${item.body}
+`
+))
 
   const findings: string[] = []
   let autoCommentsPosted = 0
+  let docKeeperFindingsCount = 0
+  let archGuardFindingsCount = 0
   const sentinelBot =
     (await getBotUser(db, 'security_watch')) ||
     (await getBotUser(db, 'snippet_master')) ||
     (await getBotUser(db, 'guardian_bot'))
 
-  for (const item of items) {
-    const combined = `${item.title}\n${item.body}`
+    for (const item of items) {
+    if (item.kind === 'NODE_POST' || (item.kind === 'BLOG_POST' && item.slug)) {
+      const depRes = await KnowledgeDependabotService.inspectAndAutoComment({
+        entityType: item.kind === 'BLOG_POST' ? 'blog' : 'forum',
+        entityId: item.id,
+        entitySlug: item.slug,
+        title: item.title,
+        content: item.body
+      }).catch(() => null)
+      if (depRes) {
+        docKeeperFindingsCount += depRes.docKeeperFindings.length
+        archGuardFindingsCount += depRes.archGuardFindings.length
+        if (depRes.autoCommented) autoCommentsPosted += depRes.postedComments.length
+      }
+    }
+
+    const combined = 
+`
+${item.title}\n${item.body}
+`
     const matchedThreat = THREAT_PATTERNS.find((p) => p.regex.test(stripMarkdownCode(combined)))
     const staticIssue = !matchedThreat ? detectStaticCodeIssue(item.body) : null
 
@@ -523,11 +525,12 @@ export async function runSentinelSweep(options?: { recipientEmail?: string; trig
     }
   }
 
-  const reportLines = [
+    const reportLines = [
     `### Telemetria Sentinel Network v2.8.0 (${triggerSource})`,
-    `- **Contenuti reali scansionati:** ${items.length} (Nodi, Blog)`,
-    `- **Anomalie rilevate:** ${findings.length}`,
-    `- **Commenti automatici ArchGuard pubblicati:** ${autoCommentsPosted}`,
+    `- **Contenuti reali scansionati:** ${items.length} (Post, Nodi, Blog)`,
+    `- **Alert sicurezza (security_watch):** ${findings.length}`,
+    `- **Rilevamenti DocKeeper / ArchGuard:** ${docKeeperFindingsCount} / ${archGuardFindingsCount}`,
+    `- **Commenti automatici pubblicati:** ${autoCommentsPosted}`,
     `- **Stato CodeQL / SAST Guard:** Operativo`,
     '',
     findings.length > 0
@@ -535,19 +538,35 @@ export async function runSentinelSweep(options?: { recipientEmail?: string; trig
       : 'Nessuna minaccia XSS, SQLi o regressione rilevata nel perimetro scansionato.'
   ].join('\n')
 
-  const mailResult = await sendSentinelEmailDetailed({
+  const totalAlerts = findings.length + docKeeperFindingsCount + archGuardFindingsCount
+  const reportSubject = 
+`
+[DKP Sentinel Report] ${totalAlerts > 0 ? totalAlerts + ' rilevamenti' : 'Perimetro pulito'} (${items.length} elementi)
+`
+  const reportHtml = 
+`
+<div style="background:#090d16;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px;border:1px solid #1e293b;border-radius:10px;max-width:640px;"><div style="font-family:monospace;color:#f59e0b;font-size:12px;">[DKP MAIL NEXUS // SENTINEL NETWORK]</div><pre style="white-space:pre-wrap;font-family:monospace;font-size:13px;color:#cbd5e1;margin-top:14px;">${reportLines.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre><p style="margin-top:16px;"><a href="https://devkernelpulse.org/admin/mail" style="color:#10b981;font-family:monospace;">Apri DKP Mail Nexus &rarr;</a></p></div>
+`
+
+  const mailResult = await dispatchNexusMail({
     to: recipientEmail,
-    subject: `[DKP Sentinel Report] ${findings.length > 0 ? `${findings.length} alert rilevati` : 'Perimetro pulito'} (${items.length} elementi)`,
-    category: 'security_alert',
-    recipientUsername: 'alexdpl',
-    sentinelName: 'sentinel_ai',
-    headline: findings.length > 0 ? 'Report Sentinel: Rilevate Anomalie da Verificare' : 'Report Sentinel: Perimetro Sicuro',
-    bodyMarkdown: reportLines,
-    actionUrl: 'https://devkernelpulse.org/admin/mail'
-  }).catch((err: any) => ({
+    subject: reportSubject,
+    text: reportLines,
+    html: reportHtml,
+    channel: 'security_alert',
+    idempotencyKey: `sweep-${Date.now()}`
+  }).then((r: any) => ({
+    success: Boolean(r?.success),
+    externalDelivered: Boolean(r?.success && r?.provider && r.provider !== 'internal'),
+    transport: r?.provider || 'internal',
+    messageId: r?.messageId || null,
+    error: null as string | null
+  })).catch((err: any) => ({
     success: false,
-    error: err?.message || 'Errore dispatch mail',
-    transport: 'error'
+    externalDelivered: false,
+    transport: 'error',
+    messageId: null as string | null,
+    error: err?.message || 'Errore dispatch DKP Mail Nexus'
   }))
 
   const trace = {
@@ -555,22 +574,16 @@ export async function runSentinelSweep(options?: { recipientEmail?: string; trig
     triggerSource,
     scannedCount: items.length,
     findingsCount: findings.length,
+    docKeeperFindingsCount,
+    archGuardFindingsCount,
     autoCommentsPosted,
-    mailTransport: mailResult.transport || 'unknown',
-    mailError: mailResult.error || null,
+    mailTransport: mailResult.transport,
+    externalDelivered: mailResult.externalDelivered,
+    mailError: mailResult.error,
     verdict: 'PASS'
   }
 
-  await db.execute(sql`
-    INSERT INTO sentinel_logs (
-      sentinel_username, target_type, target_id,
-      action_type, reasoning_trace, payload_summary, smtp_dispatched
-    ) VALUES (
-      'sentinel_ai', 'system_sweep', 0,
-      'scheduled_sweep', ${JSON.stringify(trace)}::jsonb,
-      ${`Sweep completato: ${items.length} contenuti, ${findings.length} alert, mail=${mailResult.transport || 'n/a'}`}, ${Boolean(mailResult.success)}
-    );
-  `).catch(() => {})
+  await db.execute(sql`INSERT INTO sentinel_logs (sentinel_username, target_type, target_id, action_type, reasoning_trace, payload_summary, smtp_dispatched) VALUES ('sentinel_ai', 'system_sweep', 0, 'scheduled_sweep', ${JSON.stringify(trace)}::jsonb, ${`Sweep: ${items.length} contenuti, ${findings.length} sec, ${docKeeperFindingsCount} DocKeeper, ${archGuardFindingsCount} ArchGuard, mail=${mailResult.transport}`}, ${mailResult.externalDelivered});`).catch(() => {})
 
   return {
     success: true,

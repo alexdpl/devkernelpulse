@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 import { getTrustedClientIp } from '~~/server/utils/clientIp'
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
 
 const AUTH_FAIL_LIMIT_PER_MIN = 20
 let rateLimitSchemaReady = false
@@ -123,16 +124,15 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const rawApiKey =
-      getRequestHeader(event, 'x-api-key') ||
-      getRequestHeader(event, 'authorization') ||
-      ''
-    const apiKey = rawApiKey.replace(/^Bearer\s+/i, '').trim()
+    const xApiKeyHeader = (getRequestHeader(event, 'x-api-key') || '').trim()
+    const authHeader = (getRequestHeader(event, 'authorization') || '').trim()
+    const apiKey = xApiKeyHeader
+      ? xApiKeyHeader
+      : authHeader.replace(/^(?:Bearer|ApiKey)\s+/i, '').trim()
     const clientIp = getTrustedClientIp(event)
-    const userRole = String(event.context.user?.role || '').toLowerCase()
 
-    // 2. Bypass completo solo per sessione con ruolo admin
-    if (userRole === 'admin') {
+    // 2. Bypass completo solo per sessione con ruolo admin / superadmin
+    if (isServerSuperAdmin(event.context.user)) {
       setResponseHeaders(event, {
         'X-RateLimit-Limit': 'Unlimited',
         'X-RateLimit-Remaining': 'Unlimited',
@@ -146,6 +146,11 @@ export default defineEventHandler(async (event) => {
 
     // Evita doppia verifica/incremento se apiGateway ha gia validato la richiesta (/api/v1/*)
     if (event.context.apiKey) {
+      return
+    }
+
+    // Non scambiare un Bearer JWT già verificato da auth.ts per una API key / license key
+    if (!xApiKeyHeader && authHeader && event.context.authSource === 'bearer') {
       return
     }
 
