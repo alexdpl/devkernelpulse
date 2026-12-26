@@ -295,10 +295,41 @@ function insertFormatting(prefix: string, suffix: string = '', placeholder: stri
 
   const start = textarea.selectionStart
   const end = textarea.selectionEnd
-  const selectedText = content.value.substring(start, end) || placeholder
+  const current = content.value
+  const selectedRaw = current.substring(start, end)
 
-  const before = content.value.substring(0, start)
-  const after = content.value.substring(end)
+  if (prefix && suffix && selectedRaw.startsWith(prefix) && selectedRaw.endsWith(suffix) && selectedRaw.length >= prefix.length + suffix.length) {
+    const inner = selectedRaw.slice(prefix.length, selectedRaw.length - suffix.length)
+    content.value = `${current.substring(0, start)}${inner}${current.substring(end)}`
+    syncToParent()
+    setTimeout(() => {
+      textarea.focus()
+      textarea.setSelectionRange(start, start + inner.length)
+    }, 0)
+    return
+  }
+
+  const hasOuterWrap = Boolean(
+    prefix && suffix &&
+    start >= prefix.length &&
+    end + suffix.length <= current.length &&
+    current.slice(start - prefix.length, start) === prefix &&
+    current.slice(end, end + suffix.length) === suffix
+  )
+  if (hasOuterWrap) {
+    const inner = selectedRaw || placeholder
+    content.value = `${current.substring(0, start - prefix.length)}${inner}${current.substring(end + suffix.length)}`
+    syncToParent()
+    setTimeout(() => {
+      textarea.focus()
+      textarea.setSelectionRange(start - prefix.length, start - prefix.length + inner.length)
+    }, 0)
+    return
+  }
+
+  const selectedText = selectedRaw || placeholder
+  const before = current.substring(0, start)
+  const after = current.substring(end)
 
   content.value = `${before}${prefix}${selectedText}${suffix}${after}`
   syncToParent()

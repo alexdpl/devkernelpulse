@@ -3,7 +3,7 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useBlog } from '~/composables/useBlog'
-import { useDynamicPrism } from '~/composables/useDynamicPrism'
+import { useDynamicPrism, prismRegistryVersion } from '~/composables/useDynamicPrism'
 import { parseDkpMarkdown } from '~/utils/dkpMarkdown'
 import { safeVideoEmbedUrl, sanitizeBlogHtml } from '~/utils/sanitizeBlogHtml'
 import SocialShare from '~/components/blog/SocialShare.vue'
@@ -486,6 +486,11 @@ async function applyDynamicPrism() {
   sanitizeInlineCodeQuotesInDom()
 }
 
+watch(prismRegistryVersion, () => {
+  if (import.meta.client) {
+    void applyDynamicPrism()
+  }
+})
 watch(parsedContent, () => {
   sanitizeInlineCodeQuotesInDom()
   void applyDynamicPrism()
