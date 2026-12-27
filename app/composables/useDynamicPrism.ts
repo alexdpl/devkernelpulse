@@ -4,7 +4,7 @@ import 'prismjs/themes/prism-tomorrow.css'
 import componentsManifest from 'prismjs/components.json'
 
 // Caricamento lazy di tutti i componenti linguaggi PrismJS (~300 linguaggi)
-const prismModules = import.meta.glob('../../../node_modules/prismjs/components/prism-*.min.js')
+const prismModules = import.meta.glob('../../node_modules/prismjs/components/prism-*.min.js')
 
 const loadedLanguages = new Set<string>(Object.keys(Prism.languages))
 const loadingPromises = new Map<string, Promise<void>>()
@@ -103,11 +103,16 @@ async function loadSinglePrismLanguage(rawLang: string): Promise<void> {
       try {
         // Assicura che Prism sia visibile globalmente ai plugin UMD di PrismJS
         ;(window as any).Prism = Prism
+        ;(globalThis as any).Prism = Prism
         await loader()
-        loadedLanguages.add(lang)
-        prismRegistryVersion.value++
-      } catch {
-        // Fallback silenzioso se il linguaggio non esiste
+        if (Prism.languages[lang]) {
+          loadedLanguages.add(lang)
+          prismRegistryVersion.value++
+        } else {
+          console.warn('[useDynamicPrism] Modulo caricato ma grammatica assente:', lang)
+        }
+      } catch (err) {
+        console.warn('[useDynamicPrism] Errore caricamento linguaggio:', lang, err)
       }
     }
   })().finally(() => {
