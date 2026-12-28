@@ -153,15 +153,32 @@ export default defineEventHandler(async (event) => {
           isAdminTier
             ? sql`
                 UPDATE dkp_api_keys
-                SET requests_count = COALESCE(requests_count, 0) + 1
+                SET requests_count = CASE
+                      WHEN last_used_at IS NOT NULL
+                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                      THEN 1
+                      ELSE COALESCE(requests_count, 0) + 1
+                    END,
+                    last_used_at = NOW()
                 WHERE id = ${keyRecord.id}
+                  AND is_active = TRUE
                 RETURNING requests_count AS cnt, key_hash;
               `
             : sql`
                 UPDATE dkp_api_keys
-                SET requests_count = COALESCE(requests_count, 0) + 1
+                SET requests_count = CASE
+                      WHEN last_used_at IS NOT NULL
+                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                      THEN 1
+                      ELSE COALESCE(requests_count, 0) + 1
+                    END,
+                    last_used_at = NOW()
                 WHERE id = ${keyRecord.id}
-                  AND COALESCE(requests_count, 0) < ${maxQuota}
+                  AND is_active = TRUE
+                  AND (
+                    (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC'))
+                    OR COALESCE(requests_count, 0) < ${maxQuota}
+                  )
                 RETURNING requests_count AS cnt, key_hash;
               `
         )

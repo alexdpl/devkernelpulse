@@ -1,5 +1,5 @@
 // server/middleware/jobs-pagination-redirect.ts
-import { defineEventHandler, getMethod, getRequestURL, sendRedirect } from 'h3'
+import { createError, defineEventHandler, getMethod, getRequestURL, sendRedirect } from 'h3'
 
 export default defineEventHandler((event) => {
   const method = getMethod(event)
@@ -10,10 +10,12 @@ export default defineEventHandler((event) => {
   if (!match) return
 
   const pageNum = Number(match[1])
-  if (!Number.isSafeInteger(pageNum) || pageNum < 1) return
+  if (!Number.isSafeInteger(pageNum)) {
+    throw createError({ statusCode: 404, statusMessage: 'Pagina non trovata.' })
+  }
 
   const params = new URLSearchParams(url.searchParams)
-  if (pageNum === 1) {
+  if (pageNum <= 1) {
     params.delete('page')
   } else {
     params.set('page', String(pageNum))

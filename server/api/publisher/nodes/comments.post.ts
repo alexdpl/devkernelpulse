@@ -2,15 +2,15 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
 import {
-  assertPublisherQuota,
+  consumePublisherQuotaAtomic,
   extractSqlRows,
   logPublisherAction,
+  refundPublisherQuota,
   requirePublisherAuth
 } from '~~/server/utils/publisherAuth'
 
 export default defineEventHandler(async (event) => {
   const { db, ctx } = await requirePublisherAuth(event, 'node:comment')
-  assertPublisherQuota(ctx)
 
   const body = (await readBody(event).catch(() => ({}))) || {}
   const postId = Number(body.postId || body.threadId)
@@ -27,18 +27,25 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Il commento deve avere tra 5 e 5.000 caratteri.' })
   }
 
-  const targetPost = extractRows(
-    await db.execute(sql`SELECT id, is_locked AS "isLocked" FROM node_posts WHERE id = ${postId} LIMIT 1;`)
+  const targetPost = extractSqlRows(
+    await db.execute(sql`
+      SELECT np.id, np.is_locked AS "isLocked"
+      FROM node_posts np
+      INNER JOIN nodes n ON n.id = np.node_id
+      WHERE np.id = ${postId}
+        AND COALESCE(n.is_private, false) = false
+      LIMIT 1;
+    `)
   )[0]
   if (!targetPost?.id) {
-    throw createError({ statusCode: 404, statusMessage: 'Thread non trovato.' })
+    throw createError({ statusCode: 404, statusMessage: 'Thread pubblico non trovato.' })
   }
   if (targetPost.isLocked) {
     throw createError({ statusCode: 403, statusMessage: 'Thread bloccato.' })
   }
 
   if (parentId !== null) {
-    const parentRow = extractRows(
+    const parentRow = extractSqlRows(
       await db.execute(sql`SELECT id FROM node_comments WHERE id = ${parentId} AND post_id = ${postId} LIMIT 1;`)
     )[0]
     if (!parentRow?.id) {
@@ -46,13 +53,21 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const inserted = extractRows(
-    await db.execute(sql`
-      INSERT INTO node_comments (post_id, author_id, parent_id, content, karma_score)
-      VALUES (${postId}, ${ctx.userId}, ${parentId}, ${content}, 1)
-      RETURNING id, post_id AS "postId", author_id AS "authorId", parent_id AS "parentId", content, created_at AS "createdAt";
-    `)
-  )[0]
+  await consumePublisherQuotaAtomic(db, ctx)
+
+  let inserted: any
+  try {
+    inserted = extractSqlRows(
+      await db.execute(sql`
+        INSERT INTO node_comments (post_id, author_id, parent_id, content, karma_score)
+        VALUES (${postId}, ${ctx.userId}, ${parentId}, ${content}, 1)
+        RETURNING id, post_id AS "postId", author_id AS "authorId", parent_id AS "parentId", content, created_at AS "createdAt";
+      `)
+    )[0]
+  } catch (err) {
+    await refundPublisherQuota(db, ctx)
+    throw err
+  }
 
   await db.execute(sql`
     UPDATE node_posts
@@ -70,7 +85,3 @@ export default defineEventHandler(async (event) => {
     }
   }
 })
-
-function extractRows(res: any): any[] {
-  return extractSqlRows(res)
-}

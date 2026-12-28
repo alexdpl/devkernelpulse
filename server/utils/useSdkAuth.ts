@@ -25,7 +25,7 @@ export async function validateSdkKey(event: H3Event) {
   const verified = await verifyDkpApiKey(db, match[1].trim(), true)
   if (!verified) {
     throw createError({
-      statusCode: 403,
+      statusCode: 401,
       statusMessage: '[DKP SDK Auth] API Key non trovata o revocata.'
     })
   }

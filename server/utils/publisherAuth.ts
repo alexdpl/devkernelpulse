@@ -68,17 +68,77 @@ export async function ensurePublisherSchema(db: any): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_pub_audit_token_created
     ON publisher_audit_logs (token_id, created_at DESC);
   `)
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS publisher_daily_usage (
+      token_id INTEGER NOT NULL REFERENCES publisher_tokens(id) ON DELETE CASCADE,
+      usage_date_utc DATE NOT NULL,
+      used_count INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (token_id, usage_date_utc)
+    );
+  `)
   publisherSchemaReady = true
 }
 
 export async function countPublisherActionsToday(db: any, tokenId: number): Promise<number> {
   const res = await db.execute(sql`
-    SELECT COUNT(*)::int AS cnt
-    FROM publisher_audit_logs
-    WHERE token_id = ${tokenId}
-      AND created_at >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC';
+    SELECT COALESCE(
+      (
+        SELECT used_count::int
+        FROM publisher_daily_usage
+        WHERE token_id = ${tokenId}
+          AND usage_date_utc = (NOW() AT TIME ZONE 'UTC')::date
+      ),
+      (
+        SELECT COUNT(*)::int
+        FROM publisher_audit_logs
+        WHERE token_id = ${tokenId}
+          AND created_at >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+      ),
+      0
+    )::int AS cnt;
   `)
   return Number(extractSqlRows(res)[0]?.cnt || 0)
+}
+
+export async function consumePublisherQuotaAtomic(db: any, ctx: PublisherContext): Promise<number> {
+  const res = await db.execute(sql`
+    WITH seed AS (
+      SELECT COUNT(*)::int AS cnt
+      FROM publisher_audit_logs
+      WHERE token_id = ${ctx.tokenId}
+        AND created_at >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+    )
+    INSERT INTO publisher_daily_usage (token_id, usage_date_utc, used_count, updated_at)
+    SELECT ${ctx.tokenId}, (NOW() AT TIME ZONE 'UTC')::date, seed.cnt + 1, NOW()
+    FROM seed
+    WHERE seed.cnt < ${ctx.dailyLimit}
+    ON CONFLICT (token_id, usage_date_utc)
+    DO UPDATE SET
+      used_count = publisher_daily_usage.used_count + 1,
+      updated_at = NOW()
+    WHERE publisher_daily_usage.used_count < ${ctx.dailyLimit}
+    RETURNING used_count::int AS cnt;
+  `)
+  const row = extractSqlRows(res)[0]
+  if (!row) {
+    throw createError({
+      statusCode: 429,
+      statusMessage: `Limite giornaliero publisher raggiunto (${ctx.dailyLimit}/${ctx.dailyLimit} operazioni UTC).`
+    })
+  }
+  ctx.usedToday = Number(row.cnt)
+  return ctx.usedToday
+}
+
+export async function refundPublisherQuota(db: any, ctx: PublisherContext): Promise<void> {
+  await db.execute(sql`
+    UPDATE publisher_daily_usage
+    SET used_count = GREATEST(0, used_count - 1),
+        updated_at = NOW()
+    WHERE token_id = ${ctx.tokenId}
+      AND usage_date_utc = (NOW() AT TIME ZONE 'UTC')::date;
+  `).catch(() => null)
 }
 
 export async function logPublisherAction(
@@ -91,7 +151,7 @@ export async function logPublisherAction(
   await db.execute(sql`
     INSERT INTO publisher_audit_logs (token_id, user_id, action, target_type, target_id)
     VALUES (${ctx.tokenId}, ${ctx.userId}, ${action}, ${targetType}, ${String(targetId)});
-  `).catch(() => null)
+  `)
 }
 
 export function assertPublisherQuota(ctx: PublisherContext): void {
@@ -176,7 +236,6 @@ export async function requirePublisherAuth(
     throw createError({ statusCode: 403, statusMessage: 'Account publisher sospeso.' })
   }
 
-  // Minimo privilegio rigoroso: il token funziona SOLO su utenti con ruolo 'publisher'
   const role = String(row.role || '').trim().toLowerCase()
   if (role !== 'publisher') {
     throw createError({ statusCode: 403, statusMessage: 'Questo token può operare solo su un account con ruolo publisher.' })

@@ -182,6 +182,12 @@ export default defineEventHandler(async (event) => {
 
     const db = await getDb()
     if (!db) {
+      if (/^dkp_live_/i.test(apiKey)) {
+        throw createError({
+          statusCode: 503,
+          statusMessage: 'Servizio verifica API Key temporaneamente non disponibile.'
+        })
+      }
       return
     }
 

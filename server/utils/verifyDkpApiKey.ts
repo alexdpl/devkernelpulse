@@ -194,6 +194,7 @@ export async function verifyDkpApiKey(
               END,
               last_used_at = NOW()
           WHERE id = ${keyId}
+            AND UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
           RETURNING usage_count;
         `).catch(() => null)
         const returnedCount = extractRows(updRes)[0]?.usage_count
@@ -243,8 +244,15 @@ export async function verifyDkpApiKey(
       if (incrementUsage) {
         const updGwRes = await db.execute(sql`
           UPDATE dkp_api_keys
-          SET requests_count = COALESCE(requests_count, 0) + 1
+          SET requests_count = CASE
+                WHEN last_used_at IS NOT NULL
+                  AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                THEN 1
+                ELSE COALESCE(requests_count, 0) + 1
+              END,
+              last_used_at = NOW()
           WHERE id = ${keyId}
+            AND is_active = TRUE
           RETURNING requests_count;
         `).catch(() => null)
         const returnedGwCount = extractRows(updGwRes)[0]?.requests_count
