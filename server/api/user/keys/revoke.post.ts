@@ -3,6 +3,7 @@ import { defineEventHandler, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { isServerSuperAdmin } from '~~/server/utils/rbac'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -41,14 +42,14 @@ export default defineEventHandler(async (event) => {
 
     // Verifica ruolo reale su DB (l'ADMIN può revocare qualsiasi chiave; l'utente solo le proprie)
     const userRes = await db.execute(sql`
-      SELECT id, role FROM users WHERE id = ${userId} LIMIT 1;
+      SELECT id, username, role FROM users WHERE id = ${userId} LIMIT 1;
     `)
     const dbUser = extractRows(userRes)[0]
     if (!dbUser?.id) {
       throw createError({ statusCode: 401, statusMessage: 'Sessione non valida.' })
     }
 
-    const isDbAdmin = String(dbUser.role || '').toUpperCase() === 'ADMIN'
+    const isDbAdmin = isServerSuperAdmin({ role: dbUser.role, username: dbUser.username })
 
     const revokeRes = isDbAdmin
       ? await db.execute(sql`

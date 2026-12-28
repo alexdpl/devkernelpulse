@@ -122,17 +122,30 @@ export default defineEventHandler(async (event) => {
           isAdminTier
             ? sql`
                 UPDATE api_keys
-                SET usage_count = COALESCE(usage_count, 0) + 1,
+                SET usage_count = CASE
+                      WHEN last_used_at IS NOT NULL
+                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                      THEN 1
+                      ELSE COALESCE(usage_count, 0) + 1
+                    END,
                     last_used_at = NOW()
                 WHERE id = ${keyRecord.id}
                 RETURNING usage_count AS cnt;
               `
             : sql`
                 UPDATE api_keys
-                SET usage_count = COALESCE(usage_count, 0) + 1,
+                SET usage_count = CASE
+                      WHEN last_used_at IS NOT NULL
+                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                      THEN 1
+                      ELSE COALESCE(usage_count, 0) + 1
+                    END,
                     last_used_at = NOW()
                 WHERE id = ${keyRecord.id}
-                  AND COALESCE(usage_count, 0) < ${maxQuota}
+                  AND (
+                    (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC'))
+                    OR COALESCE(usage_count, 0) < ${maxQuota}
+                  )
                 RETURNING usage_count AS cnt;
               `
         )

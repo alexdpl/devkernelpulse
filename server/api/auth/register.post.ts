@@ -9,6 +9,7 @@ import {
   signDkpSessionToken
 } from '~~/server/utils/session'
 import { recordFunnelEventFromEvent } from '~~/server/utils/dkpFunnel'
+import { hashDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -117,11 +118,51 @@ export default defineEventHandler(async (event) => {
     recordFunnelEventFromEvent(event, { eventType: 'signup', path: '/api/auth/register', userId: Number(createdUser.id), refId: 'email' })
     const signedToken = signDkpSessionToken(sessionUser)
 
+    let autoApiKey: string | null = null
+    let autoApiKeyMasked: string | null = null
+    try {
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS api_keys (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          usage_count INTEGER NOT NULL DEFAULT 0,
+          role VARCHAR(32) NOT NULL DEFAULT 'FREE',
+          status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+          name VARCHAR(120) NOT NULL DEFAULT 'Default Production API Key',
+          key_hash TEXT NOT NULL,
+          key_prefix VARCHAR(32),
+          key_masked VARCHAR(64),
+          last_used_at TIMESTAMPTZ NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `).catch(() => null)
+
+      const rawSecret = crypto.randomBytes(32).toString('hex')
+      const fullApiKey = `dkp_live_${rawSecret}`
+      const keyPrefix = fullApiKey.slice(0, 16)
+      const keyMasked = `${fullApiKey.slice(0, 12)}...${fullApiKey.slice(-4)}`
+      const hashedKey = hashDkpApiKey(fullApiKey)
+
+      await db.execute(sql`
+        INSERT INTO api_keys (
+          user_id, name, key_prefix, key_masked, key_hash, role, status, usage_count, created_at
+        )
+        VALUES (
+          ${Number(createdUser.id)}, 'Default Free API Key', ${keyPrefix}, ${keyMasked}, ${hashedKey}, 'FREE', 'ACTIVE', 0, NOW()
+        );
+      `)
+      autoApiKey = fullApiKey
+      autoApiKeyMasked = keyMasked
+    } catch (keyErr: any) {
+      console.warn('[AUTH REGISTER AUTO-KEY WARN]:', keyErr?.message || keyErr)
+    }
+
     return {
       success: true,
       message: 'Account creato con successo! Benvenuto nel Kernel DKP v2.8.0.',
       user: sessionUser,
-      token: signedToken
+      token: signedToken,
+      ...(autoApiKey ? { apiKey: autoApiKey, apiKeyMasked: autoApiKeyMasked } : {})
     }
   } catch (err: any) {
     if (err?.statusCode) throw err

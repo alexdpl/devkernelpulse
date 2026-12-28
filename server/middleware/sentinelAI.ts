@@ -104,7 +104,7 @@ export default defineEventHandler(async (event) => {
     // -------------------------------------------------------------
     if (isApiSubdomain) {
       setSafeHeader(event, 'X-Sentinel-AI', 'API-Guard-Active')
-      setSafeHeader(event, 'X-DKP-Version', 'v2.4-GOLD')
+      setSafeHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
       if (path === '/' || path === '') {
         if (event.node?.req) event.node.req.url = '/api-console'
@@ -154,7 +154,7 @@ export default defineEventHandler(async (event) => {
     // -------------------------------------------------------------
     if (isMailSubdomain) {
       setSafeHeader(event, 'X-Nexus-Mail-Sentinel', 'Active-Delivery-Engine')
-      setSafeHeader(event, 'X-DKP-Version', 'v2.4-GOLD')
+      setSafeHeader(event, 'X-DKP-Version', 'v2.8.0-PURE-SQL-NEXT')
 
       if (path === '/' || path === '') {
         if (event.node?.req) event.node.req.url = '/mail'

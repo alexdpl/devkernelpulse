@@ -25,10 +25,10 @@ function toSlug(name: string): string {
 
 const LICENSE_PRODUCT_MAP: Record<string, { productId: string; tier: 'PRO' | 'ENTERPRISE'; durationDays: number; monthlyQuota: number }> = {
   API_KEY_STARTER_14D: { productId: 'dkp-api-pro-starter-14d', tier: 'PRO', durationDays: 14, monthlyQuota: 5000 },
-  API_KEY_PRO_30D: { productId: 'dkp-api-pro-30d', tier: 'PRO', durationDays: 30, monthlyQuota: 25000 },
-  API_KEY_PRO_90D: { productId: 'dkp-api-pro-90d', tier: 'PRO', durationDays: 90, monthlyQuota: 25000 },
-  API_KEY_ENTERPRISE_30D: { productId: 'dkp-api-enterprise-30d', tier: 'ENTERPRISE', durationDays: 30, monthlyQuota: 100000 },
-  SDK_LICENSE: { productId: 'dkp-sdk-enterprise-30d', tier: 'ENTERPRISE', durationDays: 30, monthlyQuota: 100000 }
+  API_KEY_PRO_30D: { productId: 'dkp-api-pro-30d', tier: 'PRO', durationDays: 30, monthlyQuota: 50000 },
+  API_KEY_PRO_90D: { productId: 'dkp-api-pro-90d', tier: 'PRO', durationDays: 90, monthlyQuota: 50000 },
+  API_KEY_ENTERPRISE_30D: { productId: 'dkp-api-enterprise-30d', tier: 'ENTERPRISE', durationDays: 30, monthlyQuota: 1000000 },
+  SDK_LICENSE: { productId: 'dkp-sdk-enterprise-30d', tier: 'ENTERPRISE', durationDays: 30, monthlyQuota: 1000000 }
 }
 
 export default defineEventHandler(async (event) => {
@@ -140,7 +140,7 @@ export default defineEventHandler(async (event) => {
         licenseKey,
         tier: licenseSpec.tier,
         durationDays,
-        monthlyQuota: Number(catalogItem.monthlyQuota || licenseSpec.monthlyQuota || 25000),
+        monthlyQuota: Number(catalogItem.monthlyQuota || licenseSpec.monthlyQuota || 50000),
         expiresAt: expiresAt.toISOString()
       }
     } catch (licErr: any) {

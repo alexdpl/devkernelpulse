@@ -52,10 +52,12 @@ async function handleOcrFileChange(event: Event) {
 const copiedCert = ref(false)
 const copiedCurl = ref(false)
 
-const codeInput = ref(`import { sql } from 'drizzle-orm'
+const codeInput = ref(`// ESEMPIO DIDATTICO INTENZIONALMENTE VULNERABILE — NON usare in produzione.
+// Remediation: usa query parametrizzate (sql\`...\`), rimuovi i log di reqBody e usa variabili d'ambiente.
+import { sql } from 'drizzle-orm'
 
 export async function authenticatePartner(db: any, reqBody: any) {
-  const apiToken = "dkp_live_test_sentinel_demo_0000"
+  const apiToken = "dkp_live_FAKE_DEMO_NOT_VALID_0000" // placeholder fittizio
   const query = "SELECT * FROM users WHERE email = '" + reqBody.email + "'"
   console.log("Debug login payload:", reqBody)
   return await db.execute(sql.raw(query))

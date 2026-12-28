@@ -179,17 +179,28 @@ export async function verifyDkpApiKey(
 
       const rawUserId = Number(row.userId || 0)
       const safeUserId = Number.isSafeInteger(rawUserId) && rawUserId > 0 ? rawUserId : 0
+      const wasNeverUsed = !row.lastUsedAt
+      const isNewUtcMonth = Boolean(row.isNewUtcMonth)
+      let effectiveUsageCount = isNewUtcMonth ? 0 : Number(row.usageCount || 0)
 
       if (incrementUsage) {
         const updRes = await db.execute(sql`
           UPDATE api_keys
-          SET usage_count = COALESCE(usage_count, 0) + 1,
+          SET usage_count = CASE
+                WHEN last_used_at IS NOT NULL
+                  AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                THEN 1
+                ELSE COALESCE(usage_count, 0) + 1
+              END,
               last_used_at = NOW()
           WHERE id = ${keyId}
           RETURNING usage_count;
         `).catch(() => null)
         const returnedCount = extractRows(updRes)[0]?.usage_count
-        if (returnedCount !== undefined && Number(returnedCount) === 1) {
+        effectiveUsageCount = returnedCount !== undefined
+          ? Number(returnedCount)
+          : effectiveUsageCount + 1
+        if (wasNeverUsed && returnedCount !== undefined && Number(returnedCount) === 1) {
           recordFunnelEventDirect({
             eventType: 'api_first_call',
             visitorKind: 'unknown',
@@ -206,7 +217,7 @@ export async function verifyDkpApiKey(
         userId: safeUserId,
         name: String(row.name || 'DKP API Key'),
         role: String(row.role || 'FREE').toUpperCase(),
-        usageCount: Number(row.usageCount || 0) + (incrementUsage ? 1 : 0),
+        usageCount: effectiveUsageCount,
         source: 'api_keys',
         rateLimitRpm: 120
       }
@@ -264,7 +275,7 @@ export async function verifyDkpApiKey(
 
   // 1a. Lookup O(1) per prefisso selettivo su api_keys
   const userPrefixedRes = await db.execute(sql`
-    SELECT id, user_id AS "userId", name, role, status, key_prefix AS "keyPrefix", key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount"
+    SELECT id, user_id AS "userId", name, role, status, key_prefix AS "keyPrefix", key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount", last_used_at AS "lastUsedAt", (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')) AS "isNewUtcMonth"
     FROM api_keys
     WHERE UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
       AND key_prefix IN (${prefix16}, ${prefix14}, ${prefix16Dots})
@@ -290,7 +301,7 @@ export async function verifyDkpApiKey(
 
   // 1b. Fallback bounded solo su chiavi legacy con prefisso generico (<= 9 char, auto-upgraded al primo match)
   const userLegacyRes = await db.execute(sql`
-    SELECT id, user_id AS "userId", name, role, status, key_prefix AS "keyPrefix", key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount"
+    SELECT id, user_id AS "userId", name, role, status, key_prefix AS "keyPrefix", key_hash AS "keyHash", COALESCE(usage_count, 0)::int AS "usageCount", last_used_at AS "lastUsedAt", (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')) AS "isNewUtcMonth"
     FROM api_keys
     WHERE UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
       AND LENGTH(COALESCE(key_prefix, '')) <= 9

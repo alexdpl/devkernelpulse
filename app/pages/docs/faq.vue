@@ -171,9 +171,9 @@ useDkpSeo({
           <span class="inline-block bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono text-xs font-extrabold px-3 py-1 rounded-full">
             KNOWLEDGE BASE &bull; v2.8.0-PURE-SQL-NEXT
           </span>
-          <h1 class="text-2xl sm:text-4xl font-black text-white m-0">
+          <h2 class="text-2xl sm:text-4xl font-black text-white m-0">
             Technical FAQ &amp; Architettura DKP
-          </h1>
+          </h2>
           <p class="text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto m-0">
             Cerca risposte immediate su Sentinel DocKeeper, Sentinel ArchGuard, Verifiable Hash-Chained Audit Ledger, Albero DKP Talks e Mail Nexus.
           </p>

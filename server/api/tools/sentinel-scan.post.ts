@@ -1,5 +1,5 @@
 // server/api/tools/sentinel-scan.post.ts
-import { createHash, scryptSync } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { defineEventHandler, readBody, getRequestHeaders, getRequestHeader, setResponseHeader, setResponseStatus, createError } from 'h3'
 import { eq, sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
@@ -35,16 +35,6 @@ const TIER_HOURLY_LIMITS: Record<string, number> = {
 
 function sha256Hex(input: string): string {
   return createHash('sha256').update(input, 'utf8').digest('hex')
-}
-
-function verifyKeyHash(rawKey: string, storedKeyHash: string): boolean {
-  const cleanKey = rawKey.trim()
-  if (!storedKeyHash.includes(':')) return false
-  const parts = storedKeyHash.split(':')
-  if (parts.length !== 2) return false
-  const [salt, storedHash] = parts
-  const computedHash = scryptSync(cleanKey, salt, 64).toString('hex')
-  return computedHash === storedHash
 }
 
 function checkMemoryRateLimitFallback(bucketKey: string, limit: number): { allowed: boolean; remaining: number; resetEpochSec: number; backend: 'memory-fallback' } {
@@ -150,7 +140,7 @@ function runStaticSastEngine(code: string, language: string): SentinelFinding[] 
       cwe: 'CWE-798',
       severity: 'CRITICAL',
       title: 'Hardcoded API Key / Secret Token',
-      pattern: /(?:api[_-]?key|secret|password|passwd|private[_-]?key|bearer|dkp_live_|sk-[a-z0-9]|ghp_[a-z0-9]|AKIA[0-9A-Z]{16})\s*[:=]\s*['"`][^'"`\s]{8,}['"`]/i,
+      pattern: /(?:(?:api[_-]?key|api[_-]?token|access[_-]?token|auth[_-]?token|secret|password|passwd|private[_-]?key|bearer)\s*[:=]\s*['"`][^'"`\s]{8,}['"`]|['"`](?:dkp_live_[a-z0-9_-]{12,}|sk-[a-z0-9_-]{12,}|ghp_[a-z0-9]{16,}|AKIA[0-9A-Z]{16})['"`])/i,
       remediation: 'Rimuovi la credenziale dal sorgente, revoca la chiave compromessa e usa process.env o un secret manager.'
     },
     {
@@ -342,18 +332,21 @@ export default defineEventHandler(async (event) => {
   let tier = 'GUEST'
   let keyRecord: any = null
 
-  if (db && rawApiKey) {
+  const preverifiedKey = (event.context as any)?.apiKey
+  if (preverifiedKey?.id) {
+    keyRecord = preverifiedKey
+  } else if (db && rawApiKey) {
     keyRecord = await verifyDkpApiKey(db, rawApiKey, true).catch(() => null)
-    if (keyRecord) {
-      const rawTier = String((keyRecord as any).tier || (keyRecord as any).role || 'FREE').toUpperCase()
-      tier = rawTier === 'ADMIN'
-        ? 'ADMIN'
-        : rawTier === 'ENTERPRISE'
-          ? 'ENTERPRISE'
-          : rawTier === 'PRO'
-            ? 'PRO'
-            : 'FREE'
-    }
+  }
+  if (keyRecord) {
+    const rawTier = String((keyRecord as any).tier || (keyRecord as any).role || 'FREE').toUpperCase()
+    tier = rawTier === 'ADMIN'
+      ? 'ADMIN'
+      : rawTier === 'ENTERPRISE'
+        ? 'ENTERPRISE'
+        : rawTier === 'PRO'
+          ? 'PRO'
+          : 'FREE'
   }
 
   const hourlyLimit = TIER_HOURLY_LIMITS[tier] || TIER_HOURLY_LIMITS.GUEST
@@ -440,7 +433,7 @@ export default defineEventHandler(async (event) => {
 
   let vaultProof: any = null
   let vaultError: string | null = null
-  const shouldNotarize = notarizeParam === true || (notarizeParam !== false && tier !== 'GUEST')
+  const shouldNotarize = notarizeParam === true
   const ownerUserId = Number(keyRecord?.userId || sessionUser?.id || 0)
 
   if (shouldNotarize) {

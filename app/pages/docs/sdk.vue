@@ -130,9 +130,9 @@ useDkpSeo({
           </span>
         </div>
 
-        <h1 class="text-3xl sm:text-5xl font-black text-white mb-4 tracking-tight leading-tight relative z-10">
+        <h2 class="text-3xl sm:text-5xl font-black text-white mb-4 tracking-tight leading-tight relative z-10">
           SDK &amp; CLI <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-sky-400">Integration Center</span>
-        </h1>
+        </h2>
 
         <p class="text-slate-400 text-sm sm:text-base mx-auto mb-7 max-w-2xl leading-relaxed relative z-10">
           Porta la potenza della Trinity AI, il Proof-of-Code Vault, l'Editorial Hub e la moderazione Sentinel direttamente nelle tue applicazioni web, backend e pipeline CI/CD sotto il namespace ufficiale <code class="text-sky-400 bg-[#020420] px-1.5 py-0.5 rounded font-mono text-xs">@devkernelpulse/sdk</code>.
@@ -185,7 +185,7 @@ useDkpSeo({
             Protezione Ecosistema: Pulse Sentinel AI v2.8.0-PURE-SQL-NEXT
           </h3>
           <p class="text-slate-300 text-xs sm:text-sm leading-relaxed m-0">
-            Ogni chiamata API, comando CLI e richiesta SDK  monitorata in tempo reale dal nostro <strong class="text-white">Firewall Euristico con analisi SAST/AST</strong> e query Pure SQL parametrizzate. Tentativi di <strong class="text-white">Prompt Injection</strong>, <strong class="text-white">Rate Limit Abuse</strong> o <strong class="text-white">Payload Maliziosi</strong> comportano il <strong class="text-rose-400">BAN PERMANENTE dell'IP</strong> e la revoca immediata delle chiavi API dall'Hub.
+            Ogni chiamata API, comando CLI e richiesta SDK è monitorata dal nostro <strong class="text-white">Firewall Euristico con analisi SAST/AST</strong> e query Pure SQL parametrizzate. Tentativi di <strong class="text-white">Prompt Injection</strong>, <strong class="text-white">Rate Limit Abuse</strong> o <strong class="text-white">Payload Maliziosi</strong> possono comportare il <strong class="text-rose-400">blocco delle richieste (HTTP 403/429)</strong>, la registrazione nei log Sentinel e la revoca immediata delle chiavi API interessate (con eventuale inserimento dell'IP in blacklist amministrativa, soggetta a revisione e sblocco).
           </p>
         </div>
       </section>

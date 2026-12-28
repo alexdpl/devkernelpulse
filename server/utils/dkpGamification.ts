@@ -35,7 +35,7 @@ export const BOUNTY_REWARDS_CATALOG = [
   { id: 'AI_SCAN_PASS', title: 'AI Security Pass (50 Audit SAST)', costPulse: 150, badgeName: 'Security Auditor', xpBonus: 100 },
   { id: 'VAULT_PRIORITY_SEAL', title: 'Sigillo Vault SHA-256 Priority', costPulse: 200, badgeName: 'Vault Master', xpBonus: 200 },
   { id: 'XP_SURGE_PACK', title: 'Boost +500 XP Instant Rank', costPulse: 90, badgeName: null, xpBonus: 500 },
-  { id: 'SDK_LICENSE', title: 'Licenza DKP SDK Enterprise (30gg)', costPulse: 2000, badgeName: 'SDK Enterprise', xpBonus: 500, tier: 'ENTERPRISE', durationDays: 30, monthlyQuota: 100000, category: 'API Keys' },
+  { id: 'SDK_LICENSE', title: 'Licenza DKP SDK Enterprise (30gg)', costPulse: 2000, badgeName: 'SDK Enterprise', xpBonus: 500, tier: 'ENTERPRISE', durationDays: 30, monthlyQuota: 1000000, category: 'API Keys' },
   { id: 'KERNEL_COUNCIL_PASS', title: 'Kernel Governance Council Pass', costPulse: 400, badgeName: 'Founding Council', xpBonus: 400 },
   {
     id: 'API_KEY_STARTER_14D',
@@ -56,7 +56,7 @@ export const BOUNTY_REWARDS_CATALOG = [
     xpBonus: 200,
     tier: 'PRO',
     durationDays: 30,
-    monthlyQuota: 25000,
+    monthlyQuota: 50000,
     category: 'API Keys'
   },
   {
@@ -67,7 +67,7 @@ export const BOUNTY_REWARDS_CATALOG = [
     xpBonus: 500,
     tier: 'PRO',
     durationDays: 90,
-    monthlyQuota: 25000,
+    monthlyQuota: 50000,
     category: 'API Keys'
   },
   {
@@ -78,7 +78,7 @@ export const BOUNTY_REWARDS_CATALOG = [
     xpBonus: 1000,
     tier: 'ENTERPRISE',
     durationDays: 30,
-    monthlyQuota: 100000,
+    monthlyQuota: 1000000,
     category: 'API Keys'
   }
 ]

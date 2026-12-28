@@ -88,7 +88,7 @@ const heroCards = [
           <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-white m-0 mb-4">
             Scansiona la sicurezza del tuo codice via API.
             <span class="block text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyan-400 to-sky-400 mt-1">
-              Gratis fino a 1.000 richieste.
+              Gratis fino a 1.000 richieste al mese.
             </span>
           </h1>
 
@@ -116,7 +116,7 @@ const heroCards = [
           </div>
 
           <p class="text-xs font-mono text-slate-400 m-0 mb-6">
-            Piano gratuito da 1.000 richieste &middot; Nessuna carta di credito richiesta &middot;
+            Piano gratuito da 1.000 richieste al mese &middot; Nessuna carta di credito richiesta &middot;
             <NuxtLink to="/docs/api" class="text-cyan-300 hover:text-emerald-300 underline">Documentazione completa</NuxtLink>
           </p>
 

@@ -41,11 +41,16 @@ const isLoading = ref(false)
 const activeOAuthProvider = ref<string | null>(null)
 const registrationCompleted = ref(false)
 const copiedQuickstart = ref(false)
+const issuedApiKey = ref('')
+const copiedApiKey = ref(false)
 
-const quickstartCurl = `curl -X POST https://devkernelpulse.org/api/tools/sentinel-scan \\
-  -H "Authorization: Bearer dkp_live_la_tua_chiave" \\
+const quickstartCurl = computed(() => {
+  const token = issuedApiKey.value || 'dkp_live_la_tua_chiave'
+  return `curl -X POST https://devkernelpulse.org/api/tools/sentinel-scan \\
+  -H "Authorization: Bearer ${token}" \\
   -H "Content-Type: application/json" \\
   -d '{"code":"const q = \\"SELECT * FROM users WHERE id=\\" + req.query.id;","language":"typescript"}'`
+})
 
 const oauthProviders: OAuthProviderItem[] = [
   { id: 'github', label: 'GitHub', className: 'github-btn' },
@@ -133,9 +138,18 @@ function syncClientUserState(userPayload: any) {
 async function copyQuickstart() {
   if (!import.meta.client) return
   try {
-    await navigator.clipboard.writeText(quickstartCurl)
+    await navigator.clipboard.writeText(quickstartCurl.value)
     copiedQuickstart.value = true
     setTimeout(() => { copiedQuickstart.value = false }, 2200)
+  } catch {}
+}
+
+async function copyApiKey() {
+  if (!import.meta.client || !issuedApiKey.value) return
+  try {
+    await navigator.clipboard.writeText(issuedApiKey.value)
+    copiedApiKey.value = true
+    setTimeout(() => { copiedApiKey.value = false }, 2200)
   } catch {}
 }
 
@@ -195,8 +209,8 @@ async function handleSubmit() {
   const cleanUser = registerUsername.value.trim()
   const cleanEmail = registerEmail.value.trim().toLowerCase()
 
-  if (!/^[a-zA-Z0-9_-]{3,30}$/.test(cleanUser)) {
-    errorMessage.value = 'Lo username deve avere tra 3 e 30 caratteri (solo lettere, numeri, _ o -).'
+  if (!/^[a-zA-Z0-9_-]{3,32}$/.test(cleanUser)) {
+    errorMessage.value = 'Lo username deve avere tra 3 e 32 caratteri (solo lettere, numeri, _ o -).'
     return
   }
 
@@ -241,8 +255,11 @@ async function handleSubmit() {
       await authCore.fetchUser().catch(() => {})
     }
 
+    issuedApiKey.value = String(res?.apiKey || '')
     registrationCompleted.value = true
-    successMessage.value = 'Account creato! Il tuo Piano Free (1.000 richieste/mese + 100 XP di benvenuto) è pronto.'
+    successMessage.value = issuedApiKey.value
+      ? 'Account creato e chiave API Free pronta! Copiala subito qui sotto (1.000 richieste/mese + 100 XP di benvenuto).'
+      : 'Account creato! Il tuo Piano Free (1.000 richieste/mese + 100 XP di benvenuto) è pronto.'
   } catch (e: any) {
     errorMessage.value =
       e?.data?.statusMessage ||
@@ -291,10 +308,28 @@ function handleSocialLogin(providerId: string) {
       <!-- SCHERMATA POST-REGISTRAZIONE CON SNIPPET CURL COPIABILE -->
       <div v-if="registrationCompleted" class="quickstart-box">
         <div class="qs-badge">✅ PIANO FREE ATTIVO • 1.000 RICHIESTE/MESE</div>
-        <h2 class="qs-title">Benvenuto! Ora genera la tua chiave <code class="qs-code">dkp_live_...</code></h2>
+        <h2 class="qs-title">
+          {{ issuedApiKey ? 'Benvenuto! La tua chiave API Free è pronta' : 'Benvenuto! Ora genera la tua chiave' }}
+          <code v-if="!issuedApiKey" class="qs-code">dkp_live_...</code>
+        </h2>
         <p class="qs-desc">
-          Apri la <strong>API Console</strong> per generare in 1 clic la tua chiave gratuita ed eseguire subito la prima chiamata Sentinel Scan:
+          <template v-if="issuedApiKey">
+            Mostrata <strong>una sola volta</strong> per sicurezza: salvala ora ed esegui subito la prima chiamata Sentinel Scan.
+          </template>
+          <template v-else>
+            Apri la <strong>API Console</strong> per generare in 1 clic la tua chiave gratuita ed eseguire subito la prima chiamata Sentinel Scan:
+          </template>
         </p>
+
+        <div v-if="issuedApiKey" class="qs-curl-wrap">
+          <div class="qs-curl-head">
+            <span>API KEY FREE (SALVALA ORA)</span>
+            <button type="button" class="qs-copy-btn" @click="copyApiKey">
+              {{ copiedApiKey ? '✓ Copiata' : 'Copia Chiave' }}
+            </button>
+          </div>
+          <pre class="qs-pre"><code>{{ issuedApiKey }}</code></pre>
+        </div>
 
         <div class="qs-curl-wrap">
           <div class="qs-curl-head">
@@ -307,7 +342,7 @@ function handleSocialLogin(providerId: string) {
         </div>
 
         <button type="button" class="submit-btn" @click="goToApiConsole">
-          🔑 Apri API Console e Genera Chiave Gratuita &rarr;
+          {{ issuedApiKey ? '🔑 Apri API Console' : '🔑 Apri API Console e Genera Chiave Gratuita' }} &rarr;
         </button>
 
         <p class="qs-links">
@@ -342,7 +377,7 @@ function handleSocialLogin(providerId: string) {
 
         <!-- Promemoria Beneficio in Registrazione -->
         <div v-if="authMode === 'register'" class="benefit-box">
-          <strong>Subito dopo la registrazione:</strong> accedi alla <strong>API Console</strong> per generare la tua chiave <code class="qs-code">dkp_live_...</code> con <strong>1.000 richieste/mese gratuite</strong> e <strong>+100 XP</strong> di benvenuto.
+          <strong>Subito dopo la registrazione:</strong> ricevi subito la tua chiave <code class="qs-code">dkp_live_...</code> con <strong>1.000 richieste/mese gratuite</strong> e <strong>+100 XP</strong> di benvenuto.
         </div>
 
         <div v-if="errorMessage" class="error-banner" role="alert">
@@ -378,7 +413,7 @@ function handleSocialLogin(providerId: string) {
                 v-model="registerUsername"
                 type="text"
                 autocomplete="username"
-                placeholder="es. kernel_hacker (3-30 caratteri)"
+                placeholder="es. kernel_hacker (3-32 caratteri)"
                 :disabled="isLoading"
                 required
               />
