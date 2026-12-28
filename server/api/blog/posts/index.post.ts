@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from '../../../utils/db'
 import { BlockchainService } from '../../../utils/blockchainService'
 import { extractDkpUserFromEvent } from '../../../utils/session'
+import { isServerSuperAdmin } from '../../../utils/rbac'
 
 function slugify(text: string): string {
   return text
@@ -81,7 +82,7 @@ export default defineEventHandler(async (event) => {
   try {
     // Verifica autore reale dalla sessione
     const userRows = extractRows(
-      await db.execute(sql`SELECT id, role FROM users WHERE id = ${Number(sessionUser.id)} LIMIT 1;`)
+      await db.execute(sql`SELECT id, username, role FROM users WHERE id = ${Number(sessionUser.id)} LIMIT 1;`)
     )
     const dbUser = userRows[0]
     if (!dbUser?.id) {
@@ -89,7 +90,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const authorId = Number(dbUser.id)
-    const isAdmin = String(dbUser.role || '').toUpperCase() === 'ADMIN'
+    const isAdmin = isServerSuperAdmin({ role: dbUser.role, username: dbUser.username })
 
     await BlockchainService.ensureSchema(db).catch(() => null)
 

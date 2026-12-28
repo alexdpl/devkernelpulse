@@ -7,6 +7,7 @@ export const ALL_VALID_ROLES = new Set([
   'moderator',
   'curator',
   'auditor',
+  'publisher',
   'builder',
   'user'
 ])

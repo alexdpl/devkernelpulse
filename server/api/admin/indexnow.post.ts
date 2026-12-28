@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
 
     try {
       const posts = await queryRows<{ slug?: string }>(
-        sql`SELECT slug FROM dkp_blog_posts ORDER BY id DESC LIMIT 100`
+        sql`SELECT slug FROM blog_posts ORDER BY id DESC LIMIT 100`
       )
       for (const p of posts) {
         if (p.slug) urlsToSubmit.push(`/blog/${encodeURIComponent(p.slug)}`)
