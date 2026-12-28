@@ -274,7 +274,8 @@ const parsedContent = computed(() => {
   const contentVal = post.value?.content || post.value?.description || ''
   if (!contentVal) return ''
 
-  const baseHtml = parseDkpMarkdown(contentVal)
+  const dedupedContent = contentVal.replace(/^\s*#\s+[^\r\n]+\r?\n*/, '')
+  const baseHtml = parseDkpMarkdown(dedupedContent)
 
   const normalizedInlineHtml = renderInlineBackticksInHtml(baseHtml)
 
