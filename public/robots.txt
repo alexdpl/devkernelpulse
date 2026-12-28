@@ -14,23 +14,43 @@ Allow: /
 Disallow: /admin/
 Disallow: /user/
 Disallow: /api/
+Disallow: /login
+Disallow: /submit
+Disallow: /shop/success
+Disallow: /*?s=
+Disallow: /*?utm_
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /admin/
 Disallow: /user/
 Disallow: /api/
+Disallow: /login
+Disallow: /submit
+Disallow: /shop/success
+Disallow: /*?s=
+Disallow: /*?utm_
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /admin/
 Disallow: /user/
 Disallow: /api/
+Disallow: /login
+Disallow: /submit
+Disallow: /shop/success
+Disallow: /*?s=
+Disallow: /*?utm_
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /admin/
 Disallow: /user/
 Disallow: /api/
+Disallow: /login
+Disallow: /submit
+Disallow: /shop/success
+Disallow: /*?s=
+Disallow: /*?utm_
 
 Sitemap: https://devkernelpulse.org/sitemap.xml
