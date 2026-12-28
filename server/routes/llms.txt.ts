@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
   })
 
   const { posts, nodes } = await fetchIndexableDkpContent()
+  const mcpEnabled = String(process.env.DKP_MCP_ENABLED || 'false').toLowerCase() === 'true'
 
   const docsRoutes = DKP_STATIC_ROUTES.filter((r) => r.category === 'docs')
   const toolsRoutes = DKP_STATIC_ROUTES.filter((r) => r.category === 'tools')
@@ -35,6 +36,15 @@ export default defineEventHandler(async (event) => {
     ...docsRoutes.map((r) => `- [${r.title}](${DKP_CANONICAL_ORIGIN}${r.path})`),
     ...toolsRoutes.map((r) => `- [${r.title}](${DKP_CANONICAL_ORIGIN}${r.path})`)
   ]
+
+  if (mcpEnabled) {
+    lines.push(
+      '',
+      '## MCP Server (Read-Only)',
+      `- Remote Endpoint: ${DKP_CANONICAL_ORIGIN}/api/mcp (POST JSON-RPC 2.0, requires \`Authorization: Bearer dkp_live_...\`)`,
+      '- Tools: `sentinel_scan_code` (SAST read-only, no Vault writes), `sentinel_graphrag_audit` (public corpus `dkp_public`)'
+    )
+  }
 
   if (posts.length > 0) {
     lines.push('', '## Latest Blog Articles')
