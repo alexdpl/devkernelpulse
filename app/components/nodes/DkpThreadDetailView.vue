@@ -10,6 +10,8 @@ import SocialShareTalks from '~/components/nodes/SocialShareTalks.vue'
 import DkpUserBadges from '~/components/DkpUserBadges.vue'
 import DkpRoleBadge from '~/components/DkpRoleBadge.vue'
 import DkpSentinelMarkdown from '~/components/DkpSentinelMarkdown.vue'
+import DkpTranslateBar from '~/components/DkpTranslateBar.vue'
+import { useDkpTranslator } from '~/composables/useDkpTranslator'
 
 import {
   cleanNodeLabel,
@@ -103,9 +105,16 @@ useDkpSeo({
   canonicalPath: computed(() => `/nodes/thread/${thread.value?.id || props.threadIdOrSlug}`)
 })
 
+const { t } = useDkpTranslator()
+const translatedThread = ref<{ lang: string; title: string; excerpt: string; content: string } | null>(null)
+const displayThreadTitle = computed(() => translatedThread.value?.title || thread.value?.title || '')
+watch(resolvedId, () => {
+  translatedThread.value = null
+})
+
 const renderedBodyHtml = computed(() => {
   void prismRegistryVersion.value
-  const raw = String(thread.value?.content || '')
+  const raw = String(translatedThread.value?.content || thread.value?.content || '')
   if (!raw.trim()) return ''
   extractLanguagesFromMarkdown(raw)
   return parseDkpMarkdown(raw)
@@ -150,7 +159,7 @@ function handleBodyLinkClick(event: MouseEvent) {
 async function applyPrismHighlight() {
   if (!import.meta.client) return
   await nextTick()
-  const raw = String(thread.value?.content || '')
+  const raw = String(translatedThread.value?.content || thread.value?.content || '')
   const mdLangs = extractLanguagesFromMarkdown(raw)
   if (mdLangs.length > 0) {
     await ensurePrismLanguages(mdLangs)
@@ -265,7 +274,7 @@ watch(() => props.threadIdOrSlug, async () => {
     </div>
 
     <div v-else-if="!thread" class="bg-dkp-card border border-dkp-border rounded-2xl p-10 text-center space-y-4">
-      <h1 class="text-xl font-bold text-white m-0">Discussione non trovata</h1>
+      <h1 class="text-xl font-bold text-white m-0">{{ t('threadNotFound') }}</h1>
       <p class="text-slate-400 text-sm m-0">Il thread richiesto non esiste o lo slug/ID non &egrave; pi&ugrave; attivo.</p>
       <NuxtLink to="/nodes" class="inline-block px-4 py-2 rounded-xl bg-violet-500 text-white font-mono text-xs font-extrabold no-underline">
         Torna a DKP Talks Hub &rarr;
@@ -283,7 +292,7 @@ watch(() => props.threadIdOrSlug, async () => {
             n/{{ nodeLabel }}
           </NuxtLink>
           <span>/</span>
-          <span class="text-slate-200 truncate max-w-md">{{ thread.title }}</span>
+          <span class="text-slate-200 truncate max-w-md">{{ displayThreadTitle }}</span>
         </nav>
 
         <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
@@ -302,7 +311,7 @@ watch(() => props.threadIdOrSlug, async () => {
         </div>
 
         <h1 class="text-2xl sm:text-4xl font-extrabold text-white leading-tight tracking-tight m-0">
-          {{ thread.title }}
+          {{ displayThreadTitle }}
         </h1>
 
         <div v-if="threadTags.length > 0" class="flex flex-wrap items-center gap-2 font-mono text-xs">
@@ -366,6 +375,14 @@ watch(() => props.threadIdOrSlug, async () => {
             &#9650; {{ hasVoted ? 'Votato' : 'Upvote Thread' }}
           </button>
         </div>
+
+        <DkpTranslateBar
+          :content="String(thread.content || '')"
+          :title="String(thread.title || '')"
+          source-lang="AUTO"
+          @translated="translatedThread = $event"
+          @reset="translatedThread = null"
+        />
 
         <div
           ref="bodyContainerRef"

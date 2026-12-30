@@ -1,5 +1,6 @@
 // app/composables/useDkpTranslator.ts
 import { useState, useCookie, computed } from '#imports'
+import { DKP_EXTRA_TRANSLATIONS } from '~/utils/dkpI18nExtras'
 
 export interface DkpLanguage {
   code: string
@@ -541,8 +542,10 @@ export function useDkpTranslator() {
   }
 
   function t(key: string): string {
-    const langDict = translations[currentLang.value] || translations.IT
-    return langDict[key] || translations.IT[key] || key
+    const lang = currentLang.value
+    const langDict = translations[lang] || translations.IT
+    const extraDict = DKP_EXTRA_TRANSLATIONS[lang] || DKP_EXTRA_TRANSLATIONS.IT
+    return langDict[key] || extraDict?.[key] || translations.IT[key] || DKP_EXTRA_TRANSLATIONS.IT?.[key] || key
   }
 
   /**

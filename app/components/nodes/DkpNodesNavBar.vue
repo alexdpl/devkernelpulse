@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useDkpTranslator } from '~/composables/useDkpTranslator'
 import { buildCategoryNodeTree, cleanNodeLabel } from '~/composables/useDkpNodes'
 
 const props = defineProps<{
@@ -12,6 +13,7 @@ const emit = defineEmits<{
 }>()
 
 const route = useRoute()
+const { t } = useDkpTranslator()
 const internalNodes = ref<any[]>([])
 const openDropdownCat = ref<string | null>(null)
 const navRef = ref<HTMLElement | null>(null)
@@ -95,7 +97,7 @@ onUnmounted(() => {
               : 'bg-[#020420] text-slate-300 hover:text-white border border-slate-800'
           ]"
         >
-          <span>Tutti i Nodi</span>
+          <span>{{ t('nodesAll') }}</span>
         </NuxtLink>
 
         <NuxtLink
@@ -146,7 +148,7 @@ onUnmounted(() => {
               :class="group.isDkpTalks ? 'text-cyan-300 border-cyan-500/25' : 'text-slate-400 border-slate-800'"
               class="px-2.5 py-1.5 text-[10px] uppercase tracking-wider border-b mb-1 flex items-center justify-between font-bold"
             >
-              <span>{{ group.name }} &bull; Albero Nodi</span>
+              <span>{{ group.name }} &bull; {{ t('nodesTreeLabel') }}</span>
               <span>{{ group.items.length }}</span>
             </div>
 
@@ -180,7 +182,7 @@ onUnmounted(() => {
         @click="emit('create-thread')"
         class="px-3.5 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-bold text-xs border-none cursor-pointer transition-colors"
       >
-        + Nuovo Thread
+        {{ t('nodesNewThread') }}
       </button>
     </div>
   </div>

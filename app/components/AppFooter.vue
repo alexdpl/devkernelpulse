@@ -1,6 +1,7 @@
 <!-- app/components/AppFooter.vue -->
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useDkpTranslator } from '~/composables/useDkpTranslator'
 
 const currentYear = ref('2026')
 
@@ -9,6 +10,7 @@ onMounted(() => {
 })
 
 const { getMainUrl } = useDomain()
+const { t } = useDkpTranslator()
 const footerNewsletterEmail = ref('')
 const footerNewsletterLoading = ref(false)
 const footerNewsletterMsg = ref('')
@@ -35,10 +37,10 @@ async function submitFooterNewsletter() {
       body: { email, source: 'FOOTER_WIDGET' }
     })
     footerNewsletterEmail.value = ''
-    footerNewsletterMsg.value = res?.message || 'Iscrizione completata! Controlla la tua casella.'
+    footerNewsletterMsg.value = res?.message || t('footerNewsletterOk')
   } catch (err: any) {
     footerNewsletterError.value = true
-    footerNewsletterMsg.value = err?.data?.statusMessage || 'Inserisci un indirizzo email valido.'
+    footerNewsletterMsg.value = err?.data?.statusMessage || t('footerNewsletterErr')
   } finally {
     footerNewsletterLoading.value = false
   }
@@ -56,10 +58,10 @@ async function submitFooterNewsletter() {
             <span>DKP WEEKLY KERNEL DIGEST • v2.8.0</span>
           </div>
           <h3 class="text-base sm:text-lg font-extrabold text-white m-0">
-            Ricevi release Pure SQL, deep-dive architetturali e alert sicurezza
+            {{ t('footerNewsletterTitle') }}
           </h3>
           <p class="text-xs text-slate-400 m-0">
-            Zero spam, zero tracker di terze parti. Disiscrizione istantanea con un clic (GDPR compliant).
+            {{ t('footerNewsletterSub') }}
           </p>
         </div>
 
@@ -69,7 +71,7 @@ async function submitFooterNewsletter() {
             type="email"
             required
             placeholder="dev@dominio.org"
-            aria-label="Indirizzo email per newsletter"
+            :aria-label="t('footerNewsletterAria')"
             class="w-full sm:w-64 bg-[#020617] border border-slate-700 focus:border-emerald-400 text-white px-3.5 py-2.5 rounded-xl font-mono text-xs outline-none box-border"
           />
           <button
@@ -77,7 +79,7 @@ async function submitFooterNewsletter() {
             :disabled="footerNewsletterLoading || !footerNewsletterEmail.trim()"
             class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-mono font-extrabold text-xs border-none cursor-pointer transition-colors whitespace-nowrap"
           >
-            {{ footerNewsletterLoading ? 'Iscrizione...' : 'Iscriviti Gratis ⚡' }}
+            {{ footerNewsletterLoading ? t('footerNewsletterLoading') : t('footerNewsletterBtn') }}
           </button>
         </form>
       </div>
@@ -104,7 +106,7 @@ async function submitFooterNewsletter() {
         </NuxtLink>
 
         <p class="text-xs leading-relaxed text-slate-400 m-0">
-          API di sicurezza Sentinel Scan, OpenUI Studio, Proof-of-Code Vault e gamification XP per developer, team DevOps e agenzie software.
+          {{ t('footerTagline') }}
         </p>
 
         <!-- PROFILI SOCIAL UFFICIALI -->
@@ -127,7 +129,7 @@ async function submitFooterNewsletter() {
           <ul class="flex flex-col gap-2.5 list-none p-0 m-0">
             <li>
               <NuxtLink :to="getMainUrl('/docs/ecosystem')" external class="text-slate-300 hover:text-emerald-400 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-                <span>📘</span> Ecosistema &amp; BEMYAGENT.md
+                <span>📘</span> {{ t('footerLinkEcosystem') }}
               </NuxtLink>
             </li>
             <li>
@@ -152,7 +154,7 @@ async function submitFooterNewsletter() {
             </li>
             <li>
               <NuxtLink :to="getMainUrl('/shop')" external class="text-amber-300 hover:text-amber-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-                <span>💳</span> Piani Free, API, XP &amp; Ads Shop
+                <span>💳</span> {{ t('footerLinkShop') }}
               </NuxtLink>
             </li>
           </ul>
@@ -167,7 +169,7 @@ async function submitFooterNewsletter() {
         <ul class="flex flex-col gap-2.5 list-none p-0 m-0">
           <li>
             <NuxtLink :to="getMainUrl('/tools')" external class="text-slate-300 hover:text-violet-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>🧰</span> Panoramica DKP Tools
+              <span>🧰</span> {{ t('footerLinkToolsOverview') }}
             </NuxtLink>
           </li>
           <li>
@@ -192,7 +194,7 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/tools/ai-repo-scanner')" external class="text-slate-300 hover:text-violet-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>🤖</span> Analizza Repository GitHub
+              <span>🤖</span> {{ t('footerLinkRepoScanner') }}
             </NuxtLink>
           </li>
           <li>
@@ -231,22 +233,22 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/docs/gamification')" external class="text-emerald-300 hover:text-emerald-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>🏆</span> Gamification XP &amp; Riscatto
+              <span>🏆</span> {{ t('footerLinkGamification') }}
             </NuxtLink>
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/quests')" external class="text-violet-300 hover:text-violet-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>🎯</span> Quests &amp; Secret Sfide
+              <span>🎯</span> {{ t('footerLinkQuests') }}
             </NuxtLink>
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/docs/api')" external class="text-slate-300 hover:text-cyan-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>📖</span> Documentazione API v2.8
+              <span>📖</span> {{ t('footerLinkApiDocs') }}
             </NuxtLink>
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/docs/sdk')" external class="text-slate-300 hover:text-cyan-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>⚙️</span> SDK &amp; Guida Integrazione
+              <span>⚙️</span> {{ t('footerLinkSdkDocs') }}
             </NuxtLink>
           </li>
           <li>
@@ -256,7 +258,7 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/docs/faq')" external class="text-slate-300 hover:text-cyan-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>🧠</span> Domande Frequenti (FAQ)
+              <span>🧠</span> {{ t('footerLinkFaq') }}
             </NuxtLink>
           </li>
           <li>
@@ -273,24 +275,24 @@ async function submitFooterNewsletter() {
       </nav>
 
       <!-- SEZIONE 4: RISORSE & LEGALE -->
-      <nav aria-label="Risorse e Informazioni Legali" class="flex flex-col gap-4">
+      <nav :aria-label="t('footerResourcesAria')" class="flex flex-col gap-4">
         <h4 class="text-amber-300 text-xs font-mono font-extrabold tracking-widest uppercase m-0">
-          📜 RISORSE &amp; LEGALE
+          📜 {{ t('footerResourcesTitle') }}
         </h4>
         <ul class="flex flex-col gap-2.5 list-none p-0 m-0">
           <li>
             <NuxtLink :to="getMainUrl('/features')" external class="text-amber-300 hover:text-amber-200 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>✨</span> Funzionalità Ecosistema
+              <span>✨</span> {{ t('footerLinkFeatures') }}
             </NuxtLink>
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/about')" external class="text-slate-300 hover:text-amber-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>👥</span> Chi Siamo
+              <span>👥</span> {{ t('footerLinkAbout') }}
             </NuxtLink>
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/guidelines')" external class="text-slate-300 hover:text-amber-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>📄</span> Linee Guida Community
+              <span>📄</span> {{ t('footerLinkGuidelines') }}
             </NuxtLink>
           </li>
           <li>
@@ -300,7 +302,7 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/legal/terms')" external class="text-slate-300 hover:text-amber-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>⚖️</span> Termini, Rinnovi &amp; Rimborsi
+              <span>⚖️</span> {{ t('footerLinkTerms') }}
             </NuxtLink>
           </li>
           <li>
@@ -310,12 +312,12 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/roadmap')" external class="text-slate-300 hover:text-amber-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>🚀</span> Roadmap Ecosistema 2026
+              <span>🚀</span> {{ t('footerLinkRoadmap') }}
             </NuxtLink>
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/contact')" external class="text-slate-300 hover:text-amber-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>📧</span> Contatti &amp; Supporto
+              <span>📧</span> {{ t('footerLinkContact') }}
             </NuxtLink>
           </li>
         </ul>
@@ -337,7 +339,7 @@ async function submitFooterNewsletter() {
           <NuxtLink
             :to="getMainUrl('/quests')"
             external
-            title="Secret Quest Key: riscattala su /quests per +50 XP e Badge Explorer!"
+            :title="t('footerSecretQuestTitle')"
             class="px-2.5 py-0.5 rounded-md bg-violet-500/10 border border-violet-500/35 text-violet-300 hover:text-emerald-300 hover:border-emerald-400 text-[10px] font-bold no-underline transition-colors"
           >
             🔑 DKP-VAULT-2026-GENESIS

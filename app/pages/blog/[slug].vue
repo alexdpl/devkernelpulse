@@ -270,8 +270,17 @@ function sanitizeInlineCodeQuotesInDom() {
     }
   })
 }
+const { t, activeLanguageObj } = useDkpTranslator()
+const translatedPost = ref<{ lang: string; title: string; excerpt: string; content: string } | null>(null)
+const displayTitle = computed(() => translatedPost.value?.title || post.value?.title || '')
+const displayExcerpt = computed(() => translatedPost.value?.excerpt || post.value?.excerpt || post.value?.summary || '')
+const displayDateLocale = computed(() => (activeLanguageObj.value.htmlLang === 'it' ? 'it-IT' : activeLanguageObj.value.htmlLang))
+watch(() => post.value?.slug || slug.value, () => {
+  translatedPost.value = null
+})
+
 const parsedContent = computed(() => {
-  const contentVal = post.value?.content || post.value?.description || ''
+  const contentVal = translatedPost.value?.content || post.value?.content || post.value?.description || ''
   if (!contentVal) return ''
 
   const dedupedContent = contentVal.replace(/^\s*#\s+[^\r\n]+\r?\n*/, '')
@@ -690,7 +699,7 @@ function handleLike() {
                 </template>
                 <li aria-hidden="true" class="text-slate-600">/</li>
                 <li aria-current="page" class="text-slate-300 truncate max-w-[240px] sm:max-w-[380px]">
-                  {{ post.title }}
+                  {{ displayTitle }}
                 </li>
               </ol>
             </nav>
@@ -721,7 +730,7 @@ function handleLike() {
           </div>
 
           <h1 class="text-3xl md:text-5xl font-black text-white mb-8 leading-tight relative z-10 mt-0">
-            {{ post.title }}
+            {{ displayTitle }}
           </h1>
 
           <!-- Author Card -->
@@ -767,19 +776,28 @@ function handleLike() {
                 </div>
 
                 <div class="text-xs text-slate-400 flex items-center gap-3 mt-1 flex-wrap font-mono">
-                  <span>📅 {{ post.createdAt ? new Date(post.createdAt).toLocaleDateString('it-IT') : post.date || 'Recente' }}</span>
-                  <span>👁️ {{ post.views || 0 }} visualizzazioni</span>
-                  <span>⏱️ {{ readTime }} min lettura</span>
+                  <span>📅 {{ post.createdAt ? new Date(post.createdAt).toLocaleDateString(displayDateLocale) : post.date || t('blogRecent') }}</span>
+                  <span>👁️ {{ post.views || 0 }} {{ t('blogViews') }}</span>
+                  <span>⏱️ {{ readTime }} {{ t('blogReadTime') }}</span>
                 </div>
               </div>
             </div>
           </div>
 
+          <DkpTranslateBar
+            :content="String(post.content || post.description || '')"
+            :excerpt="String(post.excerpt || post.summary || '')"
+            :title="String(post.title || '')"
+            source-lang="AUTO"
+            @translated="translatedPost = $event"
+            @reset="translatedPost = null"
+          />
+
           <p
             v-if="post.excerpt || post.summary"
             class="text-sky-400 font-semibold text-lg leading-relaxed mb-8 border-l-4 border-sky-400 pl-4 relative z-10"
           >
-            {{ post.excerpt || post.summary }}
+            {{ displayExcerpt }}
           </p>
 
           <div
