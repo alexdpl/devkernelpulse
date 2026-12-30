@@ -17,6 +17,7 @@ allowBuilds:
   puppeteer: false
 
 overrides:
+  node-forge: ">=1.5.0"
   esbuild: '>=0.25.0'
   postcss-selector-parser: '>=6.1.5'
   minimatch: '>=11.0.8'
