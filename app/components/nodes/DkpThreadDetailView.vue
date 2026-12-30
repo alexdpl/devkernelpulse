@@ -87,6 +87,15 @@ const seoDescription = computed(() => {
   return raw ? raw.slice(0, 160) : `Discussione tecnica nel nodo n/${nodeLabel.value} su DevKernelPulse.`
 })
 
+const { data: altLocalesRes } = await useAsyncData(
+  () => `dkp-thread-alts-${resolvedId.value}`,
+  () => resolvedId.value > 0
+    ? $fetch<{ locales?: string[] }>(`/api/translator/alternates?type=node_thread&id=${encodeURIComponent(String(resolvedId.value))}`).catch(() => ({ locales: [] }))
+    : Promise.resolve({ locales: [] })
+)
+const verifiedAltLocales = computed<string[]>(() =>
+  Array.isArray(altLocalesRes.value?.locales) ? altLocalesRes.value!.locales! : []
+)
 useDkpSeo({
   title: computed(() => thread.value?.title ? `${thread.value.title} — DKP Talks` : 'Discussione — DKP Talks'),
   description: computed(() =>
@@ -102,6 +111,8 @@ useDkpSeo({
   modifiedTime: computed(() => thread.value?.updated_at || thread.value?.updatedAt),
   commentCount: computed(() => Number(thread.value?.comments_count ?? thread.value?.commentsCount ?? 0)),
   notarizationHash: computed(() => thread.value?.vault_hash || thread.value?.vaultHash),
+  locale: 'IT',
+  alternateLocales: verifiedAltLocales,
   canonicalPath: computed(() => `/nodes/thread/${thread.value?.id || props.threadIdOrSlug}`)
 })
 

@@ -41,7 +41,7 @@ export const DKP_STATIC_ROUTES: DkpStaticRouteEntry[] = [
   { path: '/playground', changefreq: 'weekly', priority: '0.7', title: 'AI & OpenUI Playground', category: 'tools' },
   { path: '/legal/privacy', changefreq: 'monthly', priority: '0.4', title: 'Privacy Policy', category: 'legal' },
   { path: '/legal/terms', changefreq: 'monthly', priority: '0.4', title: 'Terms of Service', category: 'legal' },
-  { path: '/legal/cookies', changefreq: 'monthly', priority: '0.4', title: 'Cookie Policy', category: 'legal' }
+  { path: '/legal/cookie-policy', changefreq: 'monthly', priority: '0.4', title: 'Cookie Policy', category: 'legal' }
 ]
 
 export interface DkpIndexableItem {

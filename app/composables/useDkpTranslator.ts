@@ -1,5 +1,5 @@
 // app/composables/useDkpTranslator.ts
-import { useState, useCookie, computed } from '#imports'
+import { useState, useCookie, useRoute, computed } from '#imports'
 import { DKP_EXTRA_TRANSLATIONS } from '~/utils/dkpI18nExtras'
 
 export interface DkpLanguage {
@@ -483,6 +483,16 @@ const translations: Record<string, Record<string, string>> = {
   }
 }
 
+const ALT_PREFIX_PATH_RE = /^\/(en|es|fr|de|ja|zh|pt|pl)(?=\/|$)/i
+
+export function detectLocaleFromPath(path?: string | null): string | null {
+  const clean = String(path || '').trim()
+  const match = clean.match(ALT_PREFIX_PATH_RE)
+  if (!match) return null
+  const code = match[1]!.toUpperCase()
+  return OFFICIAL_LANGUAGES.some((l) => l.code === code) ? code : null
+}
+
 export function useDkpTranslator() {
   // Nessun default: evita Set-Cookie su SSR anonimo (preserva cache Cloudflare Edge)
   const langCookie = useCookie<string | null>('dkp_lang', {
@@ -491,11 +501,19 @@ export function useDkpTranslator() {
     path: '/'
   })
 
-  const initialCode = OFFICIAL_LANGUAGES.some((l) => l.code === langCookie.value)
-    ? langCookie.value
-    : 'IT'
+  let routeLocale: string | null = null
+  try {
+    const route = useRoute()
+    routeLocale = detectLocaleFromPath(route?.path)
+  } catch {}
+
+  const initialCode = routeLocale
+    || (OFFICIAL_LANGUAGES.some((l) => l.code === langCookie.value) ? langCookie.value : 'IT')
 
   const currentLang = useState<string>('dkp_active_lang', () => initialCode)
+  if (routeLocale && currentLang.value !== routeLocale) {
+    currentLang.value = routeLocale
+  }
   const dynamicCache = useState<Record<string, string>>('dkp_dynamic_i18n_cache', () => ({}))
 
   const activeLanguageObj = computed(() => {
@@ -525,6 +543,15 @@ export function useDkpTranslator() {
 
   function initTranslator() {
     if (import.meta.client) {
+      const urlLocale = typeof window !== 'undefined' ? detectLocaleFromPath(window.location.pathname) : null
+      if (urlLocale) {
+        if (currentLang.value !== urlLocale) {
+          currentLang.value = urlLocale
+        }
+        syncDocumentLang(activeLanguageObj.value)
+        return
+      }
+
       let resolved = currentLang.value
       try {
         const saved = localStorage.getItem('dkp_lang')

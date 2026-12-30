@@ -1,12 +1,19 @@
 import { defineEventHandler, setResponseHeader } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
+import { getVerifiedSitemapTranslationsMap } from '~~/server/utils/contentTranslations'
+
+interface SitemapAlternate {
+  hreflang: string
+  href: string
+}
 
 interface SitemapEntry {
   loc: string
   lastmod?: string
   changefreq: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly'
   priority: string
+  alternates?: SitemapAlternate[]
 }
 
 function escapeXml(unsafe: string): string {
@@ -70,6 +77,11 @@ export default defineEventHandler(async (event) => {
   try {
     const db = await getDb()
     if (db) {
+      const [blogAltMap, threadAltMap] = await Promise.all([
+        getVerifiedSitemapTranslationsMap(db, 'blog_post'),
+        getVerifiedSitemapTranslationsMap(db, 'node_thread')
+      ])
+
       try {
         const nodesRes = await db.execute(sql`SELECT * FROM nodes ORDER BY id ASC LIMIT 500`)
         const nodeRows = Array.isArray(nodesRes) ? nodesRes : (nodesRes as any)?.rows ?? []
@@ -93,27 +105,106 @@ export default defineEventHandler(async (event) => {
           if (st === 'draft' || st === 'archived' || st === 'deleted') continue
           if (row.published === false || row.published === 0 || row.published === 'false') continue
 
+          const rawSlug = String(row.slug).trim()
+          const encodedSlug = encodeURIComponent(rawSlug)
+          const itLoc = `${baseUrl}/blog/${encodedSlug}`
+          const itLastmod = formatIsoDate(row.updated_at || row.published_at || row.created_at)
+          const alts = blogAltMap.get(rawSlug) || []
+
+          const alternates: SitemapAlternate[] | undefined = alts.length > 0
+            ? [
+                { hreflang: 'x-default', href: itLoc },
+                { hreflang: 'it', href: itLoc },
+                ...alts.map((a) => ({
+                  hreflang: a.htmlLang,
+                  href: `${baseUrl}${a.prefix}/blog/${encodedSlug}`
+                }))
+              ]
+            : undefined
+
           entries.push({
-            loc: `${baseUrl}/blog/${encodeURIComponent(String(row.slug))}`,
-            lastmod: formatIsoDate(row.updated_at || row.published_at || row.created_at),
+            loc: itLoc,
+            lastmod: itLastmod,
             changefreq: 'weekly',
-            priority: '0.85'
+            priority: '0.85',
+            alternates
           })
+
+          if (alternates) {
+            for (const a of alts) {
+              entries.push({
+                loc: `${baseUrl}${a.prefix}/blog/${encodedSlug}`,
+                lastmod: formatIsoDate(a.updatedAt) || itLastmod,
+                changefreq: 'weekly',
+                priority: '0.8',
+                alternates
+              })
+            }
+          }
         }
       } catch (err) { console.warn('[sitemap] blog_posts error:', err) }
 
+      // Thread forum: aggiunti solo se hanno traduzioni verified in content_translations
+      if (threadAltMap.size > 0) {
+        try {
+          const threadIds = Array.from(threadAltMap.keys()).filter((id) => /^\d+$/.test(id)).map(Number)
+          if (threadIds.length > 0) {
+            const threadRes = await db.execute(sql`
+              SELECT np.id, COALESCE(np.updated_at, np.created_at) AS updated_at
+              FROM node_posts np
+              LEFT JOIN nodes n ON n.id = np.node_id
+              WHERE COALESCE(n.is_private, false) = false
+              ORDER BY COALESCE(np.updated_at, np.created_at) DESC
+              LIMIT 2000
+            `)
+            const threadRows = Array.isArray(threadRes) ? threadRes : (threadRes as any)?.rows ?? []
+            const allowedSet = new Set(threadIds.map(String))
+            for (const row of threadRows) {
+              const idStr = String(row?.id || '')
+              if (!allowedSet.has(idStr)) continue
+              const alts = threadAltMap.get(idStr) || []
+              if (alts.length === 0) continue
+              const itLoc = `${baseUrl}/nodes/thread/${encodeURIComponent(idStr)}`
+              const itLastmod = formatIsoDate(row.updated_at)
+              const alternates: SitemapAlternate[] = [
+                { hreflang: 'x-default', href: itLoc },
+                { hreflang: 'it', href: itLoc },
+                ...alts.map((a) => ({
+                  hreflang: a.htmlLang,
+                  href: `${baseUrl}${a.prefix}/nodes/thread/${encodeURIComponent(idStr)}`
+                }))
+              ]
+              entries.push({ loc: itLoc, lastmod: itLastmod, changefreq: 'weekly', priority: '0.75', alternates })
+              for (const a of alts) {
+                entries.push({
+                  loc: `${baseUrl}${a.prefix}/nodes/thread/${encodeURIComponent(idStr)}`,
+                  lastmod: formatIsoDate(a.updatedAt) || itLastmod,
+                  changefreq: 'weekly',
+                  priority: '0.7',
+                  alternates
+                })
+              }
+            }
+          }
+        } catch (err) { console.warn('[sitemap] node_posts hreflang error:', err) }
+      }
     }
   } catch (err) { console.warn('[sitemap] db error:', err) }
 
   const urlNodes = entries
     .map((entry) => {
       const lastmodTag = entry.lastmod ? `\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>` : ''
-      return `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>${lastmodTag}\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
+      const altTags = entry.alternates && entry.alternates.length > 0
+        ? '\n' + entry.alternates
+            .map((a) => `    <xhtml:link rel="alternate" hreflang="${escapeXml(a.hreflang)}" href="${escapeXml(a.href)}" />`)
+            .join('\n')
+        : ''
+      return `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>${lastmodTag}${altTags}\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
     })
     .join('\n')
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urlNodes}
 </urlset>`
 

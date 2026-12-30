@@ -348,12 +348,22 @@ const seoDescription = computed(() => {
 
 const isNotFound = computed(() => Boolean(error.value || (!pending.value && !post.value)))
 
+const { data: altLocalesRes } = await useAsyncData(
+  () => `dkp-blog-alts-${resolvedSlug.value}`,
+  () => $fetch<{ locales?: string[] }>(`/api/translator/alternates?type=blog_post&slug=${encodeURIComponent(resolvedSlug.value)}`).catch(() => ({ locales: [] }))
+)
+const verifiedAltLocales = computed<string[]>(() =>
+  Array.isArray(altLocalesRes.value?.locales) ? altLocalesRes.value!.locales! : []
+)
+
 useDkpSeo({
   title: seoTitle,
   description: seoDescription,
   keywords: computed(() => (post.value?.tags || []).join(', ')),
   type: 'article',
   noindex: isNotFound,
+  locale: 'IT',
+  alternateLocales: verifiedAltLocales,
   publishedTime: computed(() => post.value?.createdAt || undefined),
   modifiedTime: computed(() => post.value?.updatedAt || post.value?.createdAt || undefined),
   authorName: computed(() => post.value?.authorName || 'DevKernelPulse Team'),
@@ -782,6 +792,18 @@ function handleLike() {
                 </div>
               </div>
             </div>
+          </div>
+
+          <div v-if="verifiedAltLocales.length > 0" class="mb-3 flex flex-wrap items-center gap-1.5 font-mono text-[11px] relative z-10">
+            <span class="text-slate-400 mr-1">Edizioni indicizzate:</span>
+            <NuxtLink
+              v-for="loc in verifiedAltLocales"
+              :key="loc"
+              :to="`/${loc.toLowerCase()}/blog/${encodeURIComponent(resolvedSlug)}`"
+              class="px-2 py-0.5 rounded bg-[#020420] border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 font-bold no-underline transition-colors"
+            >
+              {{ loc }}
+            </NuxtLink>
           </div>
 
           <DkpTranslateBar
