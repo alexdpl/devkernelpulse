@@ -1,5 +1,5 @@
 // app/composables/useDkpTranslator.ts
-import { useState, useCookie, useRoute, computed } from '#imports'
+import { useState, useCookie, useRoute, navigateTo, computed } from '#imports'
 import { DKP_EXTRA_TRANSLATIONS } from '~/utils/dkpI18nExtras'
 
 export interface DkpLanguage {
@@ -484,6 +484,16 @@ const translations: Record<string, Record<string, string>> = {
 }
 
 const ALT_PREFIX_PATH_RE = /^\/(en|es|fr|de|ja|zh|pt|pl)(?=\/|$)/i
+const LOCALIZED_ENTITY_ROUTE_RE = /^\/(?:(en|es|fr|de|ja|zh|pt|pl)\/)?(blog\/([^/?#]+)|nodes\/(?:thread|post)\/(\d+)[^/?#]*)\/?$/i
+let lastLangNavToken = 0
+
+function safeDecode(raw: string): string {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
 
 export function detectLocaleFromPath(path?: string | null): string | null {
   const clean = String(path || '').trim()
@@ -526,7 +536,48 @@ export function useDkpTranslator() {
     }
   }
 
-  function setLanguage(code: string) {
+  async function syncRouteForLanguage(targetCode: string, token: number) {
+    if (!import.meta.client || typeof window === 'undefined') return
+    const currentPath = window.location.pathname || '/'
+    const match = currentPath.match(LOCALIZED_ENTITY_ROUTE_RE)
+    if (!match) return
+
+    const currentPrefix = match[1] ? match[1].toUpperCase() : 'IT'
+    const rawBlogSlug = match[3] ? safeDecode(match[3]) : ''
+    const threadNumericId = match[4] || ''
+    const baseEntityPath = threadNumericId
+      ? `/nodes/thread/${encodeURIComponent(threadNumericId)}`
+      : `/blog/${encodeURIComponent(rawBlogSlug)}`
+    const suffix = `${window.location.search || ''}${window.location.hash || ''}`
+
+    if (targetCode === 'IT') {
+      if (currentPrefix !== 'IT') {
+        await navigateTo(`${baseEntityPath}${suffix}`)
+      }
+      return
+    }
+
+    if (currentPrefix === targetCode) return
+
+    const query = rawBlogSlug
+      ? `type=blog_post&slug=${encodeURIComponent(rawBlogSlug)}`
+      : `type=node_thread&id=${encodeURIComponent(threadNumericId)}`
+
+    const altRes = await $fetch<{ locales?: string[] }>(`/api/translator/alternates?${query}`).catch(() => null)
+    if (token !== lastLangNavToken) return
+
+    const verifiedLocales = Array.isArray(altRes?.locales)
+      ? altRes.locales.map((l) => String(l).toUpperCase())
+      : []
+
+    if (verifiedLocales.includes(targetCode)) {
+      await navigateTo(`/${targetCode.toLowerCase()}${baseEntityPath}${suffix}`)
+    } else if (currentPrefix !== 'IT') {
+      await navigateTo(`${baseEntityPath}${suffix}`)
+    }
+  }
+
+  function setLanguage(code: string, options?: { syncRoute?: boolean }) {
     const normalized = code.toUpperCase()
     const found = OFFICIAL_LANGUAGES.find((l) => l.code === normalized)
     if (found) {
@@ -537,6 +588,10 @@ export function useDkpTranslator() {
           localStorage.setItem('dkp_lang', found.code)
         } catch {}
         syncDocumentLang(found)
+        const token = ++lastLangNavToken
+        if (options?.syncRoute !== false) {
+          void syncRouteForLanguage(found.code, token)
+        }
       }
     }
   }

@@ -101,14 +101,14 @@ useDkpSeo({
           <NuxtLink
             v-if="!res?.notFoundSource"
             :to="originalPath"
-            @click="setLanguage('IT')"
+            @click="setLanguage('IT', { syncRoute: false })"
             class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono font-extrabold text-xs no-underline transition-colors"
           >
             🇮🇹 Read Italian Original
           </NuxtLink>
           <NuxtLink
             to="/nodes"
-            @click="setLanguage('IT')"
+            @click="setLanguage('IT', { syncRoute: false })"
             class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-mono font-bold text-xs no-underline transition-colors"
           >
             DKP Nodes Hub
@@ -124,7 +124,7 @@ useDkpSeo({
             </span>
             <NuxtLink
               :to="originalPath"
-              @click="setLanguage('IT')"
+              @click="setLanguage('IT', { syncRoute: false })"
               class="px-2.5 py-1 rounded-lg bg-[#020420] border border-slate-700 hover:border-emerald-400 text-emerald-300 font-bold no-underline transition-colors"
             >
               🇮🇹 Original (IT)
@@ -171,7 +171,7 @@ useDkpSeo({
           <span>Original discussion in Italian (replies &amp; voting on source page)</span>
           <NuxtLink
             :to="originalPath"
-            @click="setLanguage('IT')"
+            @click="setLanguage('IT', { syncRoute: false })"
             class="text-emerald-400 hover:text-emerald-300 font-bold no-underline"
           >
             Join original discussion &rarr;

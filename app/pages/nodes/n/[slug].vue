@@ -52,6 +52,19 @@ const { data: nodesRes } = await useFetch<any>('/api/nodes', {
       : []
   })
 })
+if (/^nn/i.test(slug.value)) {
+  const cleanCandidate = slug.value.replace(/^nn/i, '')
+  const catalog = Array.isArray(nodesRes.value?.data) ? nodesRes.value.data : []
+  const normalizeSlug = (v: any) => String(v || '').toLowerCase().replace(/^(n\/)+/i, '').trim()
+  const rawExists = catalog.some((n: any) => normalizeSlug(n.slug) === slug.value)
+  const cleanExists = Boolean(cleanCandidate) && catalog.some((n: any) => normalizeSlug(n.slug) === cleanCandidate)
+  if (!rawExists && cleanExists) {
+    await navigateTo(
+      { path: `/nodes/n/${encodeURIComponent(cleanCandidate)}`, query: route.query, hash: route.hash },
+      { redirectCode: 301, replace: true }
+    )
+  }
+}
 const { data: postsRes, pending, refresh } = await useAsyncData<any>(
   () => `dkp-node-n-posts-${slug.value}`,
   () => $fetch('/api/nodes/posts', { query: { nodeSlug: slug.value, limit: 15 } }),

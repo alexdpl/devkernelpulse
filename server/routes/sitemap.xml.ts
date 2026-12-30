@@ -87,8 +87,11 @@ export default defineEventHandler(async (event) => {
         const nodeRows = Array.isArray(nodesRes) ? nodesRes : (nodesRes as any)?.rows ?? []
         for (const row of nodeRows) {
           if (!row?.slug) continue
+          if (row.is_private === true || row.is_private === 1 || row.is_private === 'true') continue
+          const cleanNodeSlug = String(row.slug).toLowerCase().replace(/^(n\/)+/i, '').trim()
+          if (!cleanNodeSlug) continue
           entries.push({
-            loc: `${baseUrl}/nodes/${encodeURIComponent(String(row.slug))}`,
+            loc: `${baseUrl}/nodes/n/${encodeURIComponent(cleanNodeSlug)}`,
             lastmod: formatIsoDate(row.updated_at || row.created_at),
             changefreq: 'daily',
             priority: '0.8'

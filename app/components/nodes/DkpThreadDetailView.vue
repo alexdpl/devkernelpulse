@@ -292,7 +292,7 @@ watch(() => props.threadIdOrSlug, async () => {
       </NuxtLink>
     </div>
 
-    <article v-else ref="bodyContainerRef" class="space-y-6">
+    <article v-else class="space-y-6">
       <div class="bg-[#050914]/95 border border-slate-800 rounded-2xl p-6 sm:p-8 card-glow space-y-5">
         <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-400">
           <NuxtLink to="/" class="text-slate-400 hover:text-emerald-400 no-underline">Home</NuxtLink>
@@ -385,6 +385,18 @@ watch(() => props.threadIdOrSlug, async () => {
           >
             &#9650; {{ hasVoted ? 'Votato' : 'Upvote Thread' }}
           </button>
+        </div>
+
+        <div v-if="verifiedAltLocales.length > 0" class="mb-3 flex flex-wrap items-center gap-1.5 font-mono text-[11px] relative z-10">
+          <span class="text-slate-400 mr-1">{{ t('indexedEditions') }}</span>
+          <NuxtLink
+            v-for="loc in verifiedAltLocales"
+            :key="loc"
+            :to="`/${loc.toLowerCase()}/nodes/thread/${encodeURIComponent(String(resolvedId))}`"
+            class="px-2 py-0.5 rounded bg-[#020420] border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 font-bold no-underline transition-colors"
+          >
+            {{ loc }}
+          </NuxtLink>
         </div>
 
         <DkpTranslateBar

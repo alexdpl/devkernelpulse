@@ -7,6 +7,7 @@ import { getDb } from '../../../utils/db'
 import { BlockchainService } from '../../../utils/blockchainService'
 import { extractDkpUserFromEvent } from '../../../utils/session'
 import { isServerSuperAdmin } from '../../../utils/rbac'
+import { scheduleEntityTranslation } from '../../../utils/translationHooks'
 
 function slugify(text: string): string {
   return text
@@ -308,6 +309,17 @@ export default defineEventHandler(async (event) => {
       )
     } catch (xpErr) {
       console.warn('⚠️ Errore erogazione XP Blog:', xpErr)
+    }
+
+    if (String(finalStatus || '').trim().toUpperCase() === 'PUBLISHED' && newPost?.slug) {
+      scheduleEntityTranslation(event, db, {
+        entityType: 'blog_post',
+        entityId: postId,
+        slug: String(newPost.slug).trim(),
+        title: cleanTitle,
+        excerpt: String(finalExcerpt || '').trim(),
+        content: finalContent
+      })
     }
 
     return {

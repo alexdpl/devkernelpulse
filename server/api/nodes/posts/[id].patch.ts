@@ -3,6 +3,7 @@ import { defineEventHandler, getRouterParam, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { extractDkpUserFromEvent } from '~~/server/utils/session'
+import { markStaleTranslationsIfHashChanged, scheduleEntityTranslation } from '~~/server/utils/translationHooks'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -158,6 +159,27 @@ export default defineEventHandler(async (event) => {
     const row = extractRows(updated)[0]
     if (!row) {
       throw createError({ statusCode: 404, statusMessage: 'Thread non trovato o non modificabile.' })
+    }
+
+    if (nextTitle !== null || nextContent !== null) {
+      const latestTitle = String(row.title || '')
+      const latestContent = String(row.content || '')
+      await markStaleTranslationsIfHashChanged(db, {
+        entityType: 'node_thread',
+        entityId: row.id,
+        title: latestTitle,
+        content: latestContent
+      }).catch(() => 0)
+
+      if (!row.isLocked) {
+        scheduleEntityTranslation(event, db, {
+          entityType: 'node_thread',
+          entityId: row.id,
+          nodeId: Number(row.nodeId) || undefined,
+          title: latestTitle,
+          content: latestContent
+        })
+      }
     }
 
     return {

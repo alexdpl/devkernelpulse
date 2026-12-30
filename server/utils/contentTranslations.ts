@@ -1,8 +1,6 @@
 // server/utils/contentTranslations.ts
 import { createHash } from 'node:crypto'
 import { sql } from 'drizzle-orm'
-import { generateText } from 'ai'
-import { getSmartAIProvider } from './aiRouter'
 
 export const DKP_PRIMARY_LOCALE = 'IT' as const
 export const DKP_OFFICIAL_LOCALES = ['IT', 'EN', 'ES', 'FR', 'DE', 'JA', 'ZH', 'PT', 'PL'] as const
@@ -33,14 +31,136 @@ export const DKP_LOCALE_META: Record<DkpLocale, DkpLocaleMeta> = {
   PL: { code: 'PL', htmlLang: 'pl', ogLocale: 'pl_PL', inLanguage: 'pl', name: 'Polish', prefix: '/pl' }
 }
 
-const MAX_CHUNK_CHARS = 3200
-const MODEL_TIMEOUT_MS = 18_000
-const TOTAL_BUDGET_MS = 38_000
+const MAX_CHUNK_CHARS = 3500
+const MODEL_TIMEOUT_MS = 35_000
+const ENTITY_BUDGET_MS = 180_000
+const INTER_CHUNK_DELAY_MS = 250
+const RATE_LIMIT_COOLDOWN_MS = 60_000
+const ERROR_COOLDOWN_MS = 120_000
+const FREE_MODELS_CACHE_TTL_MS = 10 * 60 * 1000
+const MAX_MODEL_ATTEMPTS_PER_CHUNK = 6
+
+const BLOCKED_TRANSLATION_MODELS = new Set([
+  'scaledown/toolcall:free',
+  'scaledown/toolcall-fast:free',
+  '~recursive/flint-latest:free'
+])
+
+const TRANSLATION_PREFERRED_MODELS = [
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'nvidia/nemotron-3.5-lightning:free',
+  'nvidia/nemotron-3.5-super-vl:free',
+  'google/gemma-4-31b-it:free',
+  'google/gemma-4-26b-a4b-it:free',
+  'recursive/flint-v1.1:free',
+  'openrouter/free'
+]
+
+let lastWorkingFreeModel: string | null = null
+const failedModelCooldownUntil = new Map<string, number>()
+let cachedFreeModelIds: Set<string> | null = null
+let cachedFreeModelsFetchedAt = 0
 
 const ALT_PREFIX_RE = /^\/(en|es|fr|de|ja|zh|pt|pl)(?=\/|$)/i
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function sha256Hex(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('hex')
+}
+
+function getOpenRouterConfig(): { baseURL: string; apiKey: string } {
+  let config: any = {}
+  try {
+    config = useRuntimeConfig()
+  } catch {}
+  const baseURL = (process.env.PROVIDER_BASE_URL || 'https://openrouter.ai/api/v1')
+    .trim()
+    .replace(/\/+$/, '')
+  const apiKey = (
+    process.env.OPENROUTER_API_KEY ||
+    process.env.PROVIDER_API_KEY ||
+    config.openrouterApiKey ||
+    ''
+  ).trim()
+  return { baseURL, apiKey }
+}
+
+function isFreeOpenRouterModel(modelName: string): boolean {
+  return modelName === 'openrouter/free' || modelName.endsWith(':free')
+}
+
+function isModelInCooldown(modelName: string): boolean {
+  const until = failedModelCooldownUntil.get(modelName) || 0
+  if (until > Date.now()) return true
+  if (until > 0) failedModelCooldownUntil.delete(modelName)
+  return false
+}
+
+async function getLiveFreeModels(baseURL: string): Promise<Set<string>> {
+  const now = Date.now()
+  if (cachedFreeModelIds && now - cachedFreeModelsFetchedAt < FREE_MODELS_CACHE_TTL_MS) {
+    return cachedFreeModelIds
+  }
+  try {
+    const res = await fetch(`${baseURL}/models`, {
+      signal: AbortSignal.timeout(6000)
+    })
+    if (res.ok) {
+      const json: any = await res.json()
+      const ids = new Set<string>(
+        (json?.data || [])
+          .map((m: any) => String(m?.id || ''))
+          .filter((id: string) => id.endsWith(':free') && !BLOCKED_TRANSLATION_MODELS.has(id))
+      )
+      if (ids.size > 0) {
+        cachedFreeModelIds = ids
+        cachedFreeModelsFetchedAt = now
+        return ids
+      }
+    }
+  } catch {}
+  return cachedFreeModelIds || new Set<string>()
+}
+
+async function buildCandidateModels(baseURL: string): Promise<string[]> {
+  const liveSet = await getLiveFreeModels(baseURL)
+  const rawOrder = lastWorkingFreeModel
+    ? [lastWorkingFreeModel, ...TRANSLATION_PREFERRED_MODELS]
+    : [...TRANSLATION_PREFERRED_MODELS]
+
+  const baseCandidates: string[] = []
+  const seen = new Set<string>()
+  const push = (id: string) => {
+    if (!id || seen.has(id) || BLOCKED_TRANSLATION_MODELS.has(id) || !isFreeOpenRouterModel(id)) return
+    if (liveSet.size > 0 && id !== 'openrouter/free' && !liveSet.has(id)) return
+    seen.add(id)
+    baseCandidates.push(id)
+  }
+
+  for (const id of rawOrder) push(id)
+  for (const id of liveSet) {
+    if (baseCandidates.length >= 10) break
+    push(id)
+  }
+  if (baseCandidates.length === 0) {
+    for (const id of TRANSLATION_PREFERRED_MODELS) {
+      if (!BLOCKED_TRANSLATION_MODELS.has(id) && !seen.has(id)) {
+        seen.add(id)
+        baseCandidates.push(id)
+      }
+    }
+  }
+
+  const ready = baseCandidates.filter((m) => !isModelInCooldown(m))
+  const ordered = ready.length > 0 ? ready : baseCandidates
+  return ordered.slice(0, MAX_MODEL_ATTEMPTS_PER_CHUNK)
 }
 
 export function normalizeLocale(raw: unknown): DkpLocale | null {
@@ -76,11 +196,7 @@ export function computeContentSourceHash(input: {
     String(input.excerpt || '').trim(),
     String(input.content || '').trim()
   ].join('\n\u001e\n')
-  return createHash('sha256').update(payload, 'utf8').digest('hex')
-}
-
-function isFreeOpenRouterModel(modelName: string): boolean {
-  return modelName === 'openrouter/free' || modelName.endsWith(':free')
+  return sha256Hex(payload)
 }
 
 interface MdChunk {
@@ -199,18 +315,155 @@ function unmaskAndVerify(translated: string, prefix: string, tokens: string[]): 
   return out
 }
 
-async function translateTextSegment(
-  rawText: string,
+async function readChunkCache(
+  db: any,
+  sha: string,
+  sourceLocale: DkpLocale,
   targetLocale: DkpLocale
-): Promise<{ text: string; provider: string }> {
-  const trimmed = rawText.trim()
-  if (!trimmed || /^[\s\-_*#>|`~:=.0-9/\\+()[\]{}]+$/.test(trimmed)) {
-    return { text: rawText, provider: 'passthrough-symbols' }
+): Promise<{ text: string; provider: string } | null> {
+  if (!db) return null
+  const rows = extractRows(await db.execute(sql`
+    SELECT id, translated_text AS "translatedText", provider
+    FROM dkp_translation_cache
+    WHERE source_sha256 = ${sha}
+      AND UPPER(source_lang) = ${sourceLocale}
+      AND UPPER(target_lang) = ${targetLocale}
+    LIMIT 1
+  `).catch(() => []))
+  const hit = rows[0]
+  const text = String(hit?.translatedText || '')
+  if (!hit?.id || !text.trim() || text.includes('[[DKP_PH_')) {
+    return null
+  }
+  await db.execute(sql`
+    UPDATE dkp_translation_cache
+    SET hit_count = hit_count + 1,
+        last_accessed_at = NOW()
+    WHERE id = ${hit.id}
+  `).catch(() => null)
+  return {
+    text,
+    provider: String(hit.provider || 'cache').slice(0, 64)
+  }
+}
+
+async function writeChunkCache(
+  db: any,
+  sha: string,
+  sourceLocale: DkpLocale,
+  targetLocale: DkpLocale,
+  sourceText: string,
+  translatedText: string,
+  provider: string
+): Promise<void> {
+  if (!db || !translatedText.trim()) return
+  const cleanProvider = String(provider || 'openrouter:free').slice(0, 64)
+  await db.execute(sql`
+    INSERT INTO dkp_translation_cache (
+      source_sha256, source_lang, target_lang, source_text, translated_text,
+      provider, hit_count, created_at, last_accessed_at
+    )
+    SELECT
+      ${sha}, ${sourceLocale}, ${targetLocale}, ${sourceText}, ${translatedText},
+      ${cleanProvider}, 0, NOW(), NOW()
+    WHERE NOT EXISTS (
+      SELECT 1 FROM dkp_translation_cache
+      WHERE source_sha256 = ${sha}
+        AND UPPER(source_lang) = ${sourceLocale}
+        AND UPPER(target_lang) = ${targetLocale}
+    )
+    ON CONFLICT DO NOTHING
+  `).catch(() => null)
+}
+
+async function callOpenRouterOnce(
+  baseURL: string,
+  apiKey: string,
+  model: string,
+  system: string,
+  prompt: string,
+  disableReasoning: boolean
+): Promise<{ ok: true; text: string; usedModel: string } | { ok: false; status: number; message: string; retryWithoutReasoning?: boolean }> {
+  const body: Record<string, any> = {
+    model,
+    temperature: 0.1,
+    max_tokens: 4096,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: prompt }
+    ]
+  }
+  if (disableReasoning) {
+    body.reasoning = { enabled: false }
   }
 
-  const aiRouter = getSmartAIProvider()
-  if (!aiRouter.openRouterClient) {
-    throw new Error('OpenRouter client non configurato in aiRouter')
+  try {
+    const res = await fetch(`${baseURL}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': 'https://devkernelpulse.org',
+        'X-Title': 'DevKernelPulse Translator'
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(MODEL_TIMEOUT_MS)
+    })
+
+    const raw = await res.text()
+    if (!res.ok) {
+      let msg = raw
+      try {
+        const j = JSON.parse(raw)
+        msg = j?.error?.metadata?.raw || j?.error?.message || raw
+      } catch {}
+      const cleanMsg = String(msg).replace(/\s+/g, ' ').slice(0, 180)
+      const retryWithoutReasoning = disableReasoning && res.status === 400 && /reason/i.test(cleanMsg)
+      return { ok: false, status: res.status, message: cleanMsg, retryWithoutReasoning }
+    }
+
+    const json: any = JSON.parse(raw)
+    const choice = json?.choices?.[0]
+    const finishReason = String(choice?.finish_reason || '')
+    const content = String(choice?.message?.content || '').trim()
+    const usedModel = String(json?.model || model).slice(0, 64)
+
+    if (!content) {
+      return { ok: false, status: 200, message: `Risposta vuota (finish=${finishReason || 'unknown'})` }
+    }
+    if (finishReason === 'length') {
+      return { ok: false, status: 200, message: 'Output troncato (finish=length)' }
+    }
+    return { ok: true, text: content, usedModel }
+  } catch (err: any) {
+    const msg = String(err?.message || err).replace(/\s+/g, ' ').slice(0, 160)
+    return { ok: false, status: 0, message: msg }
+  }
+}
+
+async function translateTextSegment(
+  db: any,
+  rawText: string,
+  sourceLocale: DkpLocale,
+  targetLocale: DkpLocale,
+  options?: { deadlineMs?: number; skipCache?: boolean }
+): Promise<{ text: string; provider: string; fromCache: boolean }> {
+  const trimmed = rawText.trim()
+  if (!trimmed || /^[\s\-_*#>|`~:=.0-9/\\+()[\]{}]+$/.test(trimmed)) {
+    return { text: rawText, provider: 'passthrough-symbols', fromCache: false }
+  }
+
+  const chunkSha = sha256Hex(trimmed)
+  if (!options?.skipCache) {
+    const cached = await readChunkCache(db, chunkSha, sourceLocale, targetLocale)
+    if (cached) {
+      return { text: cached.text, provider: cached.provider, fromCache: true }
+    }
+  }
+
+  const { baseURL, apiKey } = getOpenRouterConfig()
+  if (!apiKey) {
+    throw new Error('OPENROUTER_API_KEY / PROVIDER_API_KEY mancante')
   }
 
   const targetName = DKP_LOCALE_META[targetLocale].name
@@ -222,46 +475,48 @@ async function translateTextSegment(
     `Output ONLY the translated text with no surrounding quotes, XML tags, or commentary.`
   ].join(' ')
   const prompt = `<source>\n${masked}\n</source>`
-  const startedAt = Date.now()
 
-  const candidate = await aiRouter.executeWithFallback(async (client, modelName) => {
-    // Guardia anti-costo: mai modelli a pagamento / OpenAI
-    if (!isFreeOpenRouterModel(modelName) || (Date.now() - startedAt > TOTAL_BUDGET_MS)) {
-      return { text: '', provider: '', skipped: true }
+  const candidates = await buildCandidateModels(baseURL)
+  const attemptErrors: string[] = []
+
+  for (const modelName of candidates) {
+    if (options?.deadlineMs && Date.now() > options.deadlineMs) {
+      throw new Error(`Budget temporale superato per ${targetLocale}`)
+    }
+    if (!isFreeOpenRouterModel(modelName)) continue
+
+    let resp = await callOpenRouterOnce(baseURL, apiKey, modelName, system, prompt, true)
+    if (!resp.ok && resp.retryWithoutReasoning) {
+      resp = await callOpenRouterOnce(baseURL, apiKey, modelName, system, prompt, false)
     }
 
-    const res = await generateText({
-      model: client(modelName),
-      system,
-      prompt,
-      temperature: 0.1,
-      maxOutputTokens: 4096,
-      maxRetries: 0,
-      abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS)
-    })
+    if (!resp.ok) {
+      const cd = resp.status === 429 ? RATE_LIMIT_COOLDOWN_MS : ERROR_COOLDOWN_MS
+      failedModelCooldownUntil.set(modelName, Date.now() + cd)
+      attemptErrors.push(`${modelName}[${resp.status || 'ERR'}]: ${resp.message.slice(0, 70)}`)
+      continue
+    }
 
-    const cleaned = String(res.text || '')
-      .trim()
+    const cleaned = resp.text
       .replace(/^<source>\s*/i, '')
       .replace(/\s*<\/source>$/i, '')
       .trim()
 
-    if (!cleaned) throw new Error(`Risposta vuota da ${modelName}`)
     const verified = unmaskAndVerify(cleaned, prefix, tokens)
-    if (!verified) throw new Error(`Placeholder check fallito su ${modelName}`)
-
-    return {
-      text: verified,
-      provider: String(modelName).slice(0, 64),
-      skipped: false
+    if (!verified) {
+      attemptErrors.push(`${modelName}: Placeholder check fallito`)
+      continue
     }
-  }, 'dkp-flash')
 
-  if (!candidate || candidate.skipped || !candidate.text) {
-    throw new Error(`Nessun modello OpenRouter :free disponibile per ${targetLocale}`)
+    const provider = resp.usedModel.slice(0, 64)
+    lastWorkingFreeModel = modelName
+    failedModelCooldownUntil.delete(modelName)
+
+    await writeChunkCache(db, chunkSha, sourceLocale, targetLocale, trimmed, verified, provider)
+    return { text: verified, provider, fromCache: false }
   }
 
-  return { text: candidate.text, provider: candidate.provider }
+  throw new Error(`Nessun modello OpenRouter :free disponibile per ${targetLocale}: ${attemptErrors.join(' | ').slice(0, 320)}`)
 }
 
 export interface UpsertEntityTranslationInput {
@@ -283,12 +538,17 @@ export interface UpsertEntityTranslationResult {
   provider?: string
   sourceHash?: string
   errorMessage?: string
+  chunksCached?: number
+  chunksTranslated?: number
+  durationMs?: number
 }
 
 export async function translateAndUpsertEntity(
   db: any,
   input: UpsertEntityTranslationInput
 ): Promise<UpsertEntityTranslationResult> {
+  const startedAt = Date.now()
+  const deadlineMs = startedAt + ENTITY_BUDGET_MS
   const sourceLocale = input.sourceLocale || DKP_PRIMARY_LOCALE
   const targetLocale = input.locale
   const entityId = String(input.entityId).trim()
@@ -326,18 +586,29 @@ export async function translateAndUpsertEntity(
   }
 
   let usedProvider = ''
-  try {
-    const outTitle = title ? await (async () => {
-      const r = await translateTextSegment(title, targetLocale)
-      if (r.provider !== 'passthrough-symbols') usedProvider = r.provider
-      return r.text
-    })() : ''
+  let chunksCached = 0
+  let chunksTranslated = 0
 
-    const outExcerpt = excerpt ? await (async () => {
-      const r = await translateTextSegment(excerpt, targetLocale)
-      if (r.provider !== 'passthrough-symbols') usedProvider = r.provider
-      return r.text
-    })() : ''
+  const runSegment = async (segText: string) => {
+    const r = await translateTextSegment(db, segText, sourceLocale, targetLocale, {
+      deadlineMs,
+      skipCache: input.force === true
+    })
+    if (r.provider !== 'passthrough-symbols') {
+      usedProvider = r.provider
+      if (r.fromCache) {
+        chunksCached++
+      } else {
+        chunksTranslated++
+        if (INTER_CHUNK_DELAY_MS > 0) await sleep(INTER_CHUNK_DELAY_MS)
+      }
+    }
+    return r.text
+  }
+
+  try {
+    const outTitle = title ? await runSegment(title) : ''
+    const outExcerpt = excerpt ? await runSegment(excerpt) : ''
 
     const chunks = splitMarkdownPreservingCode(content)
     const outParts: string[] = []
@@ -353,9 +624,8 @@ export async function translateAndUpsertEntity(
         outParts.push(chunk.text)
         continue
       }
-      const r = await translateTextSegment(core, targetLocale)
-      if (r.provider !== 'passthrough-symbols') usedProvider = r.provider
-      outParts.push(`${leading}${r.text}${trailing}`)
+      const translatedCore = await runSegment(core)
+      outParts.push(`${leading}${translatedCore}${trailing}`)
     }
 
     const outContent = outParts.join('')
@@ -386,7 +656,15 @@ export async function translateAndUpsertEntity(
           updated_at = NOW()
     `)
 
-    return { status: 'translated', locale: targetLocale, provider, sourceHash }
+    return {
+      status: 'translated',
+      locale: targetLocale,
+      provider,
+      sourceHash,
+      chunksCached,
+      chunksTranslated,
+      durationMs: Date.now() - startedAt
+    }
   } catch (err: any) {
     const errorMessage = String(err?.message || err).slice(0, 500)
     if (existing) {
@@ -413,7 +691,15 @@ export async function translateAndUpsertEntity(
         ON CONFLICT (entity_type, entity_id, locale) DO NOTHING
       `).catch(() => null)
     }
-    return { status: 'failed', locale: targetLocale, sourceHash, errorMessage }
+    return {
+      status: 'failed',
+      locale: targetLocale,
+      sourceHash,
+      errorMessage,
+      chunksCached,
+      chunksTranslated,
+      durationMs: Date.now() - startedAt
+    }
   }
 }
 
@@ -544,7 +830,7 @@ export async function getVerifiedSitemapTranslationsMap(
       locale: loc,
       prefix: meta.prefix,
       htmlLang: meta.htmlLang,
-      updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : new Date().toISOString()
+      updatedAt: r.updatedAt ? String(r.updatedAt) : ''
     })
     map.set(key, list)
   }

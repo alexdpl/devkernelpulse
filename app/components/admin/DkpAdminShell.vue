@@ -50,7 +50,8 @@ const allAdminNavItems = [
   { to: '/admin/metrics', label: 'Metriche & Funnel' },
   { to: '/admin/telemetry', label: 'Live Telemetry' },
   { to: '/admin/diagnostic', label: 'Diagnostic' },
-  { to: '/admin/seo', label: 'SEO & Sitemap' }
+  { to: '/admin/seo', label: 'SEO & Sitemap' },
+  { to: '/admin/translator', label: 'Translator Hub' }
 ]
 
 const visibleNavItems = computed(() => {

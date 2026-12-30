@@ -372,94 +372,99 @@ useDkpSeo({
   canonicalPath
 })
 
-useHead({
-  script: [
+useHead(() => {
+  if (!post.value) return {}
+
+  const breadcrumbItems: any[] = [
     {
-      type: 'application/ld+json',
-      innerHTML: computed(() => {
-        if (!post.value) return ''
-
-        const breadcrumbItems: any[] = [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Home',
-            item: 'https://devkernelpulse.org/'
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'DKP Editorial Hub',
-            item: 'https://devkernelpulse.org/blog'
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: categoryLabel.value,
-            item: `https://devkernelpulse.org/blog?category=${encodeURIComponent(categoryLabel.value)}`
-          }
-        ]
-
-        if (subcategoryLabel.value) {
-          breadcrumbItems.push({
-            '@type': 'ListItem',
-            position: 4,
-            name: subcategoryLabel.value,
-            item: `https://devkernelpulse.org/blog?category=${encodeURIComponent(categoryLabel.value)}&subcategory=${encodeURIComponent(subcategoryLabel.value)}`
-          })
-        }
-
-        breadcrumbItems.push({
-          '@type': 'ListItem',
-          position: breadcrumbItems.length + 1,
-          name: post.value.title,
-          item: canonicalUrl.value
-        })
-
-        return JSON.stringify({
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
-              '@type': 'BreadcrumbList',
-              itemListElement: breadcrumbItems
-            },
-            {
-              '@type': 'TechArticle',
-              '@id': canonicalUrl.value,
-              mainEntityOfPage: canonicalUrl.value,
-              headline: post.value.title,
-              description: seoDescription.value,
-              articleSection: categoryLabel.value,
-              keywords: (post.value.tags || []).join(', '),
-              datePublished: post.value.createdAt || undefined,
-              dateModified: post.value.updatedAt || post.value.createdAt || undefined,
-              author: {
-                '@type': 'Person',
-                name: post.value.authorName || 'DevKernelPulse Team'
-              },
-              publisher: {
-                '@type': 'Organization',
-                name: 'DevKernelPulse',
-                url: 'https://devkernelpulse.org/'
-              },
-              interactionStatistic: [
-                {
-                  '@type': 'InteractionCounter',
-                  interactionType: 'https://schema.org/LikeAction',
-                  userInteractionCount: Number(post.value.likes || 0)
-                },
-                {
-                  '@type': 'InteractionCounter',
-                  interactionType: 'https://schema.org/ReadAction',
-                  userInteractionCount: Number(post.value.views || 0)
-                }
-              ]
-            }
-          ]
-        })
-      })
+      '@type': 'ListItem',
+      position: 1,
+      name: 'Home',
+      item: 'https://devkernelpulse.org/'
+    },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: 'DKP Editorial Hub',
+      item: 'https://devkernelpulse.org/blog'
+    },
+    {
+      '@type': 'ListItem',
+      position: 3,
+      name: categoryLabel.value,
+      item: `https://devkernelpulse.org/blog?category=${encodeURIComponent(categoryLabel.value)}`
     }
   ]
+
+  if (subcategoryLabel.value) {
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 4,
+      name: subcategoryLabel.value,
+      item: `https://devkernelpulse.org/blog?category=${encodeURIComponent(categoryLabel.value)}&subcategory=${encodeURIComponent(subcategoryLabel.value)}`
+    })
+  }
+
+  breadcrumbItems.push({
+    '@type': 'ListItem',
+    position: breadcrumbItems.length + 1,
+    name: post.value.title,
+    item: canonicalUrl.value
+  })
+
+  const techArticleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    '@id': canonicalUrl.value,
+    mainEntityOfPage: canonicalUrl.value,
+    inLanguage: 'it-IT',
+    headline: post.value.title,
+    description: seoDescription.value,
+    articleSection: categoryLabel.value,
+    keywords: (post.value.tags || []).join(', '),
+    datePublished: post.value.createdAt || undefined,
+    dateModified: post.value.updatedAt || post.value.createdAt || undefined,
+    author: {
+      '@type': 'Person',
+      name: post.value.authorName || 'DevKernelPulse Team'
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'DevKernelPulse',
+      url: 'https://devkernelpulse.org/'
+    },
+    interactionStatistic: [
+      {
+        '@type': 'InteractionCounter',
+        interactionType: 'https://schema.org/LikeAction',
+        userInteractionCount: Number(post.value.likes || 0)
+      },
+      {
+        '@type': 'InteractionCounter',
+        interactionType: 'https://schema.org/ReadAction',
+        userInteractionCount: Number(post.value.views || 0)
+      }
+    ]
+  }
+
+  return {
+    script: [
+      {
+        key: 'dkp-ld-breadcrumb',
+        type: 'application/ld+json',
+        innerHTML: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: breadcrumbItems
+        })
+      },
+      {
+        key: 'dkp-ld-main',
+        type: 'application/ld+json',
+        innerHTML: JSON.stringify(techArticleJsonLd)
+      }
+    ]
+  }
 })
 
 const viewTrackedSlug = ref('')
@@ -795,7 +800,7 @@ function handleLike() {
           </div>
 
           <div v-if="verifiedAltLocales.length > 0" class="mb-3 flex flex-wrap items-center gap-1.5 font-mono text-[11px] relative z-10">
-            <span class="text-slate-400 mr-1">Edizioni indicizzate:</span>
+            <span class="text-slate-400 mr-1">{{ t('indexedEditions') }}</span>
             <NuxtLink
               v-for="loc in verifiedAltLocales"
               :key="loc"

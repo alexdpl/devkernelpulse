@@ -1,6 +1,7 @@
 // app/utils/dkpI18nExtras.ts
 export const DKP_EXTRA_TRANSLATIONS: Record<string, Record<string, string>> = {
   IT: {
+    indexedEditions: 'Edizioni indicizzate:',
     footerLinkFaq: 'Domande Frequenti (FAQ)',
     footerResourcesAria: 'Risorse e Informazioni Legali',
     footerResourcesTitle: 'RISORSE & LEGALE',
@@ -54,6 +55,7 @@ export const DKP_EXTRA_TRANSLATIONS: Record<string, Record<string, string>> = {
     trBarTargetPrefix: 'Traduci contenuto in'
   },
   EN: {
+    indexedEditions: 'Indexed editions:',
     footerLinkFaq: 'FAQ',
     footerResourcesAria: 'Resources and Legal Information',
     footerResourcesTitle: 'RESOURCES & LEGAL',
@@ -107,6 +109,7 @@ export const DKP_EXTRA_TRANSLATIONS: Record<string, Record<string, string>> = {
     trBarTargetPrefix: 'Translate content to'
   },
   ES: {
+    indexedEditions: 'Ediciones indexadas:',
     footerLinkFaq: 'Preguntas Frecuentes (FAQ)',
     footerResourcesAria: 'Recursos e Información Legal',
     footerResourcesTitle: 'RECURSOS Y LEGAL',
@@ -160,6 +163,7 @@ export const DKP_EXTRA_TRANSLATIONS: Record<string, Record<string, string>> = {
     trBarTargetPrefix: 'Traducir contenido a'
   },
   FR: {
+    indexedEditions: 'Éditions indexées :',
     footerLinkFaq: 'Questions Fréquentes (FAQ)',
     footerResourcesAria: 'Ressources et Informations Légales',
     footerResourcesTitle: 'RESSOURCES & LÉGAL',
@@ -213,6 +217,7 @@ export const DKP_EXTRA_TRANSLATIONS: Record<string, Record<string, string>> = {
     trBarTargetPrefix: 'Traduire le contenu en'
   },
   DE: {
+    indexedEditions: 'Indexierte Ausgaben:',
     footerLinkFaq: 'Häufige Fragen (FAQ)',
     footerResourcesAria: 'Ressourcen und Rechtliches',
     footerResourcesTitle: 'RESSOURCEN & RECHT',
@@ -266,6 +271,7 @@ export const DKP_EXTRA_TRANSLATIONS: Record<string, Record<string, string>> = {
     trBarTargetPrefix: 'Inhalt übersetzen nach'
   },
   JA: {
+    indexedEditions: 'インデックス済み言語:',
     footerLinkFaq: 'よくある質問 (FAQ)',
     footerResourcesAria: 'リソース・法的情報',
     footerResourcesTitle: 'リソース & 法的情報',
@@ -319,6 +325,7 @@ export const DKP_EXTRA_TRANSLATIONS: Record<string, Record<string, string>> = {
     trBarTargetPrefix: '記事を翻訳:'
   },
   ZH: {
+    indexedEditions: '已索引语言版本：',
     footerLinkFaq: '常见问题 (FAQ)',
     footerResourcesAria: '资源与法律信息',
     footerResourcesTitle: '资源与法律',
@@ -372,6 +379,7 @@ export const DKP_EXTRA_TRANSLATIONS: Record<string, Record<string, string>> = {
     trBarTargetPrefix: '将内容翻译为'
   },
   PT: {
+    indexedEditions: 'Edições indexadas:',
     footerLinkFaq: 'Perguntas Frequentes (FAQ)',
     footerResourcesAria: 'Recursos e Informações Legais',
     footerResourcesTitle: 'RECURSOS & LEGAL',
@@ -425,6 +433,7 @@ export const DKP_EXTRA_TRANSLATIONS: Record<string, Record<string, string>> = {
     trBarTargetPrefix: 'Traduzir conteúdo para'
   },
   PL: {
+    indexedEditions: 'Zaindeksowane wydania:',
     footerLinkFaq: 'Często zadawane pytania (FAQ)',
     footerResourcesAria: 'Zasoby i informacje prawne',
     footerResourcesTitle: 'ZASOBY I PRAWO',

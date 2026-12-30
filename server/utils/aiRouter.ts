@@ -8,10 +8,17 @@ const CIRCUIT_COOLDOWN_MS = 30000
 let openRouterCircuitOpenUntil = 0
 let openAICircuitOpenUntil = 0
 
-const PROVIDER_TIMEOUT_MS = 35000
+const PROVIDER_TIMEOUT_MS = 45000
+
+export interface ExecuteFallbackOptions {
+  preferredModels?: string[]
+  onlyFreeOpenRouter?: boolean
+  skipCircuitError?: (err: any) => boolean
+}
 const BLOCKED_FREE_MODELS = new Set([
   '~recursive/flint-latest:free',
-  'scaledown/toolcall-fast:free'
+  'scaledown/toolcall-fast:free',
+  'scaledown/toolcall:free'
 ])
 
 let cachedFreeModelIds: Set<string> | null = null
@@ -126,10 +133,15 @@ export function getSmartAIProvider() {
     openAIClient,
     getModelNames,
 
-    async executeWithFallback(executeStream: (client: any, modelName: string) => Promise<any>, dkpModel: string) {
+    async executeWithFallback(
+      executeStream: (client: any, modelName: string) => Promise<any>,
+      dkpModel: string,
+      options?: ExecuteFallbackOptions
+    ) {
       const now = Date.now()
+      const onlyFree = options?.onlyFreeOpenRouter === true
       const tryOpenRouterFirst = openRouterClient && now > openRouterCircuitOpenUntil
-      const tryOpenAIFirst = openAIClient && now > openAICircuitOpenUntil && !tryOpenRouterFirst
+      const tryOpenAIFirst = !onlyFree && openAIClient && now > openAICircuitOpenUntil && !tryOpenRouterFirst
 
       if (!tryOpenRouterFirst && !tryOpenAIFirst) {
         throw new Error('Chiave provider AI mancante (OPENROUTER_API_KEY / PROVIDER_API_KEY) o circuit breaker aperto.')
@@ -139,68 +151,103 @@ export function getSmartAIProvider() {
 
       const executeWithTimeout = async (rawClient: any, model: string, isOpenRouter: boolean) => {
         const adaptedClient = chatClientAdapter(rawClient)
-        return Promise.race([
-          executeStream(adaptedClient, model),
-          new Promise((_, reject) => setTimeout(() => reject(new Error(`TIMEOUT (${model})`)), PROVIDER_TIMEOUT_MS))
-        ])
-          .then((res) => {
-            if (isOpenRouter) consecutiveErrorsOpenRouter = 0
-            else consecutiveErrorsOpenAI = 0
-            return res
-          })
-          .catch((err: any) => {
-            if (isOpenRouter) {
-              consecutiveErrorsOpenRouter++
-              if (consecutiveErrorsOpenRouter >= MAX_ERRORS) {
-                openRouterCircuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS
-              }
-            } else {
-              consecutiveErrorsOpenAI++
-              if (consecutiveErrorsOpenAI >= MAX_ERRORS) {
-                openAICircuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS
-              }
-            }
-            throw err
-          })
+        let timer: ReturnType<typeof setTimeout> | undefined
+        try {
+          const res = await Promise.race([
+            executeStream(adaptedClient, model),
+            new Promise((_, reject) => {
+              timer = setTimeout(() => reject(new Error(`TIMEOUT (${model})`)), PROVIDER_TIMEOUT_MS)
+            })
+          ])
+          if (isOpenRouter) consecutiveErrorsOpenRouter = 0
+          else consecutiveErrorsOpenAI = 0
+          return res
+        } finally {
+          if (timer) clearTimeout(timer)
+        }
+      }
+
+      const recordProviderFailure = (isOpenRouter: boolean) => {
+        if (isOpenRouter) {
+          consecutiveErrorsOpenRouter++
+          if (consecutiveErrorsOpenRouter >= MAX_ERRORS) {
+            openRouterCircuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS
+          }
+        } else {
+          consecutiveErrorsOpenAI++
+          if (consecutiveErrorsOpenAI >= MAX_ERRORS) {
+            openAICircuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS
+          }
+        }
       }
 
       if (tryOpenRouterFirst) {
         const liveFreeSet = await getLiveOpenRouterFreeModels(baseURL)
         const rawCandidates = getCandidateList(dkpModel)
-        const verifiedCandidates = liveFreeSet.size > 0
-          ? rawCandidates.filter(m => m === 'openrouter/free' || !m.endsWith(':free') || liveFreeSet.has(m))
-          : rawCandidates
+        const preferred = Array.isArray(options?.preferredModels)
+          ? options!.preferredModels.filter(Boolean)
+          : []
+        const combinedCandidates = Array.from(new Set([...preferred, ...rawCandidates]))
+        let verifiedCandidates = liveFreeSet.size > 0
+          ? combinedCandidates.filter(m => m === 'openrouter/free' || !m.endsWith(':free') || liveFreeSet.has(m))
+          : combinedCandidates
 
         if (liveFreeSet.size > 0) {
           for (const id of liveFreeSet) {
             if (BLOCKED_FREE_MODELS.has(id)) continue
-            if (!verifiedCandidates.includes(id) && verifiedCandidates.length < 4) {
+            if (!verifiedCandidates.includes(id) && verifiedCandidates.length < 5) {
               verifiedCandidates.push(id)
             }
           }
         }
 
-        const modelsToTry = verifiedCandidates.length > 0 ? verifiedCandidates : rawCandidates
+        let modelsToTry = verifiedCandidates.length > 0 ? verifiedCandidates : combinedCandidates
+        if (onlyFree) {
+          modelsToTry = modelsToTry.filter(m => m === 'openrouter/free' || m.endsWith(':free'))
+        }
+
         let lastError: any = null
+        let sawUpstreamError = false
+        const attemptErrors: string[] = []
 
         for (const candidateModel of modelsToTry) {
           try {
             return await executeWithTimeout(openRouterClient, candidateModel, true)
           } catch (err: any) {
             lastError = err
-            console.warn(`[AI Router] Modello ${candidateModel} fallito per ${dkpModel}: ${err?.message || err}. Passo al successivo...`)
+            const msg = String(err?.message || err)
+            if (!options?.skipCircuitError?.(err)) {
+              sawUpstreamError = true
+            }
+            attemptErrors.push(`${candidateModel}: ${msg.slice(0, 70)}`)
+            console.warn(`[AI Router] Modello ${candidateModel} fallito per ${dkpModel}: ${msg}. Passo al successivo...`)
           }
         }
 
-        if (openAIClient && now > openAICircuitOpenUntil) {
-          return await executeWithTimeout(openAIClient, 'gpt-4o-mini', false)
+        if (sawUpstreamError) {
+          recordProviderFailure(true)
         }
 
-        throw new Error(`Nessun modello free disponibile al momento per ${dkpModel}: ${lastError?.message || 'Errore upstream'}`)
+        if (!onlyFree && openAIClient && Date.now() > openAICircuitOpenUntil) {
+          try {
+            return await executeWithTimeout(openAIClient, 'gpt-4o-mini', false)
+          } catch (oaErr: any) {
+            recordProviderFailure(false)
+            throw oaErr
+          }
+        }
+
+        const detail = attemptErrors.length > 0 ? attemptErrors.join(' | ') : (lastError?.message || 'Errore upstream')
+        throw new Error(`Nessun modello free disponibile al momento per ${dkpModel}: ${detail}`)
       }
 
       if (tryOpenAIFirst) {
-        return await executeWithTimeout(openAIClient, 'gpt-4o-mini', false)
+        try {
+          return await executeWithTimeout(openAIClient, 'gpt-4o-mini', false)
+        } catch (oaErr: any) {
+          recordProviderFailure(false)
+          throw oaErr
+        }
       }
     }
   }

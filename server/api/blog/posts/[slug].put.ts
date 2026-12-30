@@ -5,6 +5,7 @@ import { getDb } from '../../../utils/db'
 import { BlockchainService } from '../../../utils/blockchainService'
 import { extractDkpUserFromEvent } from '../../../utils/session'
 import { isServerSuperAdmin, resolveNormalizedRole } from '../../../utils/rbac'
+import { markStaleTranslationsIfHashChanged, scheduleEntityTranslation } from '../../../utils/translationHooks'
 
 function extractRows(res: any): any[] {
   return Array.isArray(res) ? res : (res?.rows || [])
@@ -99,6 +100,26 @@ export default defineEventHandler(async (event) => {
     title: nextTitle,
     content: nextContent
   }).catch(() => null)
+
+  const cleanExcerpt = String(nextExcerpt || '').trim()
+  await markStaleTranslationsIfHashChanged(db, {
+    entityType: 'blog_post',
+    entityId: postId,
+    title: nextTitle,
+    excerpt: cleanExcerpt,
+    content: nextContent
+  }).catch(() => 0)
+
+  if (nextStatus.trim().toUpperCase() === 'PUBLISHED' && updated?.slug) {
+    scheduleEntityTranslation(event, db, {
+      entityType: 'blog_post',
+      entityId: postId,
+      slug: String(updated.slug).trim(),
+      title: nextTitle,
+      excerpt: cleanExcerpt,
+      content: nextContent
+    })
+  }
 
   return {
     success: true,
