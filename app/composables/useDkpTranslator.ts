@@ -164,7 +164,15 @@ const translations: Record<string, Record<string, string>> = {
     captchaVerifyBtn: 'Verificar',
     captchaVerifiedOk: 'Verificado vía Pure SQL & Sentinel Network',
     captchaWrongAnswer: 'Respuesta incorrecta. Inténtalo de nuevo.',
-    captchaLoadError: 'Error de conexión Sentinel Captcha.'
+    captchaLoadError: 'Error de conexión Sentinel Captcha.',
+    readMore: 'Leer ficha',
+    share: 'Compartir',
+    copied: '¡Copiado!',
+    prevPage: 'Anterior',
+    nextPage: 'Siguiente',
+    backToFeed: 'Tech Feed',
+    aiSummaryTitle: 'RESUMEN Y ANÁLISIS TRINITY AI',
+    commentsTitle: 'Discusión Técnica y Peer Review'
   },
   FR: {
     news: 'Flux Tech',
@@ -207,7 +215,15 @@ const translations: Record<string, Record<string, string>> = {
     captchaVerifyBtn: 'Vérifier',
     captchaVerifiedOk: 'Vérifié via Pure SQL & Sentinel Network',
     captchaWrongAnswer: 'Réponse incorrecte. Réessayez.',
-    captchaLoadError: 'Erreur de connexion Sentinel Captcha.'
+    captchaLoadError: 'Erreur de connexion Sentinel Captcha.',
+    readMore: 'Lire la fiche',
+    share: 'Partager',
+    copied: 'Copié !',
+    prevPage: 'Précédent',
+    nextPage: 'Suivant',
+    backToFeed: 'Flux Tech',
+    aiSummaryTitle: 'SYNTHÈSE & ANALYSE TRINITY AI',
+    commentsTitle: 'Discussion Technique & Revue par les Pairs'
   },
   DE: {
     news: 'Tech Feed',
@@ -250,7 +266,15 @@ const translations: Record<string, Record<string, string>> = {
     captchaVerifyBtn: 'Prüfen',
     captchaVerifiedOk: 'Verifiziert über Pure SQL & Sentinel Network',
     captchaWrongAnswer: 'Falsche Antwort. Bitte erneut versuchen.',
-    captchaLoadError: 'Sentinel Captcha Verbindungsfehler.'
+    captchaLoadError: 'Sentinel Captcha Verbindungsfehler.',
+    readMore: 'Details lesen',
+    share: 'Teilen',
+    copied: 'Kopiert!',
+    prevPage: 'Zurück',
+    nextPage: 'Weiter',
+    backToFeed: 'Tech Feed',
+    aiSummaryTitle: 'TRINITY AI ZUSAMMENFASSUNG & ANALYSE',
+    commentsTitle: 'Technische Diskussion & Peer-Review'
   },
   JA: {
     news: 'テックフィード',
@@ -293,7 +317,15 @@ const translations: Record<string, Record<string, string>> = {
     captchaVerifyBtn: '検証',
     captchaVerifiedOk: 'Pure SQL & Sentinel Network 検証完了',
     captchaWrongAnswer: '回答が正しくありません。再試行してください。',
-    captchaLoadError: 'Sentinel Captcha 接続エラー。'
+    captchaLoadError: 'Sentinel Captcha 接続エラー。',
+    readMore: '詳細を読む',
+    share: '共有',
+    copied: 'コピーしました！',
+    prevPage: '前へ',
+    nextPage: '次へ',
+    backToFeed: 'テックフィード',
+    aiSummaryTitle: 'TRINITY AI 要約・分析',
+    commentsTitle: '技術ディスカッション・ピアレビュー'
   },
   ZH: {
     news: '技术动态',
@@ -336,7 +368,15 @@ const translations: Record<string, Record<string, string>> = {
     captchaVerifyBtn: '验证',
     captchaVerifiedOk: '已通过 Pure SQL & Sentinel Network 验证',
     captchaWrongAnswer: '答案错误，请重试。',
-    captchaLoadError: 'Sentinel Captcha 连接失败。'
+    captchaLoadError: 'Sentinel Captcha 连接失败。',
+    readMore: '阅读详情',
+    share: '分享',
+    copied: '已复制！',
+    prevPage: '上一页',
+    nextPage: '下一页',
+    backToFeed: '技术动态',
+    aiSummaryTitle: 'TRINITY AI 摘要与分析',
+    commentsTitle: '技术讨论与同行评审'
   },
   PT: {
     news: 'Tech Feed',
@@ -379,7 +419,15 @@ const translations: Record<string, Record<string, string>> = {
     captchaVerifyBtn: 'Verificar',
     captchaVerifiedOk: 'Verificado via Pure SQL & Sentinel Network',
     captchaWrongAnswer: 'Resposta incorreta. Tente novamente.',
-    captchaLoadError: 'Erro de ligação Sentinel Captcha.'
+    captchaLoadError: 'Erro de ligação Sentinel Captcha.',
+    readMore: 'Ler resumo',
+    share: 'Partilhar',
+    copied: 'Copiado!',
+    prevPage: 'Anterior',
+    nextPage: 'Seguinte',
+    backToFeed: 'Tech Feed',
+    aiSummaryTitle: 'RESUMO & ANÁLISE TRINITY AI',
+    commentsTitle: 'Discussão Técnica & Peer Review'
   },
   PL: {
     news: 'Tech Feed',
@@ -422,7 +470,15 @@ const translations: Record<string, Record<string, string>> = {
     captchaVerifyBtn: 'Zweryfikuj',
     captchaVerifiedOk: 'Zweryfikowano przez Pure SQL & Sentinel Network',
     captchaWrongAnswer: 'Błędna odpowiedź. Spróbuj ponownie.',
-    captchaLoadError: 'Błąd połączenia Sentinel Captcha.'
+    captchaLoadError: 'Błąd połączenia Sentinel Captcha.',
+    readMore: 'Czytaj więcej',
+    share: 'Udostępnij',
+    copied: 'Skopiowano!',
+    prevPage: 'Poprzednia',
+    nextPage: 'Następna',
+    backToFeed: 'Tech Feed',
+    aiSummaryTitle: 'PODSUMOWANIE I ANALIZA TRINITY AI',
+    commentsTitle: 'Dyskusja Techniczna i Peer Review'
   }
 }
 
@@ -493,12 +549,14 @@ export function useDkpTranslator() {
    * Traduce testi dinamici (titoli thread, descrizioni nodi, snippet)
    * usando la cache Pure SQL 2.6 + guardia Sentinel Network.
    */
-  async function translateDynamic(text: string, targetOverride?: string): Promise<string> {
+  async function translateDynamic(text: string, targetOverride?: string, sourceOverride?: string): Promise<string> {
     const clean = String(text || '').trim()
     const target = (targetOverride || currentLang.value || 'IT').toUpperCase()
-    if (!clean || target === 'IT') return clean
+    const source = (sourceOverride || 'AUTO').toUpperCase()
+    if (!clean) return ''
+    if (source !== 'AUTO' ? source === target : target === 'IT') return clean
 
-    const cacheKey = `${target}:${clean}`
+    const cacheKey = `${source}:${target}:${clean}`
     if (dynamicCache.value[cacheKey]) {
       return dynamicCache.value[cacheKey]
     }
@@ -508,15 +566,16 @@ export function useDkpTranslator() {
         method: 'POST',
         body: {
           text: clean,
+          sourceLang: source,
           targetLang: target
         }
       })
-      if (res?.success && res?.translatedText) {
+      if (res?.success && res?.translated === true && res?.translatedText) {
         dynamicCache.value[cacheKey] = res.translatedText
         return res.translatedText
       }
     } catch {
-      // Fallback silenzioso sul testo originale
+      // Fallback silenzioso sul testo originale (non salvato in cache)
     }
     return clean
   }

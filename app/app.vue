@@ -1,10 +1,12 @@
 <!-- app/app.vue -->
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useDkpTheme } from '~/composables/useDkpTheme'
 
+const { initTranslator, activeLanguageObj } = useDkpTranslator()
+
 useHead({
-  htmlAttrs: { lang: 'it' },
+  htmlAttrs: { lang: computed(() => activeLanguageObj.value.htmlLang) },
   titleTemplate: (titleChunk) => {
     if (!titleChunk) return 'DevKernelPulse \u2014 API di sicurezza SAST + AI & Ecosistema Developer'
     return /devkernelpulse/i.test(titleChunk)
@@ -18,7 +20,6 @@ useSeoMeta({
 })
 
 const { initAuth } = useAuthCore()
-const { initTranslator } = useDkpTranslator()
 const { initTheme } = useDkpTheme()
 
 const isClientReady = ref(false)
