@@ -373,9 +373,7 @@ async function generateApiKey() {
 async function revokeApiKey(keyId: string | number) {
   if (!confirm('Revocare definitivamente questa API Key? Le app che la usano smetteranno di autenticarsi.')) return
   try {
-    await $fetch(`/api/user/keys/${keyId}`, { method: 'DELETE' }).catch(async () => {
-      return await $fetch('/api/user/keys', { method: 'DELETE', query: { id: keyId, userId: resolvedUserId.value } })
-    })
+    await $fetch('/api/user/keys/revoke', { method: 'POST', body: { id: keyId } })
     apiKeysList.value = apiKeysList.value.filter(k => String(k.id) !== String(keyId))
     triggerToast('🗑️ API Key revocata.')
   } catch {

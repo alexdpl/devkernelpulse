@@ -17,23 +17,29 @@ export function useApiKeys() {
     }
   }
 
-  async function generateKey(name: string) {
-    const res: any = await $fetch('/api/user/keys', {
+  async function generateKey(name: string, role = 'FREE') {
+    const res: any = await $fetch('/api/user/keys/generate', {
       method: 'POST',
-      body: { name }
+      body: { name, role }
     })
-    if (res.success) {
-      apiKeys.value.push(res.keyRecord)
+    if (res?.success && res?.keyData) {
+      apiKeys.value.unshift(res.keyData)
     }
-    return res // Contiene res.rawToken per la visualizzazione unica
+    return res // Contiene res.rawApiKey per la visualizzazione unica
   }
 
-  async function revokeKey(id: string) {
-    await $fetch('/api/user/keys', {
-      method: 'DELETE',
-      query: { id }
+  async function revokeKey(id: number | string) {
+    const numericId = Number(id)
+    const res: any = await $fetch('/api/user/keys/revoke', {
+      method: 'POST',
+      body: { id: Number.isSafeInteger(numericId) && numericId > 0 ? numericId : id }
     })
-    apiKeys.value = apiKeys.value.filter(k => k.id !== id)
+    if (res?.success) {
+      apiKeys.value = apiKeys.value.map((k) =>
+        String(k.id) === String(id) ? { ...k, status: 'REVOKED' } : k
+      )
+    }
+    return res
   }
 
   return {

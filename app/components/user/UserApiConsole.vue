@@ -47,6 +47,7 @@ async function handleGenerateKey() {
 async function handleRevokeKey(keyId: number) {
   if (!confirm('Sei sicuro di voler revocare questa API Key? Le applicazioni collegate smetteranno di funzionare.')) return
 
+  errorMsg.value = ''
   try {
     const res = await $fetch<any>('/api/user/keys/revoke', {
       method: 'POST',
@@ -59,7 +60,7 @@ async function handleRevokeKey(keyId: number) {
       await refresh()
     }
   } catch (err: any) {
-    errorMsg.value = err.data?.statusMessage || 'Errore durante la revoca della chiave.'
+    errorMsg.value = err?.data?.statusMessage || err?.data?.message || err?.message || 'Errore durante la revoca della chiave.'
   }
 }
 
@@ -116,7 +117,7 @@ function copyToClipboard(text: string) {
         <select v-model="selectedRole" class="bg-[#020420] border border-slate-800 px-4 py-3 rounded-xl text-slate-100 text-xs font-mono outline-none focus:border-cyan-500 transition-all">
           <option value="PRO">PRO Tier (1000 req/m)</option>
           <option value="ENTERPRISE">ENTERPRISE Tier (Unlimited)</option>
-          <option value="DEVELOPER">FREE Tier (100 req/ora)</option>
+          <option value="FREE">FREE Tier (100 req/ora)</option>
         </select>
       </div>
 
