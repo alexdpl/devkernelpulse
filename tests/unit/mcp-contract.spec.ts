@@ -39,8 +39,7 @@ describe('MCP dual-era handler contract', () => {
 
   it('handles JSON-RPC notifications (no id) with 202 Accepted and empty body', () => {
     expect(src).toContain('if (!hasId)')
-    expect(src).toContain('setResponseStatus(event, 202)')
-    expect(src).toContain('return null')
+    expect(src).toContain('return sendNoContent(event, 202)')
   })
 
   it('validates tool arguments strictly via Zod BEFORE consuming monthly quota', () => {

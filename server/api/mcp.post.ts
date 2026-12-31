@@ -6,6 +6,7 @@ import {
   setResponseHeader,
   setResponseHeaders,
   setResponseStatus,
+  sendNoContent,
   createError
 } from 'h3'
 import { sql } from 'drizzle-orm'
@@ -352,8 +353,7 @@ export default defineEventHandler(async (event) => {
 
   // Semantica Streamable HTTP per notifiche JSON-RPC (senza "id"): 202 Accepted, body vuoto
   if (!hasId) {
-    setResponseStatus(event, 202)
-    return null
+    return sendNoContent(event, 202)
   }
 
   if (method === 'server/discover') {
