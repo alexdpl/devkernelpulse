@@ -579,7 +579,8 @@ export default defineEventHandler(async (event) => {
       topK,
       tenantId: 'dkp_public',
       tier,
-      apiKeyId: apiKeyCtx.id
+      apiKeyId: apiKeyCtx.id,
+      apiKeySource: apiKeyCtx.source
     })
   } catch (err: any) {
     console.error('[MCP sentinel_graphrag_audit] errore runtime:', err?.message || err)

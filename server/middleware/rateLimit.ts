@@ -3,7 +3,8 @@ import crypto from 'node:crypto'
 import { defineEventHandler, createError, setResponseHeaders, getRequestHeader, getMethod } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
-import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
+import { consumeDkpApiKeyQuotaAtomic, verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
+import { recordFunnelEventDirect } from '~~/server/utils/dkpFunnel'
 import { getTrustedClientIp } from '~~/server/utils/clientIp'
 import { isServerSuperAdmin } from '~~/server/utils/rbac'
 
@@ -148,8 +149,51 @@ export default defineEventHandler(async (event) => {
       return
     }
 
-    // Evita doppia verifica/incremento se apiGateway ha gia validato la richiesta (/api/v1/*)
+    // apiGateway ha già verificato chiave e quota mensile (/api/v1/*): applica comunque RPM fail-closed senza sovrascrivere gli header mensili
     if (event.context.apiKey) {
+      const ctxKey = event.context.apiKey
+      if (String(ctxKey.role || '').toUpperCase() === 'ADMIN') {
+        return
+      }
+      const dbCtx = await getDb()
+      if (!dbCtx) {
+        throw createError({
+          statusCode: 503,
+          statusMessage: 'Servizio rate limit temporaneamente non disponibile.'
+        })
+      }
+      const rpmLimit = Math.max(10, Number(ctxKey.rateLimitRpm || 120))
+      const bucket = await consumeRateLimitBucket(
+        dbCtx,
+        `apikey:${ctxKey.source}:${ctxKey.id}`,
+        rpmLimit,
+        60
+      )
+      if (!bucket) {
+        throw createError({
+          statusCode: 503,
+          statusMessage: 'Servizio rate limit temporaneamente non disponibile.'
+        })
+      }
+      if (!bucket.allowed) {
+        setResponseHeaders(event, {
+          'X-RateLimit-RPM-Limit': String(rpmLimit),
+          'X-RateLimit-RPM-Remaining': '0',
+          'X-RateLimit-RPM-Reset': String(bucket.resetEpochSec),
+          'Retry-After': String(bucket.retryAfterSec),
+          'X-Cloud-Region': 'europe-west4',
+          'X-DKP-Version': 'v2.8.0-PURE-SQL-NEXT'
+        })
+        throw createError({
+          statusCode: 429,
+          statusMessage: `Rate limit superato (${bucket.count}/${rpmLimit} req/min).`
+        })
+      }
+      setResponseHeaders(event, {
+        'X-RateLimit-RPM-Limit': String(rpmLimit),
+        'X-RateLimit-RPM-Remaining': String(bucket.remaining),
+        'X-RateLimit-RPM-Reset': String(bucket.resetEpochSec)
+      })
       return
     }
 
@@ -215,7 +259,7 @@ export default defineEventHandler(async (event) => {
         })
       }
 
-      const matchedKey = await verifyDkpApiKey(db, apiKey, true)
+      const matchedKey = await verifyDkpApiKey(db, apiKey, false)
 
       if (!matchedKey) {
         await consumeRateLimitBucket(db, failBucket, AUTH_FAIL_LIMIT_PER_MIN, 60)
@@ -225,19 +269,32 @@ export default defineEventHandler(async (event) => {
         })
       }
 
-      event.context.apiKey = {
-        id: matchedKey.id,
-        userId: matchedKey.userId,
-        role: matchedKey.role,
-        source: matchedKey.source
-      }
-      const isAdminKey = String(matchedKey.role || '').toUpperCase() === 'ADMIN'
+      const roleTier = String(matchedKey.role || 'FREE').toUpperCase()
+      const isAdminKey = roleTier === 'ADMIN'
+
       if (isAdminKey) {
+        const adminQuota = await consumeDkpApiKeyQuotaAtomic(db, matchedKey)
+        if (!adminQuota.ok && adminQuota.reason === 'KEY_REVOKED') {
+          throw createError({ statusCode: 401, statusMessage: 'API Key non valida o revocata.' })
+        }
+        if (!adminQuota.ok && adminQuota.reason === 'DB_ERROR') {
+          throw createError({ statusCode: 503, statusMessage: 'Servizio verifica quota temporaneamente non disponibile.' })
+        }
+        event.context.apiKey = {
+          id: matchedKey.id,
+          userId: matchedKey.userId,
+          role: roleTier,
+          source: matchedKey.source,
+          rateLimitRpm: Number(matchedKey.rateLimitRpm || 120)
+        }
         event.context.isAdmin = true
         event.context.authRole = 'ADMIN'
         setResponseHeaders(event, {
           'X-RateLimit-Limit': 'Unlimited',
           'X-RateLimit-Remaining': 'Unlimited',
+          'X-RateLimit-Limit-Monthly': 'Unlimited',
+          'X-RateLimit-Remaining-Monthly': 'Unlimited',
+          'X-RateLimit-Tier': roleTier,
           'X-DKP-Client-IP': clientIp,
           'X-Cloud-Region': 'europe-west4',
           'X-DKP-Version': 'v2.8.0-PURE-SQL-NEXT'
@@ -245,6 +302,7 @@ export default defineEventHandler(async (event) => {
         return
       }
 
+      // RPM fail-closed PRIMA del consumo mensile (un 429 RPM non brucia quota mensile)
       const rpmLimit = Math.max(10, Number(matchedKey.rateLimitRpm || 120))
       const bucket = await consumeRateLimitBucket(
         db,
@@ -253,7 +311,14 @@ export default defineEventHandler(async (event) => {
         60
       )
 
-      if (bucket && !bucket.allowed) {
+      if (!bucket) {
+        throw createError({
+          statusCode: 503,
+          statusMessage: 'Servizio rate limit temporaneamente non disponibile.'
+        })
+      }
+
+      if (!bucket.allowed) {
         setResponseHeaders(event, {
           'X-RateLimit-Limit': String(rpmLimit),
           'X-RateLimit-Remaining': '0',
@@ -269,10 +334,62 @@ export default defineEventHandler(async (event) => {
         })
       }
 
+      const quota = await consumeDkpApiKeyQuotaAtomic(db, matchedKey)
+      if (!quota.ok) {
+        if (quota.reason === 'KEY_REVOKED') {
+          throw createError({ statusCode: 401, statusMessage: 'API Key non valida o revocata.' })
+        }
+        if (quota.reason === 'DB_ERROR') {
+          throw createError({ statusCode: 503, statusMessage: 'Servizio verifica quota temporaneamente non disponibile.' })
+        }
+        setResponseHeaders(event, {
+          'X-RateLimit-Limit': String(rpmLimit),
+          'X-RateLimit-Remaining': String(bucket.remaining),
+          'X-RateLimit-Reset': String(bucket.resetEpochSec),
+          'X-RateLimit-Limit-Monthly': String(quota.maxQuota),
+          'X-RateLimit-Remaining-Monthly': '0',
+          'X-RateLimit-Tier': roleTier,
+          'X-DKP-Client-IP': clientIp,
+          'X-Cloud-Region': 'europe-west4',
+          'X-DKP-Version': 'v2.8.0-PURE-SQL-NEXT'
+        })
+        throw createError({
+          statusCode: 429,
+          statusMessage: `Quota limite mensile superata per il piano ${roleTier} (${quota.currentUsage}/${quota.maxQuota} chiamate).`
+        })
+      }
+
+      const isSeedHash =
+        quota.keyHash === 'sha256_internal_sentinel' ||
+        quota.keyHash === 'sha256_ttev_bridge'
+      if (!isSeedHash && matchedKey.wasNeverUsed && quota.usageCount === 1) {
+        recordFunnelEventDirect({
+          eventType: 'api_first_call',
+          visitorKind: 'unknown',
+          channel: 'api',
+          path: pathname,
+          userId: matchedKey.source === 'api_keys' ? (Number(matchedKey.userId || 0) || null) : null,
+          refId: `${matchedKey.source}:${matchedKey.id}`
+        })
+      }
+
+      event.context.apiKey = {
+        id: matchedKey.id,
+        userId: matchedKey.userId,
+        role: roleTier,
+        source: matchedKey.source,
+        usageCount: quota.usageCount,
+        maxQuota: quota.maxQuota,
+        rateLimitRpm: rpmLimit
+      }
+
       setResponseHeaders(event, {
         'X-RateLimit-Limit': String(rpmLimit),
-        'X-RateLimit-Remaining': bucket ? String(bucket.remaining) : String(rpmLimit),
-        ...(bucket ? { 'X-RateLimit-Reset': String(bucket.resetEpochSec) } : {}),
+        'X-RateLimit-Remaining': String(bucket.remaining),
+        'X-RateLimit-Reset': String(bucket.resetEpochSec),
+        'X-RateLimit-Limit-Monthly': String(quota.maxQuota),
+        'X-RateLimit-Remaining-Monthly': String(quota.remaining),
+        'X-RateLimit-Tier': roleTier,
         'X-DKP-Client-IP': clientIp,
         'X-Cloud-Region': 'europe-west4',
         'X-DKP-Version': 'v2.8.0-PURE-SQL-NEXT'

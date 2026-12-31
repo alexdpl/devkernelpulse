@@ -49,6 +49,7 @@ export interface VerifiedDkpKey {
   usageCount: number
   source: 'api_keys' | 'dkp_api_keys'
   rateLimitRpm?: number
+  wasNeverUsed?: boolean
 }
 
 export async function consumeDkpApiKeyQuotaAtomic(
@@ -373,7 +374,8 @@ export async function verifyDkpApiKey(
         role: String(row.role || 'FREE').toUpperCase(),
         usageCount: effectiveUsageCount,
         source: 'api_keys',
-        rateLimitRpm: 120
+        rateLimitRpm: 120,
+        wasNeverUsed
       }
     }
     return null
@@ -394,6 +396,7 @@ export async function verifyDkpApiKey(
         `).catch(() => null)
       }
 
+      const wasNeverUsed = !row.lastUsedAt
       let effectiveGwUsage = Boolean(row.isNewUtcMonth) ? 0 : Number(row.requestsCount || 0)
       if (incrementUsage) {
         const updGwRes = await db.execute(sql`
@@ -415,7 +418,7 @@ export async function verifyDkpApiKey(
           return null
         }
         effectiveGwUsage = Number(returnedGwCount)
-        if (Number(returnedGwCount) === 1) {
+        if (wasNeverUsed && Number(returnedGwCount) === 1) {
           recordFunnelEventDirect({
             eventType: 'api_first_call',
             visitorKind: 'unknown',
@@ -434,7 +437,8 @@ export async function verifyDkpApiKey(
         role: String(row.tier || 'FREE').toUpperCase(),
         usageCount: effectiveGwUsage,
         source: 'dkp_api_keys',
-        rateLimitRpm: Number(row.rateLimitRpm || 120)
+        rateLimitRpm: Number(row.rateLimitRpm || 120),
+        wasNeverUsed
       }
     }
     return null
@@ -455,7 +459,7 @@ export async function verifyDkpApiKey(
 
   // 2a. Lookup O(1) per prefisso selettivo su dkp_api_keys
   const gwPrefixedRes = await db.execute(sql`
-    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount", (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')) AS "isNewUtcMonth"
+    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount", last_used_at AS "lastUsedAt", (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')) AS "isNewUtcMonth"
     FROM dkp_api_keys
     WHERE is_active = TRUE
       AND key_prefix IN (${prefix16Dots}, ${prefix16})
@@ -481,7 +485,7 @@ export async function verifyDkpApiKey(
 
   // 2b. Fallback bounded solo su chiavi gateway legacy con prefisso corto
   const gwLegacyRes = await db.execute(sql`
-    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount", (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')) AS "isNewUtcMonth"
+    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount", last_used_at AS "lastUsedAt", (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')) AS "isNewUtcMonth"
     FROM dkp_api_keys
     WHERE is_active = TRUE
       AND LENGTH(COALESCE(key_prefix, '')) <= 9

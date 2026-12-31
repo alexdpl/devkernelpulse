@@ -167,7 +167,7 @@ export default defineEventHandler(async (event) => {
       SYSTEM_SEED_NAMES.has(keyRecord.name) ||
       quota.keyHash === 'sha256_internal_sentinel' ||
       quota.keyHash === 'sha256_ttev_bridge'
-    if (!isSeedKey && nextUsage === 1) {
+    if (!isSeedKey && keyRecord.wasNeverUsed && nextUsage === 1) {
       recordFunnelEventDirect({
         eventType: 'api_first_call',
         visitorKind: 'unknown',
@@ -185,7 +185,8 @@ export default defineEventHandler(async (event) => {
       role: roleTier,
       source: keyRecord.source,
       usageCount: nextUsage,
-      maxQuota
+      maxQuota,
+      rateLimitRpm: Number(keyRecord.rateLimitRpm || 120)
     }
 
     event.node.res.on('finish', () => {

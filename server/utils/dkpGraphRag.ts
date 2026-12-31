@@ -14,6 +14,7 @@ export interface GraphRagQueryInput {
   tenantId?: string
   tier?: string
   apiKeyId?: number | null
+  apiKeySource?: string | null
   mode?: GraphRagMode
   maxHops?: number
   topK?: number
@@ -582,7 +583,8 @@ export async function executeSentinelGraphRagQuery(
       coverage: Number(coverage.toFixed(2)),
       bestAnchorMatches,
       degradedFallback,
-      statementTimeoutMs: STATEMENT_TIMEOUT_MS
+      statementTimeoutMs: STATEMENT_TIMEOUT_MS,
+      ...(input.apiKeySource ? { apiKeySource: input.apiKeySource } : {})
     }
   })
 
