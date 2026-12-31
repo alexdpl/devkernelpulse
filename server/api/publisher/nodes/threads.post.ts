@@ -2,17 +2,17 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
 import {
-  assertPublisherQuota,
+  consumePublisherQuotaAtomic,
   extractSqlRows,
   logPublisherAction,
   normalizeTagsList,
+  refundPublisherQuota,
   requirePublisherAuth
 } from '~~/server/utils/publisherAuth'
 import { submitUrlsToIndexNow } from '~~/server/utils/indexnow'
 
 export default defineEventHandler(async (event) => {
   const { db, ctx } = await requirePublisherAuth(event, 'node:write')
-  assertPublisherQuota(ctx)
 
   const body = (await readBody(event).catch(() => ({}))) || {}
   const cleanTitle = String(body.title || '').trim()
@@ -61,33 +61,44 @@ export default defineEventHandler(async (event) => {
       success: true,
       idempotent: true,
       threadId: Number(duplicate.id),
-      nodeUrl: `https://devkernelpulse.org/nodes/${encodeURIComponent(String(nodeRow.slug))}`,
+      nodeUrl: `https://devkernelpulse.org/nodes/n/${encodeURIComponent(String(nodeRow.slug))}`,
       data: duplicate
     }
   }
 
   await db.execute(sql`ALTER TABLE node_posts ADD COLUMN IF NOT EXISTS tags JSONB DEFAULT '[]'::jsonb;`).catch(() => null)
 
-  const inserted = extractSqlRows(
-    await db.execute(sql`
-      INSERT INTO node_posts (
-        node_id, author_id, title, content, tags,
-        is_pinned, is_locked, karma_score, comments_count
-      ) VALUES (
-        ${Number(nodeRow.id)}, ${ctx.userId}, ${cleanTitle}, ${cleanContent}, ${tagsJson}::jsonb,
-        false, false, 1, 0
-      )
-      RETURNING id, node_id AS "nodeId", author_id AS "authorId", title, content, karma_score AS "karmaScore", comments_count AS "commentsCount", created_at AS "createdAt";
-    `)
-  )[0]
+  await consumePublisherQuotaAtomic(db, ctx)
 
-  await logPublisherAction(db, ctx, 'node_thread', 'node_posts', inserted.id)
-  submitUrlsToIndexNow([`/nodes/${encodeURIComponent(String(nodeRow.slug))}`]).catch(() => null)
+  let inserted: any
+  try {
+    inserted = extractSqlRows(
+      await db.execute(sql`
+        INSERT INTO node_posts (
+          node_id, author_id, title, content, tags,
+          is_pinned, is_locked, karma_score, comments_count
+        ) VALUES (
+          ${Number(nodeRow.id)}, ${ctx.userId}, ${cleanTitle}, ${cleanContent}, ${tagsJson}::jsonb,
+          false, false, 1, 0
+        )
+        RETURNING id, node_id AS "nodeId", author_id AS "authorId", title, content, karma_score AS "karmaScore", comments_count AS "commentsCount", created_at AS "createdAt";
+      `)
+    )[0]
+  } catch (err) {
+    await refundPublisherQuota(db, ctx)
+    throw err
+  }
+
+  await logPublisherAction(db, ctx, 'node_thread', 'node_posts', inserted.id).catch((err) => {
+    console.warn('[publisher/nodes/threads] audit log failed after insert:', err?.message || err)
+  })
+  const nodePath = `/nodes/n/${encodeURIComponent(String(nodeRow.slug))}`
+  submitUrlsToIndexNow([nodePath]).catch(() => null)
 
   return {
     success: true,
     threadId: Number(inserted.id),
-    nodeUrl: `https://devkernelpulse.org/nodes/${encodeURIComponent(String(nodeRow.slug))}`,
+    nodeUrl: `https://devkernelpulse.org${nodePath}`,
     data: inserted
   }
 })

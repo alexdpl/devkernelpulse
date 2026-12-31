@@ -1,28 +1,19 @@
 // server/middleware/apiGateway.ts
-import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { apiLogs } from '~~/server/db/schema'
-import { verifyDkpApiKey } from '~~/server/utils/verifyDkpApiKey'
+import {
+  DKP_TIER_QUOTAS,
+  consumeDkpApiKeyQuotaAtomic,
+  verifyDkpApiKey
+} from '~~/server/utils/verifyDkpApiKey'
 import { getTrustedClientIp } from '~~/server/utils/clientIp'
 import { recordFunnelEventDirect } from '~~/server/utils/dkpFunnel'
 import { isCanaryDecoyPath, detectCanaryToken, recordCanaryEvent, applyCanaryParityDelay, isAuthorizedCanaryTest } from '~~/server/utils/canaryAof'
-
-const TIER_QUOTAS: Record<string, number> = {
-  FREE: 1000,
-  STARTER: 10000,
-  PRO: 50000,
-  ENTERPRISE: 1000000,
-  ADMIN: 10000000
-}
 
 const SYSTEM_SEED_NAMES = new Set([
   'DKP Internal Sentinel Worker',
   'BEMYAGENT TTEV Telemetry Bridge'
 ])
-
-function extractRows(res: any): any[] {
-  return Array.isArray(res) ? res : (res?.rows || [])
-}
 
 export default defineEventHandler(async (event) => {
   const url = getRequestURL(event)
@@ -113,80 +104,30 @@ export default defineEventHandler(async (event) => {
     }
 
     const roleTier = (keyRecord.role || 'FREE').toUpperCase()
-    const maxQuota = TIER_QUOTAS[roleTier] || TIER_QUOTAS.FREE
+    const maxQuota = DKP_TIER_QUOTAS[roleTier] || DKP_TIER_QUOTAS.FREE
     const isAdminTier = roleTier === 'ADMIN'
 
-    // Incremento atomico condizionale su quota (race-safe, zero seconda verifica scrypt)
-    const updRes = keyRecord.source === 'api_keys'
-      ? await db.execute(
-          isAdminTier
-            ? sql`
-                UPDATE api_keys
-                SET usage_count = CASE
-                      WHEN last_used_at IS NOT NULL
-                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
-                      THEN 1
-                      ELSE COALESCE(usage_count, 0) + 1
-                    END,
-                    last_used_at = NOW()
-                WHERE id = ${keyRecord.id}
-                RETURNING usage_count AS cnt;
-              `
-            : sql`
-                UPDATE api_keys
-                SET usage_count = CASE
-                      WHEN last_used_at IS NOT NULL
-                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
-                      THEN 1
-                      ELSE COALESCE(usage_count, 0) + 1
-                    END,
-                    last_used_at = NOW()
-                WHERE id = ${keyRecord.id}
-                  AND (
-                    (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC'))
-                    OR COALESCE(usage_count, 0) < ${maxQuota}
-                  )
-                RETURNING usage_count AS cnt;
-              `
-        )
-      : await db.execute(
-          isAdminTier
-            ? sql`
-                UPDATE dkp_api_keys
-                SET requests_count = CASE
-                      WHEN last_used_at IS NOT NULL
-                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
-                      THEN 1
-                      ELSE COALESCE(requests_count, 0) + 1
-                    END,
-                    last_used_at = NOW()
-                WHERE id = ${keyRecord.id}
-                  AND is_active = TRUE
-                RETURNING requests_count AS cnt, key_hash;
-              `
-            : sql`
-                UPDATE dkp_api_keys
-                SET requests_count = CASE
-                      WHEN last_used_at IS NOT NULL
-                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
-                      THEN 1
-                      ELSE COALESCE(requests_count, 0) + 1
-                    END,
-                    last_used_at = NOW()
-                WHERE id = ${keyRecord.id}
-                  AND is_active = TRUE
-                  AND (
-                    (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC'))
-                    OR COALESCE(requests_count, 0) < ${maxQuota}
-                  )
-                RETURNING requests_count AS cnt, key_hash;
-              `
-        )
+    const quota = await consumeDkpApiKeyQuotaAtomic(db, keyRecord)
 
-    const updatedRow = extractRows(updRes)[0]
+    if (!quota.ok) {
+      if (quota.reason === 'KEY_REVOKED') {
+        setResponseStatus(event, 401)
+        return {
+          success: false,
+          code: 'INVALID_API_KEY',
+          message: 'API Key revocata o disattivata.'
+        }
+      }
+      if (quota.reason === 'DB_ERROR') {
+        setResponseStatus(event, 503)
+        return {
+          success: false,
+          code: 'DB_UNAVAILABLE',
+          message: 'Servizio verifica quota temporaneamente non disponibile.'
+        }
+      }
 
-    if (!updatedRow) {
-      const currentUsage = keyRecord.usageCount || maxQuota
+      const currentUsage = quota.currentUsage
       setResponseHeader(event, 'X-RateLimit-Limit', maxQuota)
       setResponseHeader(event, 'X-RateLimit-Remaining', 0)
       setResponseHeader(event, 'X-RateLimit-Tier', roleTier)
@@ -214,8 +155,8 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    const nextUsage = Number(updatedRow.cnt || 1)
-    const remaining = Math.max(0, maxQuota - nextUsage)
+    const nextUsage = quota.usageCount
+    const remaining = quota.remaining
 
     setResponseHeader(event, 'X-RateLimit-Limit', isAdminTier ? 'Unlimited' : maxQuota)
     setResponseHeader(event, 'X-RateLimit-Remaining', isAdminTier ? 'Unlimited' : remaining)
@@ -224,8 +165,8 @@ export default defineEventHandler(async (event) => {
     // Traccia la prima chiamata reale della chiave (escludendo eventuali chiavi seed interne)
     const isSeedKey =
       SYSTEM_SEED_NAMES.has(keyRecord.name) ||
-      updatedRow.key_hash === 'sha256_internal_sentinel' ||
-      updatedRow.key_hash === 'sha256_ttev_bridge'
+      quota.keyHash === 'sha256_internal_sentinel' ||
+      quota.keyHash === 'sha256_ttev_bridge'
     if (!isSeedKey && nextUsage === 1) {
       recordFunnelEventDirect({
         eventType: 'api_first_call',

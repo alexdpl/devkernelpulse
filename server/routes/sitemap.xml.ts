@@ -2,6 +2,7 @@ import { defineEventHandler, setResponseHeader } from 'h3'
 import { sql } from 'drizzle-orm'
 import { getDb } from '~~/server/utils/db'
 import { getVerifiedSitemapTranslationsMap } from '~~/server/utils/contentTranslations'
+import { DKP_STATIC_ROUTES } from '~~/server/utils/dkpSeoEngine'
 
 interface SitemapAlternate {
   hreflang: string
@@ -35,44 +36,11 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
   const baseUrl = (config.public?.siteUrl || 'https://devkernelpulse.org').replace(/\/+$/, '')
 
-  const entries: SitemapEntry[] = [
-    { loc: `${baseUrl}/`, changefreq: 'hourly', priority: '1.0' },
-    { loc: `${baseUrl}/blog`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/nodes`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/docs`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/docs/faq`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/docs/ecosystem`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/tools`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/shop`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/features`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/roadmap`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: '0.6' },
-    { loc: `${baseUrl}/status`, changefreq: 'daily', priority: '0.5' },
-    { loc: `${baseUrl}/contact`, changefreq: 'monthly', priority: '0.5' },
-    { loc: `${baseUrl}/jobs`, changefreq: 'daily', priority: '0.7' },
-    { loc: `${baseUrl}/bounties`, changefreq: 'daily', priority: '0.7' },
-    { loc: `${baseUrl}/quests`, changefreq: 'weekly', priority: '0.6' },
-    { loc: `${baseUrl}/vault`, changefreq: 'daily', priority: '0.8' },
-    { loc: `${baseUrl}/docs/api`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/docs/sdk`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/docs/cli-automation`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/docs/gamification`, changefreq: 'weekly', priority: '0.6' },
-    { loc: `${baseUrl}/docs/BEMYAGENT.md`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/tools/sentinel-scan`, changefreq: 'weekly', priority: '0.9' },
-    { loc: `${baseUrl}/tools/sentinel-graphrag`, changefreq: 'weekly', priority: '0.9' },
-    { loc: `${baseUrl}/tools/nexus-api-explorer`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/tools/openui-studio`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/tools/proof-of-code`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/tools/ai-repo-scanner`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/tools/ai-scanner`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/tools/cli-toolkit`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/tools/terminal`, changefreq: 'weekly', priority: '0.6' },
-    { loc: `${baseUrl}/guidelines`, changefreq: 'monthly', priority: '0.5' },
-    { loc: `${baseUrl}/legal`, changefreq: 'monthly', priority: '0.4' },
-    { loc: `${baseUrl}/legal/privacy`, changefreq: 'monthly', priority: '0.4' },
-    { loc: `${baseUrl}/legal/terms`, changefreq: 'monthly', priority: '0.4' },
-    { loc: `${baseUrl}/legal/cookie-policy`, changefreq: 'monthly', priority: '0.4' }
-  ]
+  const entries: SitemapEntry[] = DKP_STATIC_ROUTES.map((route) => ({
+    loc: `${baseUrl}${route.path || '/'}`,
+    changefreq: route.changefreq,
+    priority: route.priority
+  }))
 
   try {
     const db = await getDb()
@@ -83,16 +51,22 @@ export default defineEventHandler(async (event) => {
       ])
 
       try {
-        const nodesRes = await db.execute(sql`SELECT * FROM nodes ORDER BY id ASC LIMIT 500`)
+        const nodesRes = await db.execute(sql`
+          SELECT slug, COALESCE(created_at, NOW()) AS updated_at
+          FROM nodes
+          WHERE slug IS NOT NULL AND slug <> ''
+            AND COALESCE(is_private, false) = false
+          ORDER BY id ASC
+          LIMIT 500
+        `)
         const nodeRows = Array.isArray(nodesRes) ? nodesRes : (nodesRes as any)?.rows ?? []
         for (const row of nodeRows) {
           if (!row?.slug) continue
-          if (row.is_private === true || row.is_private === 1 || row.is_private === 'true') continue
           const cleanNodeSlug = String(row.slug).toLowerCase().replace(/^(n\/)+/i, '').trim()
           if (!cleanNodeSlug) continue
           entries.push({
             loc: `${baseUrl}/nodes/n/${encodeURIComponent(cleanNodeSlug)}`,
-            lastmod: formatIsoDate(row.updated_at || row.created_at),
+            lastmod: formatIsoDate(row.updated_at),
             changefreq: 'daily',
             priority: '0.8'
           })

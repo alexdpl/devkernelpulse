@@ -2,6 +2,7 @@
 import { defineEventHandler, setResponseHeaders } from 'h3'
 import {
   DKP_CANONICAL_ORIGIN,
+  DKP_STATIC_ROUTES,
   fetchIndexableDkpContent
 } from '~~/server/utils/dkpSeoEngine'
 
@@ -29,6 +30,12 @@ export default defineEventHandler(async (event) => {
     '- **Pulse Sentinel SAST**: Motore di analisi statica della sicurezza e firewall AI con output JSON deterministico (`strict: true`).',
     '- **Proof of Code Vault & Blockchain Ledger**: Notarizzazione SHA-256 concatenata e Merkle Root verificabile pubblicamente per articoli tecnici, snippet e thread del forum.',
     '- **DKP Self-Serve Ads & Affiliate Network**: Motore ibrido Click + Impressioni con rotazione equa su nodi, feed e sidebar.',
+    '- **Scope note**: Questo file elenca il corpus dinamico pubblico (blog, nodi pubblici, thread pubblici). Per il catalogo completo delle pagine statiche e docs vedi `/llms.txt` e `/sitemap.xml`.',
+    '',
+    '### Documentation & Tools Index',
+    ...DKP_STATIC_ROUTES
+      .filter((r) => r.category === 'docs' || r.category === 'tools')
+      .map((r) => `- [${r.title}](${DKP_CANONICAL_ORIGIN}${r.path})`),
     '',
     '================================================================================',
     `2. ENGINEERING BLOG ARTICLES (${posts.length} pubblicati)`,

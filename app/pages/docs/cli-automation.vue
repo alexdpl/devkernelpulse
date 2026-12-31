@@ -26,6 +26,7 @@ useDkpSeo({
   <DkpLayout
     title="Docs - CLI & Automation"
     subtitle="Automazione comandi, pipeline e flussi operativi"
+    :hide-section-header="true"
     :show-sidebar-ads="true"
   >
 <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-10 pb-20 font-sans">

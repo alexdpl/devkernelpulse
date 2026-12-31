@@ -3,10 +3,11 @@ import crypto from 'node:crypto'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
 import {
-  assertPublisherQuota,
+  consumePublisherQuotaAtomic,
   extractSqlRows,
   logPublisherAction,
   normalizeTagsList,
+  refundPublisherQuota,
   requirePublisherAuth,
   slugifyText
 } from '~~/server/utils/publisherAuth'
@@ -17,7 +18,6 @@ const ALLOWED_STATUS = new Set(['published', 'draft', 'pending_vault'])
 
 export default defineEventHandler(async (event) => {
   const { db, ctx } = await requirePublisherAuth(event, 'blog:write')
-  assertPublisherQuota(ctx)
 
   const body = (await readBody(event).catch(() => ({}))) || {}
   const cleanTitle = String(body.title || '').trim()
@@ -142,20 +142,28 @@ export default defineEventHandler(async (event) => {
       ? sql`${JSON.stringify(cleanTags)}::jsonb`
       : sql`${JSON.stringify(cleanTags)}`
 
-  const newPost = extractSqlRows(
-    await db.execute(sql`
-      INSERT INTO blog_posts (
-        title, subtitle, slug, content, excerpt, stack,
-        category_id, subcategory_id, author_id,
-        tags, status, is_verified, vault_certificate_id, views, likes
-      ) VALUES (
-        ${cleanTitle}, ${cleanSubtitle}, ${generatedSlug}, ${cleanContent}, ${cleanExcerpt}, ${cleanStack},
-        ${finalCategoryId}, ${finalSubcategoryId}, ${ctx.userId},
-        ${tagsSqlExpr}, ${finalStatus}, false, ${vaultCertificateId}, 0, 0
-      )
-      RETURNING *;
-    `)
-  )[0]
+  await consumePublisherQuotaAtomic(db, ctx)
+
+  let newPost: any
+  try {
+    newPost = extractSqlRows(
+      await db.execute(sql`
+        INSERT INTO blog_posts (
+          title, subtitle, slug, content, excerpt, stack,
+          category_id, subcategory_id, author_id,
+          tags, status, is_verified, vault_certificate_id, views, likes
+        ) VALUES (
+          ${cleanTitle}, ${cleanSubtitle}, ${generatedSlug}, ${cleanContent}, ${cleanExcerpt}, ${cleanStack},
+          ${finalCategoryId}, ${finalSubcategoryId}, ${ctx.userId},
+          ${tagsSqlExpr}, ${finalStatus}, false, ${vaultCertificateId}, 0, 0
+        )
+        RETURNING *;
+      `)
+    )[0]
+  } catch (err) {
+    await refundPublisherQuota(db, ctx)
+    throw err
+  }
 
   const postId = Number(newPost.id)
   const proof = await BlockchainService.notarizeEntity(db, {
@@ -165,7 +173,9 @@ export default defineEventHandler(async (event) => {
     content: cleanContent
   }).catch(() => null)
 
-  await logPublisherAction(db, ctx, 'blog_post', 'blog_posts', postId)
+  await logPublisherAction(db, ctx, 'blog_post', 'blog_posts', postId).catch((err) => {
+    console.warn('[publisher/blog/posts] audit log failed after insert:', err?.message || err)
+  })
 
   const relativePath = `/blog/${encodeURIComponent(generatedSlug)}`
   if (finalStatus === 'published') {

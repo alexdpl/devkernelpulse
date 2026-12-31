@@ -17,6 +17,30 @@ const INVALID_CACHE_TTL_MS = 30_000
 
 const invalidKeyCache = new Map<string, number>()
 
+export const DKP_TIER_QUOTAS: Record<string, number> = {
+  FREE: 1000,
+  STARTER: 10000,
+  PRO: 50000,
+  ENTERPRISE: 1000000,
+  ADMIN: 10000000
+}
+
+export type ConsumeDkpQuotaResult =
+  | {
+      ok: true
+      usageCount: number
+      maxQuota: number
+      remaining: number
+      isAdminTier: boolean
+      keyHash?: string
+    }
+  | {
+      ok: false
+      reason: 'QUOTA_EXCEEDED' | 'KEY_REVOKED' | 'DB_ERROR'
+      maxQuota: number
+      currentUsage: number
+    }
+
 export interface VerifiedDkpKey {
   id: number
   userId: number
@@ -25,6 +49,133 @@ export interface VerifiedDkpKey {
   usageCount: number
   source: 'api_keys' | 'dkp_api_keys'
   rateLimitRpm?: number
+}
+
+export async function consumeDkpApiKeyQuotaAtomic(
+  db: any,
+  keyRecord: Pick<VerifiedDkpKey, 'id' | 'source' | 'role' | 'usageCount'>
+): Promise<ConsumeDkpQuotaResult> {
+  const roleTier = String(keyRecord.role || 'FREE').toUpperCase()
+  const maxQuota = DKP_TIER_QUOTAS[roleTier] || DKP_TIER_QUOTAS.FREE
+  const isAdminTier = roleTier === 'ADMIN'
+
+  if (!db) {
+    return { ok: false, reason: 'DB_ERROR', maxQuota, currentUsage: Number(keyRecord.usageCount || 0) }
+  }
+
+  try {
+    const updRes = keyRecord.source === 'api_keys'
+      ? await db.execute(
+          isAdminTier
+            ? sql`
+                UPDATE api_keys
+                SET usage_count = CASE
+                      WHEN last_used_at IS NOT NULL
+                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                      THEN 1
+                      ELSE COALESCE(usage_count, 0) + 1
+                    END,
+                    last_used_at = NOW()
+                WHERE id = ${keyRecord.id}
+                  AND UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
+                RETURNING usage_count::int AS cnt;
+              `
+            : sql`
+                UPDATE api_keys
+                SET usage_count = CASE
+                      WHEN last_used_at IS NOT NULL
+                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                      THEN 1
+                      ELSE COALESCE(usage_count, 0) + 1
+                    END,
+                    last_used_at = NOW()
+                WHERE id = ${keyRecord.id}
+                  AND UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
+                  AND (
+                    (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC'))
+                    OR COALESCE(usage_count, 0) < ${maxQuota}
+                  )
+                RETURNING usage_count::int AS cnt;
+              `
+        )
+      : await db.execute(
+          isAdminTier
+            ? sql`
+                UPDATE dkp_api_keys
+                SET requests_count = CASE
+                      WHEN last_used_at IS NOT NULL
+                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                      THEN 1
+                      ELSE COALESCE(requests_count, 0) + 1
+                    END,
+                    last_used_at = NOW()
+                WHERE id = ${keyRecord.id}
+                  AND is_active = TRUE
+                RETURNING requests_count::int AS cnt, key_hash;
+              `
+            : sql`
+                UPDATE dkp_api_keys
+                SET requests_count = CASE
+                      WHEN last_used_at IS NOT NULL
+                        AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')
+                      THEN 1
+                      ELSE COALESCE(requests_count, 0) + 1
+                    END,
+                    last_used_at = NOW()
+                WHERE id = ${keyRecord.id}
+                  AND is_active = TRUE
+                  AND (
+                    (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC'))
+                    OR COALESCE(requests_count, 0) < ${maxQuota}
+                  )
+                RETURNING requests_count::int AS cnt, key_hash;
+              `
+        )
+
+    const updatedRow = extractRows(updRes)[0]
+    if (updatedRow) {
+      const nextUsage = Number(updatedRow.cnt || 1)
+      return {
+        ok: true,
+        usageCount: nextUsage,
+        maxQuota,
+        remaining: Math.max(0, maxQuota - nextUsage),
+        isAdminTier,
+        ...(updatedRow.key_hash ? { keyHash: String(updatedRow.key_hash) } : {})
+      }
+    }
+
+    // Disambigua tra chiave revocata fra lookup e UPDATE vs quota mensile esaurita
+    const stateRes = keyRecord.source === 'api_keys'
+      ? await db.execute(sql`
+          SELECT UPPER(COALESCE(status, 'ACTIVE')) AS status, COALESCE(usage_count, 0)::int AS cnt
+          FROM api_keys
+          WHERE id = ${keyRecord.id}
+          LIMIT 1;
+        `)
+      : await db.execute(sql`
+          SELECT is_active AS active, COALESCE(requests_count, 0)::int AS cnt
+          FROM dkp_api_keys
+          WHERE id = ${keyRecord.id}
+          LIMIT 1;
+        `)
+    const stateRow = extractRows(stateRes)[0]
+    const isStillActive = keyRecord.source === 'api_keys'
+      ? stateRow?.status === 'ACTIVE'
+      : Boolean(stateRow?.active)
+
+    if (!stateRow || !isStillActive) {
+      return { ok: false, reason: 'KEY_REVOKED', maxQuota, currentUsage: Number(stateRow?.cnt || 0) }
+    }
+    return {
+      ok: false,
+      reason: 'QUOTA_EXCEEDED',
+      maxQuota,
+      currentUsage: Number(stateRow?.cnt ?? keyRecord.usageCount ?? maxQuota)
+    }
+  } catch {
+    return { ok: false, reason: 'DB_ERROR', maxQuota, currentUsage: Number(keyRecord.usageCount || 0) }
+  }
 }
 
 function extractRows(res: any): any[] {
@@ -198,10 +349,12 @@ export async function verifyDkpApiKey(
           RETURNING usage_count;
         `).catch(() => null)
         const returnedCount = extractRows(updRes)[0]?.usage_count
-        effectiveUsageCount = returnedCount !== undefined
-          ? Number(returnedCount)
-          : effectiveUsageCount + 1
-        if (wasNeverUsed && returnedCount !== undefined && Number(returnedCount) === 1) {
+        if (returnedCount === undefined) {
+          // Revoca concorrente tra SELECT e UPDATE (o errore DB): fail-closed
+          return null
+        }
+        effectiveUsageCount = Number(returnedCount)
+        if (wasNeverUsed && Number(returnedCount) === 1) {
           recordFunnelEventDirect({
             eventType: 'api_first_call',
             visitorKind: 'unknown',
@@ -241,6 +394,7 @@ export async function verifyDkpApiKey(
         `).catch(() => null)
       }
 
+      let effectiveGwUsage = Boolean(row.isNewUtcMonth) ? 0 : Number(row.requestsCount || 0)
       if (incrementUsage) {
         const updGwRes = await db.execute(sql`
           UPDATE dkp_api_keys
@@ -256,7 +410,12 @@ export async function verifyDkpApiKey(
           RETURNING requests_count;
         `).catch(() => null)
         const returnedGwCount = extractRows(updGwRes)[0]?.requests_count
-        if (returnedGwCount !== undefined && Number(returnedGwCount) === 1) {
+        if (returnedGwCount === undefined) {
+          // Revoca concorrente tra SELECT e UPDATE (o errore DB): fail-closed
+          return null
+        }
+        effectiveGwUsage = Number(returnedGwCount)
+        if (Number(returnedGwCount) === 1) {
           recordFunnelEventDirect({
             eventType: 'api_first_call',
             visitorKind: 'unknown',
@@ -273,7 +432,7 @@ export async function verifyDkpApiKey(
         userId: 0,
         name: String(row.label || 'DKP Gateway Key'),
         role: String(row.tier || 'FREE').toUpperCase(),
-        usageCount: Number(row.requestsCount || 0) + (incrementUsage ? 1 : 0),
+        usageCount: effectiveGwUsage,
         source: 'dkp_api_keys',
         rateLimitRpm: Number(row.rateLimitRpm || 120)
       }
@@ -296,7 +455,7 @@ export async function verifyDkpApiKey(
 
   // 2a. Lookup O(1) per prefisso selettivo su dkp_api_keys
   const gwPrefixedRes = await db.execute(sql`
-    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount"
+    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount", (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')) AS "isNewUtcMonth"
     FROM dkp_api_keys
     WHERE is_active = TRUE
       AND key_prefix IN (${prefix16Dots}, ${prefix16})
@@ -322,7 +481,7 @@ export async function verifyDkpApiKey(
 
   // 2b. Fallback bounded solo su chiavi gateway legacy con prefisso corto
   const gwLegacyRes = await db.execute(sql`
-    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount"
+    SELECT id, label, tier, key_prefix AS "keyPrefix", rate_limit_rpm AS "rateLimitRpm", key_hash AS "keyHash", COALESCE(requests_count, 0)::int AS "requestsCount", (last_used_at IS NOT NULL AND date_trunc('month', last_used_at AT TIME ZONE 'UTC') < date_trunc('month', NOW() AT TIME ZONE 'UTC')) AS "isNewUtcMonth"
     FROM dkp_api_keys
     WHERE is_active = TRUE
       AND LENGTH(COALESCE(key_prefix, '')) <= 9

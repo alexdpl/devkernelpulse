@@ -237,6 +237,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
   <DkpLayout
     title="Servizi SaaS & Developer Tools"
     subtitle="Suite completa v2.8.0-PURE-SQL-NEXT: Nexus API Explorer, Sentinel Network, Vault Ledger & Tools Gratuiti"
+    :hide-section-header="true"
     :show-sidebar-ads="false"
   >
     <div class="max-w-7xl mx-auto py-8 pb-24 px-4 sm:px-6 flex flex-col gap-10">

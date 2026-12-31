@@ -75,7 +75,9 @@ export default defineEventHandler(async (event) => {
     WHERE id = ${postId};
   `)
 
-  await logPublisherAction(db, ctx, 'node_comment', 'node_comments', inserted.id)
+  await logPublisherAction(db, ctx, 'node_comment', 'node_comments', inserted.id).catch((err) => {
+    console.warn('[publisher/nodes/comments] audit log failed after insert:', err?.message || err)
+  })
 
   return {
     success: true,

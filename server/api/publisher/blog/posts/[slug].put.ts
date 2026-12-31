@@ -2,9 +2,10 @@
 import { defineEventHandler, getRouterParam, readBody, createError } from 'h3'
 import { sql } from 'drizzle-orm'
 import {
-  assertPublisherQuota,
+  consumePublisherQuotaAtomic,
   extractSqlRows,
   logPublisherAction,
+  refundPublisherQuota,
   requirePublisherAuth
 } from '~~/server/utils/publisherAuth'
 import { BlockchainService } from '~~/server/utils/blockchainService'
@@ -14,7 +15,6 @@ const ALLOWED_STATUS = new Set(['published', 'draft', 'pending_vault'])
 
 export default defineEventHandler(async (event) => {
   const { db, ctx } = await requirePublisherAuth(event, 'blog:write')
-  assertPublisherQuota(ctx)
 
   const rawParam = String(getRouterParam(event, 'slug') || '').trim()
   if (!rawParam) {
@@ -60,19 +60,27 @@ export default defineEventHandler(async (event) => {
     nextStatus = reqStatus
   }
 
-  const updated = extractSqlRows(
-    await db.execute(sql`
-      UPDATE blog_posts
-      SET
-        title = ${nextTitle},
-        content = ${nextContent},
-        excerpt = ${nextExcerpt},
-        status = ${nextStatus},
-        updated_at = NOW()
-      WHERE id = ${Number(existing.id)} AND author_id = ${ctx.userId}
-      RETURNING *;
-    `)
-  )[0]
+  await consumePublisherQuotaAtomic(db, ctx)
+
+  let updated: any
+  try {
+    updated = extractSqlRows(
+      await db.execute(sql`
+        UPDATE blog_posts
+        SET
+          title = ${nextTitle},
+          content = ${nextContent},
+          excerpt = ${nextExcerpt},
+          status = ${nextStatus},
+          updated_at = NOW()
+        WHERE id = ${Number(existing.id)} AND author_id = ${ctx.userId}
+        RETURNING *;
+      `)
+    )[0]
+  } catch (err) {
+    await refundPublisherQuota(db, ctx)
+    throw err
+  }
 
   const proof = await BlockchainService.notarizeEntity(db, {
     entityType: 'blog',
@@ -81,7 +89,9 @@ export default defineEventHandler(async (event) => {
     content: nextContent
   }).catch(() => null)
 
-  await logPublisherAction(db, ctx, 'blog_update', 'blog_posts', Number(existing.id))
+  await logPublisherAction(db, ctx, 'blog_update', 'blog_posts', Number(existing.id)).catch((err) => {
+    console.warn('[publisher/blog/posts/update] audit log failed after update:', err?.message || err)
+  })
 
   const relativePath = `/blog/${encodeURIComponent(String(updated.slug))}`
   if (nextStatus === 'published') {

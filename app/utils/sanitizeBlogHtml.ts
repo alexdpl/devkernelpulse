@@ -14,10 +14,19 @@ function resolveSanitizer(): typeof sanitizeHtml | null {
   return typeof fn === 'function' ? fn : null
 }
 
-export function sanitizeBlogHtml(rawHtml: string | null | undefined): string {
+export interface SanitizeBlogHtmlOptions {
+  downgradeH1ToH2?: boolean
+}
+
+export function sanitizeBlogHtml(
+  rawHtml: string | null | undefined,
+  options: SanitizeBlogHtmlOptions = {}
+): string {
   if (!rawHtml || typeof rawHtml !== 'string') return ''
   const fn = resolveSanitizer()
   if (!fn) return ''
+
+  const downgradeH1 = Boolean(options.downgradeH1ToH2)
 
   return fn(rawHtml, {
     allowedTags: [
@@ -69,6 +78,14 @@ export function sanitizeBlogHtml(rawHtml: string | null | undefined): string {
     disallowedTagsMode: 'discard',
     exclusiveFilter: (frame) => frame.tag === 'iframe' && !safeVideoEmbedUrl(String(frame.attribs?.src || '')),
     transformTags: {
+      ...(downgradeH1
+        ? {
+            h1: (_tagName, attribs) => ({
+              tagName: 'h2',
+              attribs: { ...attribs }
+            })
+          }
+        : {}),
       a: (_tagName, attribs) => {
         const href = String(attribs.href || '')
         const isExternal = /^https?:\/\//i.test(href)

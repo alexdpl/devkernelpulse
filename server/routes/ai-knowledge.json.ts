@@ -2,6 +2,7 @@
 import { defineEventHandler, setResponseHeaders } from 'h3'
 import {
   DKP_CANONICAL_ORIGIN,
+  DKP_STATIC_ROUTES,
   fetchIndexableDkpContent
 } from '~~/server/utils/dkpSeoEngine'
 
@@ -49,7 +50,14 @@ export default defineEventHandler(async (event) => {
       operatingSystem: 'Web, Cloud',
       url: DKP_CANONICAL_ORIGIN,
       publisher: { '@id': `${DKP_CANONICAL_ORIGIN}/#organization` },
-      documentation: `${DKP_CANONICAL_ORIGIN}/docs/api`
+      documentation: `${DKP_CANONICAL_ORIGIN}/docs/api`,
+      hasPart: DKP_STATIC_ROUTES
+        .filter((r) => r.category === 'docs' || r.category === 'tools')
+        .map((r) => ({
+          '@type': 'WebPage',
+          name: r.title,
+          url: `${DKP_CANONICAL_ORIGIN}${r.path}`
+        }))
     },
     ...posts.slice(0, 50).map((post) => ({
       '@type': 'TechArticle',

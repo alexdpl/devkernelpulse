@@ -296,7 +296,7 @@ const parsedContent = computed(() => {
   })
 })
 
-const sanitizedContent = computed(() => sanitizeBlogHtml(parsedContent.value))
+const sanitizedContent = computed(() => sanitizeBlogHtml(parsedContent.value, { downgradeH1ToH2: true }))
 
 const authorAvatarError = ref(false)
 const safeAuthorAvatar = computed(() => {

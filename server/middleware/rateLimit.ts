@@ -111,13 +111,17 @@ export default defineEventHandler(async (event) => {
   const path = event.path || event.node?.req?.url || ''
   const method = getMethod(event)
 
-  // 1. Bypass immediato per asset, preflight CORS, auth e Playground AI
+  // 1. Bypass immediato per asset, preflight CORS, auth, Playground AI e /api/mcp
+  //    (/api/mcp gestisce internamente auth Bearer, RPM fail-closed e quota mensile atomica dopo validazione JSON-RPC)
+  const pathname = path.split('?')[0]
   if (
-    !path.startsWith('/api/') ||
-    path.startsWith('/_nuxt') ||
-    path.startsWith('/api/_') ||
-    path.startsWith('/api/ai/') ||
-    path.startsWith('/api/auth/') ||
+    !pathname.startsWith('/api/') ||
+    pathname.startsWith('/_nuxt') ||
+    pathname.startsWith('/api/_') ||
+    pathname.startsWith('/api/ai/') ||
+    pathname.startsWith('/api/auth/') ||
+    pathname === '/api/mcp' ||
+    pathname.startsWith('/api/mcp/') ||
     method === 'OPTIONS'
   ) {
     return

@@ -7,6 +7,8 @@ export type GraphRagMode = 'fast' | 'audit' | 'diff'
 export type GraphRagVerdict = 'PASS' | 'WARN' | 'ABSTAIN'
 export type SentinelCheckStatus = 'PASS' | 'WARN' | 'SKIP'
 
+export const SENTINEL_GRAPHRAG_ENGINE_VERSION = 'pulsegraph-sql-v2.8.0'
+
 export interface GraphRagQueryInput {
   query: string
   tenantId?: string

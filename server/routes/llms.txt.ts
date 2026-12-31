@@ -40,9 +40,10 @@ export default defineEventHandler(async (event) => {
   if (mcpEnabled) {
     lines.push(
       '',
-      '## MCP Server (Read-Only)',
+      '## MCP Server (Read-Only on Vault & Public Corpus)',
       `- Remote Endpoint: ${DKP_CANONICAL_ORIGIN}/api/mcp (POST JSON-RPC 2.0, requires \`Authorization: Bearer dkp_live_...\`)`,
-      '- Tools: `sentinel_scan_code` (SAST read-only, no Vault writes), `sentinel_graphrag_audit` (public corpus `dkp_public`)'
+      '- Supported Protocol Revisions: `2026-07-28` (`server/discover` + Streamable HTTP headers) and legacy `2025-11-25` (`initialize` handshake)',
+      '- Tools: `sentinel_scan_code` (SAST read-only; if `useAi=true`, sends up to 6,000 chars to OpenRouter), `sentinel_graphrag_audit` (read-only on public corpus `dkp_public`; writes execution telemetry to `dkp_graph_runs`)'
     )
   }
 

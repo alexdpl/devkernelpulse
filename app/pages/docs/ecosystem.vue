@@ -36,6 +36,7 @@ useDkpSeo({
   <DkpLayout
     title="Docs - Ecosistema & BEMYAGENT"
     subtitle="Standard v2.8.0-PURE-SQL-NEXT, Knowledge Dependabot, Blockchain Vault unificato e Talks Tree"
+    :hide-section-header="true"
     :show-sidebar-ads="true"
   >
     <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-8 font-sans rounded-2xl">

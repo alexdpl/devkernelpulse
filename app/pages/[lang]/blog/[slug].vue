@@ -52,7 +52,7 @@ const parsedContent = computed(() => {
   extractLanguagesFromMarkdown(deduped)
   return parseDkpMarkdown(deduped)
 })
-const sanitizedContent = computed(() => sanitizeBlogHtml(parsedContent.value))
+const sanitizedContent = computed(() => sanitizeBlogHtml(parsedContent.value, { downgradeH1ToH2: true }))
 
 async function applyPrism() {
   if (!import.meta.client || !found.value) return
