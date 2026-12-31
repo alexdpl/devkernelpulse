@@ -24,10 +24,10 @@ export default defineEventHandler(async (event) => {
   }
 
   const post = extractSqlRows(
-    await db.execute(sql`SELECT id, slug FROM blog_posts WHERE slug = ${blogSlug} LIMIT 1;`)
+    await db.execute(sql`SELECT id, slug FROM blog_posts WHERE slug = ${blogSlug} AND LOWER(COALESCE(status, '')) = 'published' LIMIT 1;`)
   )[0]
   if (!post?.id) {
-    throw createError({ statusCode: 404, statusMessage: 'Articolo blog non trovato.' })
+    throw createError({ statusCode: 404, statusMessage: 'Articolo blog pubblicato non trovato.' })
   }
 
   await db.execute(sql`

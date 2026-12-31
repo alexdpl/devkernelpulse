@@ -12,6 +12,7 @@ import {
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb } from '~~/server/utils/db'
+import { getTrustedClientIp } from '~~/server/utils/clientIp'
 import {
   consumeDkpApiKeyQuotaAtomic,
   verifyDkpApiKey
@@ -128,6 +129,7 @@ export const MCP_TOOLS = [
 const MCP_INSTRUCTIONS =
   'Read-only SAST and public GraphRAG audit tools (corpus: dkp_public). Zero Vault writes. Setting useAi=true on sentinel_scan_code sends up to 6,000 chars of code to OpenRouter. sentinel_graphrag_audit writes one execution telemetry row to dkp_graph_runs.'
 
+const MCP_AUTH_FAIL_LIMIT_PER_MIN = 20
 let mcpRateLimitReady = false
 
 function extractRows(res: any): any[] {
@@ -193,6 +195,12 @@ async function consumeMcpRpmFailClosed(
       return { ok: false, reason: 'DB_ERROR' }
     }
     const count = Number(row.count || 1)
+    if (Math.random() < 0.01) {
+      db.execute(sql`
+        DELETE FROM dkp_rate_limit_buckets
+        WHERE window_start < NOW() - INTERVAL '2 hours';
+      `).catch(() => null)
+    }
     if (count > limit) {
       return { ok: false, reason: 'LIMITED', resetEpochSec, retryAfterSec, count }
     }
@@ -234,8 +242,31 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 503, statusMessage: 'Database non disponibile.' })
   }
 
+  // Anti-DoS event loop: blocca brute-force di dkp_live_* casuali prima di scryptSync
+  const clientIp = getTrustedClientIp(event)
+  const authFailBucket = `mcp_authfail:${clientIp}`
+  const { windowStartIso: afWin, resetEpochSec: afReset, retryAfterSec: afRetry } = currentWindowBounds(60)
+  if (mcpRateLimitReady) {
+    const afPeek = await db.execute(sql`
+      SELECT count::int AS count
+      FROM dkp_rate_limit_buckets
+      WHERE bucket_key = ${authFailBucket} AND window_start = ${afWin}::timestamptz
+      LIMIT 1;
+    `).catch(() => null)
+    if (Number(extractRows(afPeek)[0]?.count || 0) >= MCP_AUTH_FAIL_LIMIT_PER_MIN) {
+      setResponseHeaders(event, {
+        'X-RateLimit-Limit': String(MCP_AUTH_FAIL_LIMIT_PER_MIN),
+        'X-RateLimit-Remaining': '0',
+        'X-RateLimit-Reset': String(afReset),
+        'Retry-After': String(afRetry)
+      })
+      throw createError({ statusCode: 429, statusMessage: 'Troppi tentativi API Key non validi. Riprova tra un minuto.' })
+    }
+  }
+
   const apiKeyCtx = await verifyDkpApiKey(db, bearerMatch[1].trim(), false)
   if (!apiKeyCtx) {
+    await consumeMcpRpmFailClosed(db, authFailBucket, MCP_AUTH_FAIL_LIMIT_PER_MIN)
     throw createError({ statusCode: 401, statusMessage: 'API Key non valida o revocata.' })
   }
 
@@ -459,13 +490,19 @@ export default defineEventHandler(async (event) => {
     })
 
     const { code, language, useAi } = parsed.data
-    const scan = await executeSentinelScanCore({
-      code,
-      language,
-      filename: `mcp-snippet.${language}`,
-      useAi,
-      tier
-    })
+    let scan
+    try {
+      scan = await executeSentinelScanCore({
+        code,
+        language,
+        filename: `mcp-snippet.${language}`,
+        useAi,
+        tier
+      })
+    } catch (err: any) {
+      console.error('[MCP sentinel_scan_code] errore runtime:', err?.message || err)
+      return jsonRpcError(id, -32603, 'Errore interno durante sentinel_scan_code.')
+    }
 
     return {
       jsonrpc: '2.0',
@@ -488,7 +525,7 @@ export default defineEventHandler(async (event) => {
                 },
                 documentationUrl: 'https://devkernelpulse.org/tools/sentinel-scan',
                 externalTransfer: useAi
-                  ? { provider: 'openrouter', maxInputChars: 6000 }
+                  ? { provider: 'openrouter', maxInputChars: 6000, aiUsed: scan.aiUsed }
                   : null,
                 limitations: [
                   'Lo SHA-256 è un\'impronta crittografica dell\'input, non una firma né una prova di correttezza.',
@@ -534,14 +571,20 @@ export default defineEventHandler(async (event) => {
   })
 
   const { query, mode, topK } = parsed.data
-  const rag = await executeSentinelGraphRagQuery({
-    query,
-    mode,
-    topK,
-    tenantId: 'dkp_public',
-    tier,
-    apiKeyId: apiKeyCtx.id
-  })
+  let rag
+  try {
+    rag = await executeSentinelGraphRagQuery({
+      query,
+      mode,
+      topK,
+      tenantId: 'dkp_public',
+      tier,
+      apiKeyId: apiKeyCtx.id
+    })
+  } catch (err: any) {
+    console.error('[MCP sentinel_graphrag_audit] errore runtime:', err?.message || err)
+    return jsonRpcError(id, -32603, 'Errore interno durante sentinel_graphrag_audit.')
+  }
 
   const status = rag.verdict === 'ABSTAIN' ? 'ABSTAIN' : rag.verdict === 'PASS' ? 'SUPPORTED' : 'PARTIAL'
   return {
@@ -554,7 +597,7 @@ export default defineEventHandler(async (event) => {
           text: JSON.stringify({
             ...rag,
             vaultNotarized: false,
-            telemetryRecorded: rag.runId !== null,
+            telemetryRecorded: rag.runId !== null && !rag.cached,
             evidence: {
               status,
               engineVersion: SENTINEL_GRAPHRAG_ENGINE_VERSION,

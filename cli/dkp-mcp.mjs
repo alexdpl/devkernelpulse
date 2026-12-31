@@ -127,19 +127,30 @@ export async function forwardJsonRpcLine(trimmedLine, deps) {
 
     const text = (await res.text()).trim()
     if (!res.ok) {
-      writeErr(`[dkp-mcp] HTTP ${res.status} da ${redactedEndpoint}\n`)
+      let detail = ''
+      if (text) {
+        try {
+          const errJson = JSON.parse(text)
+          detail = String(errJson?.error?.message || errJson?.statusMessage || errJson?.message || '').replace(/\s+/g, ' ').slice(0, 200)
+        } catch {}
+      }
+      writeErr(`[dkp-mcp] HTTP ${res.status} da ${redactedEndpoint}${detail ? ': ' + detail : ''}\n`)
       if (hasId) {
         writeOut(JSON.stringify({
           jsonrpc: '2.0',
           id: payload.id ?? null,
-          error: { code: -32000, message: `DKP MCP HTTP ${res.status}` }
+          error: { code: -32000, message: `DKP MCP HTTP ${res.status}${detail ? ': ' + detail : ''}` }
         }) + '\n')
       }
       return
     }
 
     if (text) {
-      writeOut(text + '\n')
+      try {
+        writeOut(JSON.stringify(JSON.parse(text)) + '\n')
+      } catch {
+        writeOut(text.replace(/[\r\n]+/g, ' ') + '\n')
+      }
     }
   } catch (err) {
     const isAbort = err?.name === 'AbortError'
@@ -224,11 +235,15 @@ if (isExecutedDirectly()) {
     const trimmed = line.trim()
     if (!trimmed) return
     queue.push(trimmed)
-    processing = processing.then(drain)
+    processing = processing.then(drain).catch((err) => {
+      process.stderr.write(`[dkp-mcp] Errore coda stdio: ${err?.message || err}\n`)
+    })
   })
 
   rl.on('close', () => {
-    processing.then(() => process.exit(0))
+    processing.finally(() => {
+      process.exitCode = 0
+    })
   })
 
   process.stderr.write(`[dkp-mcp] Pronto (proxy stdio -> ${validated.redacted})\n`)

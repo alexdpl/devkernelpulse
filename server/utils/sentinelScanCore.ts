@@ -167,7 +167,9 @@ export async function executeSentinelScanCore(input: SentinelScanInput): Promise
   let aiSummary = ''
   let hardenedPatch = ''
   let aiUsed = false
-  const openRouterKey = process.env.OPENROUTER_API_KEY
+  const openRouterKey = (process.env.OPENROUTER_API_KEY || process.env.PROVIDER_API_KEY || '').trim()
+  const aiModel = (process.env.SENTINEL_OPENROUTER_MODEL || process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free').trim()
+  const isFreeModel = aiModel === 'openrouter/free' || aiModel.endsWith(':free')
 
   if (allowAi && openRouterKey) {
     try {
@@ -182,7 +184,8 @@ export async function executeSentinelScanCore(input: SentinelScanInput): Promise
             'Content-Type': 'application/json'
           },
           body: {
-            model: process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
+            model: aiModel,
+            ...(isFreeModel ? { reasoning: { enabled: false } } : {}),
             response_format: { type: 'json_object' },
             messages: [
               {
@@ -199,7 +202,8 @@ export async function executeSentinelScanCore(input: SentinelScanInput): Promise
         })
         const raw = aiRes?.choices?.[0]?.message?.content
         if (raw) {
-          const parsed = JSON.parse(raw)
+          const cleanedJson = String(raw).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim()
+          const parsed = JSON.parse(cleanedJson)
           aiSummary = String(parsed.summary || '').trim()
           hardenedPatch = String(parsed.hardenedCode || '').trim()
           aiUsed = Boolean(aiSummary)
