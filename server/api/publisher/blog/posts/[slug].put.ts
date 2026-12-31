@@ -10,6 +10,7 @@ import {
 } from '~~/server/utils/publisherAuth'
 import { BlockchainService } from '~~/server/utils/blockchainService'
 import { submitUrlsToIndexNow } from '~~/server/utils/indexnow'
+import { markStaleTranslationsIfHashChanged, scheduleEntityTranslation } from '~~/server/utils/translationHooks'
 
 const ALLOWED_STATUS = new Set(['published', 'draft', 'pending_vault'])
 
@@ -93,9 +94,28 @@ export default defineEventHandler(async (event) => {
     console.warn('[publisher/blog/posts/update] audit log failed after update:', err?.message || err)
   })
 
+  const cleanExcerpt = String(nextExcerpt || '').trim()
+  await markStaleTranslationsIfHashChanged(db, {
+    entityType: 'blog_post',
+    entityId: Number(existing.id),
+    title: nextTitle,
+    excerpt: cleanExcerpt,
+    content: nextContent
+  }).catch(() => 0)
+
   const relativePath = `/blog/${encodeURIComponent(String(updated.slug))}`
-  if (nextStatus === 'published') {
+  if (nextStatus.trim().toLowerCase() === 'published') {
     submitUrlsToIndexNow([relativePath]).catch(() => null)
+    if (updated?.slug) {
+      scheduleEntityTranslation(event, db, {
+        entityType: 'blog_post',
+        entityId: Number(existing.id),
+        slug: String(updated.slug).trim(),
+        title: nextTitle,
+        excerpt: cleanExcerpt,
+        content: nextContent
+      })
+    }
   }
 
   const fullUrl = `https://devkernelpulse.org${relativePath}`

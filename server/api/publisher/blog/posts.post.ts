@@ -13,6 +13,7 @@ import {
 } from '~~/server/utils/publisherAuth'
 import { BlockchainService } from '~~/server/utils/blockchainService'
 import { submitUrlsToIndexNow } from '~~/server/utils/indexnow'
+import { scheduleEntityTranslation } from '~~/server/utils/translationHooks'
 
 const ALLOWED_STATUS = new Set(['published', 'draft', 'pending_vault'])
 
@@ -180,6 +181,14 @@ export default defineEventHandler(async (event) => {
   const relativePath = `/blog/${encodeURIComponent(generatedSlug)}`
   if (finalStatus === 'published') {
     submitUrlsToIndexNow([relativePath, '/blog']).catch(() => null)
+    scheduleEntityTranslation(event, db, {
+      entityType: 'blog_post',
+      entityId: postId,
+      slug: String(newPost.slug || generatedSlug).trim(),
+      title: cleanTitle,
+      excerpt: String(cleanExcerpt || '').trim(),
+      content: cleanContent
+    })
   }
 
   const fullUrl = `https://devkernelpulse.org${relativePath}`

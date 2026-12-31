@@ -7,6 +7,7 @@ import { scanWithSentinelAI } from '../../../utils/sentinelAi'
 import { BlockchainService } from '../../../utils/blockchainService'
 import { awardNodeXpAndBadges, GamificationRules } from '../../../utils/gamification'
 import { runSentinelPipeline } from '../../../utils/sentinelNetwork'
+import { scheduleEntityTranslation } from '../../../utils/translationHooks'
 
 export default defineEventHandler(async (event) => {
   const db = await getDb()
@@ -153,6 +154,16 @@ function autoPopulateThreadTags(titleText: string, bodyText: string, explicitTag
       await awardNodeXpAndBadges(authorId, `Creazione Thread #${postId}`, GamificationRules.NEW_THREAD)
     } catch (xpErr) {
       console.warn('⚠️ Errore erogazione XP:', xpErr)
+    }
+
+    if (!scan.isFlagged) {
+      scheduleEntityTranslation(event, db, {
+        entityType: 'node_thread',
+        entityId: postId,
+        nodeId,
+        title,
+        content
+      })
     }
 
     return {

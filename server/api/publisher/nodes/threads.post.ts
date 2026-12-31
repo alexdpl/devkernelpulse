@@ -10,6 +10,7 @@ import {
   requirePublisherAuth
 } from '~~/server/utils/publisherAuth'
 import { submitUrlsToIndexNow } from '~~/server/utils/indexnow'
+import { scheduleEntityTranslation } from '~~/server/utils/translationHooks'
 
 export default defineEventHandler(async (event) => {
   const { db, ctx } = await requirePublisherAuth(event, 'node:write')
@@ -94,6 +95,13 @@ export default defineEventHandler(async (event) => {
   })
   const nodePath = `/nodes/n/${encodeURIComponent(String(nodeRow.slug))}`
   submitUrlsToIndexNow([nodePath]).catch(() => null)
+  scheduleEntityTranslation(event, db, {
+    entityType: 'node_thread',
+    entityId: inserted.id,
+    nodeId: Number(nodeRow.id),
+    title: cleanTitle,
+    content: cleanContent
+  })
 
   return {
     success: true,
