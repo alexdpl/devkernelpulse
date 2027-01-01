@@ -231,13 +231,13 @@ const dkpTools = [
   { name: 'Proof of Code (Vault)', description: 'Notarizzazione crittografica SHA-256', icon: '🔐', route: '/tools/proof-of-code', badge: '+100 XP', tone: 'emerald' },
   { name: 'AI Code Scanner', description: 'Audit & analisi vulnerabilità SAST', icon: '🔍', route: '/tools/ai-scanner', tone: 'cyan' },
   { name: 'Terminal Web Shell', description: 'Shell CLI in-browser e comandi SDK', icon: '💻', route: '/tools/terminal', tone: 'emerald' },
-  { name: 'DKP CLI Toolkit', description: 'Automazione terminale e pipeline CI', icon: '⚡', route: '/tools/cli-toolkit', tone: 'amber' }
+  { name: 'DKP CLI Toolkit', description: 'dkp & proxy dkp-mcp v2.8.2 (MIT)', icon: '⚡', route: '/tools/cli-toolkit', tone: 'amber' }
 ]
 
 const apiLinks = [
-  { name: 'Documentazione API v2.8', description: 'Endpoint REST, payload e cURL live', icon: '📖', route: '/docs/api', tone: 'cyan' },
+  { name: 'Documentazione API & MCP', description: 'REST v2.8, POST /api/mcp e cURL live', icon: '📖', route: '/docs/api', tone: 'cyan' },
   { name: 'Docs Ecosistema & BEMYAGENT', description: 'Architettura Pure SQL & Policy AI', icon: '📘', route: '/docs/ecosystem', tone: 'violet' },
-  { name: 'SDK & Integrazione', description: 'Pacchetto @devkernelpulse/sdk v2.8.1', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
+  { name: 'SDK & Integrazione', description: '@devkernelpulse/sdk@2.8.2 (MIT) & CLI', icon: '⚙️', route: '/docs/sdk', tone: 'emerald' },
   { name: 'API & Ads Shop', description: 'Piani SaaS, chiavi dkp_live_ e Ads', icon: '💳', route: '/shop', tone: 'amber' },
   { name: 'API Status & Latency', description: 'Telemetria NeonDB & Cloud Run', icon: '🟢', route: '/status', tone: 'emerald' }
 ]

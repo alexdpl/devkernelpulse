@@ -3,7 +3,7 @@
 import { ref, onMounted } from 'vue'
 import { useDkpTranslator } from '~/composables/useDkpTranslator'
 
-const currentYear = ref('2026')
+const currentYear = ref('2027')
 
 onMounted(() => {
   currentYear.value = new Date().getFullYear().toString()
@@ -253,7 +253,7 @@ async function submitFooterNewsletter() {
           </li>
           <li>
             <NuxtLink :to="getMainUrl('/docs/cli-automation')" external class="text-slate-300 hover:text-cyan-300 text-xs font-semibold flex items-center gap-2 transition-all hover:translate-x-1 no-underline">
-              <span>🧬</span> DKP CLI &amp; Local Automation
+              <span>🧬</span> DKP CLI, dkp-mcp &amp; Automation
             </NuxtLink>
           </li>
           <li>
@@ -334,7 +334,7 @@ async function submitFooterNewsletter() {
         <div id="footer-secret-quest" class="flex flex-wrap items-center justify-center xl:justify-end gap-2 text-[11px] font-mono text-slate-400">
           <span class="inline-flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-            <span>Kernel v2.8.0 - PURE-SQL Next &bull; Sentinel Network&copy;</span>
+            <span>Kernel v2.8.0-PURE-SQL-NEXT &bull; v2.8.2 (MIT) &bull; Sentinel Network&copy;</span>
           </span>
           <NuxtLink
             :to="getMainUrl('/quests')"

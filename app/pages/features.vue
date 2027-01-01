@@ -4,9 +4,9 @@ import { ref, computed } from 'vue'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Servizi SaaS, Nexus API Explorer & Developer Tools — DevKernelPulse v2.8.0-PURE-SQL-NEXT',
+  title: 'Servizi SaaS, MCP Server & Developer Tools — DevKernelPulse v2.8.2',
   description:
-    "Suite completa DevKernelPulse v2.8: Sentinel Scan API, Nexus API Explorer, OpenUI Studio AI, SDK v2.8.1 e Audit Ledger SHA-256.",
+    'Suite completa DevKernelPulse: server MCP dual-era (/api/mcp), SDK e CLI v2.8.2 (MIT), Sentinel Scan API, Nexus API Explorer, OpenUI Studio AI e Audit Ledger SHA-256.',
   type: 'website',
   canonicalPath: '/features'
 })
@@ -29,7 +29,22 @@ interface ServiceItem {
 const activeFilter = ref<'all' | 'saas' | 'free'>('all')
 
 const servicesList: ServiceItem[] = [
-  // === 1. SERVIZI SAAS, NEXUS EXPLORER, SENTINEL & ECONOMIA DEVELOPER ===
+  // === 1. SERVIZI SAAS, MCP, EXPLORER, SENTINEL & ECONOMIA DEVELOPER ===
+  {
+    id: 'mcp-server',
+    category: 'saas',
+    icon: '&#129309;',
+    badge: 'MCP 2026-07-28 & 2025-11-25',
+    tierLabel: 'SAAS',
+    title: 'Dual-Era MCP Server & dkp-mcp Proxy',
+    description:
+      'Endpoint remoto POST /api/mcp (JSON-RPC 2.0, Authorization: Bearer dkp_live_...) con revisioni 2026-07-28 (server/discover + Streamable HTTP) e 2025-11-25 (initialize). Espone sentinel_scan_code e sentinel_graphrag_audit; proxy stdio locale via npx -y -p @devkernelpulse/cli dkp-mcp.',
+    primaryTo: '/docs/cli-automation#mcp',
+    primaryLabel: 'Configura dkp-mcp',
+    secondaryTo: '/docs/api#mcp',
+    secondaryLabel: 'Docs /api/mcp',
+    tone: 'violet'
+  },
   {
     id: 'nexus-api-explorer',
     category: 'saas',
@@ -42,7 +57,7 @@ const servicesList: ServiceItem[] = [
     primaryTo: '/tools/nexus-api-explorer',
     primaryLabel: 'Apri Nexus API Explorer',
     secondaryTo: '/docs/api',
-    secondaryLabel: 'Docs API v2.8.0',
+    secondaryLabel: 'Docs API & MCP',
     tone: 'cyan'
   },
   {
@@ -83,7 +98,7 @@ const servicesList: ServiceItem[] = [
     tierLabel: 'SHOP',
     title: 'DKP Shop & SaaS Plans',
     description:
-      'Attiva piani Free, Pro ed Enterprise, genera chiavi API dkp_live_... con metering atomico Pure SQL (usage_count) e sblocca quote dedicate per tutti i servizi Gateway.',
+      'Attiva piani Free, Pro ed Enterprise, genera chiavi API dkp_live_... con metering atomico Pure SQL (usage_count) e sblocca quote dedicate per tutti i servizi Gateway ed MCP.',
     primaryTo: '/shop',
     primaryLabel: 'Vai allo Shop SaaS',
     secondaryTo: '/settings',
@@ -109,15 +124,15 @@ const servicesList: ServiceItem[] = [
     id: 'dkp-sdk',
     category: 'saas',
     icon: '&#9881;&#65039;',
-    badge: 'SDK v2.8.1 & REST',
+    badge: 'SDK/CLI v2.8.2 (MIT)',
     tierLabel: 'SAAS',
-    title: '@devkernelpulse/sdk & API Gateway v2.8.0',
+    title: '@devkernelpulse/sdk & API Gateway v2.8',
     description:
-      'Integra dkp.sentinel, dkp.openui, dkp.vault, dkp.ai e dkp.blog nelle tue app TypeScript, Python o Go con autenticazione Bearer SHA-256 e latenza sub-10ms.',
+      'Client TypeScript/Node.js MIT (@devkernelpulse/sdk@2.8.2) e CLI (@devkernelpulse/cli@2.8.2) per integrare dkp.sentinel, dkp.openui, dkp.vault, dkp.ai e dkp.blog con autenticazione Bearer dkp_live_...',
     primaryTo: '/docs/sdk',
-    primaryLabel: 'Guida SDK v2.8.1',
+    primaryLabel: 'Guida SDK v2.8.2',
     secondaryTo: '/docs/api',
-    secondaryLabel: 'Docs API v2.8.0',
+    secondaryLabel: 'Docs API & MCP',
     tone: 'emerald'
   },
 
@@ -160,7 +175,7 @@ const servicesList: ServiceItem[] = [
     tierLabel: 'FREE',
     title: 'AI Repo Scanner',
     description:
-      'Analizza repository GitHub pubblici per estrarre mappa architetturale, stack tecnologico, criticita delle dipendenze e suggerimenti di refactoring.',
+      'Analizza repository GitHub pubblici per estrarre mappa architetturale, stack tecnologico, criticità delle dipendenze e suggerimenti di refactoring.',
     primaryTo: '/tools/ai-repo-scanner',
     primaryLabel: 'Analizza Repository',
     secondaryTo: '/tools',
@@ -190,7 +205,7 @@ const servicesList: ServiceItem[] = [
     tierLabel: 'FREE',
     title: 'Terminal Web Shell',
     description:
-      'Interfaccia di comando interattiva integrata nel browser per ispezionare lo stato del kernel v2.8.0, lanciare diagnostiche rapide e navigare l’ecosistema.',
+      'Interfaccia di comando interattiva integrata nel browser per ispezionare lo stato del kernel v2.8.0-PURE-SQL-NEXT, lanciare diagnostiche rapide e navigare l\'ecosistema.',
     primaryTo: '/tools/terminal',
     primaryLabel: 'Apri Web Shell',
     secondaryTo: '/status',
@@ -201,15 +216,15 @@ const servicesList: ServiceItem[] = [
     id: 'cli-toolkit',
     category: 'free',
     icon: '&#9889;',
-    badge: 'CI/CD & AUTOMATION',
+    badge: 'MIT v2.8.2 • NODE >= 18',
     tierLabel: 'FREE',
-    title: 'DKP CLI Toolkit & Local Automation',
+    title: 'DKP CLI (@devkernelpulse/cli) & MCP Proxy',
     description:
-      'Strumenti da riga di comando e workflow locali per automatizzare controlli di qualita, verifica hash SHA-256 e sincronizzazione nei tuoi repository.',
+      'Pacchetto MIT v2.8.2 con comandi reali dkp (status, scan, notarize <file> [--publish]) e proxy stdio hardened dkp-mcp: HTTPS obbligatorio, redirect 3xx rifiutati e blocco override host/flag da .env locale.',
     primaryTo: '/tools/cli-toolkit',
     primaryLabel: 'Esplora CLI Toolkit',
     secondaryTo: '/docs/cli-automation',
-    secondaryLabel: 'Docs CLI',
+    secondaryLabel: 'Docs CLI & MCP',
     tone: 'cyan'
   },
   {
@@ -224,7 +239,7 @@ const servicesList: ServiceItem[] = [
     primaryTo: '/nodes',
     primaryLabel: 'Esplora i 10 Macro-Nodi',
     secondaryTo: '/roadmap',
-    secondaryLabel: 'Roadmap 2.7 Next',
+    secondaryLabel: 'Roadmap 2027',
     tone: 'violet'
   }
 ]
@@ -236,7 +251,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
 <template>
   <DkpLayout
     title="Servizi SaaS & Developer Tools"
-    subtitle="Suite completa v2.8.0-PURE-SQL-NEXT: Nexus API Explorer, Sentinel Network, Vault Ledger & Tools Gratuiti"
+    subtitle="Suite completa v2.8.0-PURE-SQL-NEXT / Packages v2.8.2 (MIT): MCP Server, Nexus API Explorer, Sentinel Network & Tools Gratuiti"
     :hide-section-header="true"
     :show-sidebar-ads="false"
   >
@@ -245,13 +260,13 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
       <section class="bg-[#080e1e] border border-cyan-500/30 rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
         <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
           <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-xs font-extrabold uppercase tracking-wider">
-            <span>&#9889;</span> DKP Kernel v2.8.0-PURE-SQL-NEXT
+            <span>&#9889;</span> Kernel v2.8.0-PURE-SQL-NEXT
           </span>
           <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 font-mono text-xs font-extrabold uppercase tracking-wider">
-            <span>&#128268;</span> Nexus API Explorer©
+            <span>&#128230;</span> SDK &amp; CLI v2.8.2 (MIT)
           </span>
           <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/35 text-violet-300 font-mono text-xs font-extrabold uppercase tracking-wider">
-            <span>&#128737;&#65039;</span> Sentinel Network©
+            <span>&#128737;&#65039;</span> MCP /api/mcp &amp; Sentinel Network©
           </span>
         </div>
 
@@ -260,9 +275,8 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
         </h1>
 
         <p class="text-slate-300 text-sm sm:text-base max-w-3xl mx-auto mt-3 mb-7 leading-relaxed">
-          Dal testing REST autenticato nel <strong class="text-cyan-300">DKP Nexus API Explorer©</strong> e la protezione multi-agente
-          <strong class="text-violet-300">Sentinel Network© (BEMYAGENT.md)</strong> fino al <strong class="text-emerald-400">Verifiable Hash-Chained Audit Ledger</strong>,
-          allo <strong class="text-amber-300">Shop API</strong> e alla suite gratuita per developer.
+          Dal server remoto <strong class="text-violet-300">MCP dual-era (<code>/api/mcp</code>)</strong> e il testing autenticato nel <strong class="text-cyan-300">DKP Nexus API Explorer©</strong>
+          fino al <strong class="text-emerald-400">Verifiable Hash-Chained Audit Ledger</strong>, ai pacchetti MIT <strong class="text-cyan-200">v2.8.2</strong> e alla suite gratuita per developer.
         </p>
 
         <!-- BARRA FILTRI & LINK RECIPROCI RAPIDI -->
@@ -290,7 +304,7 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
                 : 'bg-[#020617] text-slate-300 border-slate-800 hover:border-violet-500/40'
             ]"
           >
-            SaaS, Explorer &amp; AI ({{ saasServices.length }})
+            SaaS, MCP &amp; AI ({{ saasServices.length }})
           </button>
 
           <button
@@ -324,17 +338,17 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
         </div>
       </section>
 
-      <!-- SEZIONE 1: SERVIZI SAAS, EXPLORER & AI -->
+      <!-- SEZIONE 1: SERVIZI SAAS, MCP, EXPLORER & AI -->
       <section v-if="activeFilter === 'all' || activeFilter === 'saas'" class="flex flex-col gap-5">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-2.5">
             <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
             <h2 class="text-lg sm:text-xl font-black text-white m-0">
-              Servizi SaaS, Nexus API Explorer© &amp; Sentinel Network©
+              Servizi SaaS, MCP Server, Nexus Explorer© &amp; Sentinel Network©
             </h2>
           </div>
           <span class="text-xs font-mono text-amber-300 font-bold">
-            Nexus Explorer &bull; Sentinel SAST &bull; OpenUI &bull; SDK v2.8.1
+            MCP /api/mcp &bull; Sentinel SAST &bull; OpenUI &bull; SDK/CLI v2.8.2 (MIT)
           </span>
         </div>
 
@@ -514,6 +528,9 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
         class="bg-[#080e1e] border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 font-mono text-xs"
       >
         <div class="flex flex-wrap items-center gap-2">
+          <NuxtLink to="/docs/cli-automation#mcp" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-violet-500/35 text-violet-300 font-bold no-underline hover:border-violet-400">
+            MCP /api/mcp
+          </NuxtLink>
           <NuxtLink to="/tools/nexus-api-explorer" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-cyan-500/35 text-cyan-300 font-bold no-underline hover:border-cyan-400">
             Nexus API Explorer©
           </NuxtLink>
@@ -523,13 +540,13 @@ const freeTools = computed(() => servicesList.filter((s) => s.category === 'free
           <NuxtLink to="/shop" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-amber-500/35 text-amber-300 font-bold no-underline hover:border-amber-400">
             Shop &amp; Chiavi dkp_live_...
           </NuxtLink>
-          <NuxtLink to="/docs/sdk" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-violet-500/35 text-violet-300 font-bold no-underline hover:border-violet-400">
-            Docs SDK v2.8.1
+          <NuxtLink to="/docs/sdk" class="px-3 py-1.5 rounded-xl bg-[#020617] border border-cyan-500/35 text-cyan-300 font-bold no-underline hover:border-cyan-400">
+            Docs SDK v2.8.2
           </NuxtLink>
         </div>
 
         <NuxtLink to="/roadmap" class="text-emerald-300 hover:text-cyan-300 font-extrabold no-underline">
-          Kernel 2.8 Next &amp; Vision 3.0 &rarr;
+          Roadmap 2027 &amp; Vision 3.0 &rarr;
         </NuxtLink>
       </nav>
     </div>

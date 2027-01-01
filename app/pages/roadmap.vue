@@ -5,14 +5,14 @@ import { roadmapMilestones, type RoadmapMilestone } from '~/data/roadmap'
 import DkpAdsWidget from '~/components/ads/DkpAdsWidget.vue'
 
 useDkpSeo({
-  title: 'Roadmap & Changelog v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
-  description: "Roadmap e Changelog DevKernelPulse v2.8 Pure SQL: albero nodi, AI Nexus Safe-Diff, Sentinel GraphRAG, Mail Nexus (Resend + Brevo) e SDK v2.8.1.",
+  title: 'Roadmap 2027 & Changelog (Kernel v2.8 / Packages v2.8.2) - DevKernelPulse',
+  description: 'Roadmap 2027 e Changelog DevKernelPulse: server MCP dual-era (/api/mcp), SDK/CLI v2.8.2 (MIT), Sentinel GraphRAG, Mail Nexus e Vision 3.0.',
   type: 'website',
   canonicalPath: '/roadmap'
 })
 
 const { data: roadmapRes } = await useFetch<any>('/api/roadmap', {
-  default: () => ({ completion: 69, milestones: roadmapMilestones })
+  default: () => ({ overallCompletion: 74, completion: 74, milestones: roadmapMilestones })
 })
 
 const milestones = computed<RoadmapMilestone[]>(() => {
@@ -20,12 +20,24 @@ const milestones = computed<RoadmapMilestone[]>(() => {
   return Array.isArray(list) && list.length > 0 ? list : roadmapMilestones
 })
 
-const overallCompletion = computed<number>(() => Number(roadmapRes.value?.completion || 69))
+const overallCompletion = computed<number>(() => {
+  const val = roadmapRes.value?.overallCompletion ?? roadmapRes.value?.completion
+  return typeof val === 'number' && !Number.isNaN(val) ? Math.max(0, Math.min(100, Math.round(val))) : 74
+})
 
-const changelogV26 = [
+const changelogBlocks = [
+  {
+    area: 'Open-Core MIT Packages (v2.8.2) & Dual-Era MCP Server',
+    badge: 'LIVE • v2.8.2 MIT',
+    items: [
+      'Endpoint remoto POST /api/mcp (JSON-RPC 2.0, Authorization: Bearer dkp_live_..., 401 senza token) con supporto revisioni 2026-07-28 (server/discover + header Streamable HTTP MCP-Protocol-Version, Mcp-Method, Mcp-Name) e legacy 2025-11-25 (initialize).',
+      'Tool read-only esposti: sentinel_scan_code (SAST; con useAi=true invia fino a 6.000 caratteri a OpenRouter) e sentinel_graphrag_audit (read-only su corpus pubblico dkp_public; telemetria in dkp_graph_runs).',
+      'Rilascio @devkernelpulse/sdk@2.8.2 (MIT) e @devkernelpulse/cli@2.8.2 (MIT, Node >= 18.0.0) con binari dkp (status, scan, notarize <file> [--publish]) e proxy stdio hardened dkp-mcp (HTTPS obbligatorio, redirect 3xx rifiutati, blocco override host/flag da .env locale).'
+    ]
+  },
   {
     area: 'Sentinel GraphRAG (PulseGraph Engine)',
-    badge: 'NEW • PURE SQL',
+    badge: 'LIVE • PURE SQL',
     items: [
       'Motore GraphRAG multi-tenant su Neon PostgreSQL (search_tsv GIN + WITH RECURSIVE bidirezionale, schema pgvector pronto) senza Neo4j o Pinecone.',
       'Output OpenUI Studio ad allowlist chiusa (7 componenti tipizzati): Verdetti Sentinelle, citazioni verificabili SHA-256, Evidence Path e gate anti-allucinazione ABSTAIN.',
@@ -57,11 +69,11 @@ const changelogV26 = [
     ]
   },
   {
-    area: 'Verifiable Hash-Chained Audit Ledger Unificato & SDK v2.8.1 & Ruflo 2.7 Next',
+    area: 'Verifiable Hash-Chained Audit Ledger Unificato',
     badge: 'VAULT-v2.8.0',
     items: [
       'Endpoint /api/vault/ledger unificato su Editorial Blog, Forum Thread e Developer Tools con Block Number, Previous Hash, Merkle Root e verificatore live su n/blockchain-vault.',
-      'Rilascio @devkernelpulse/sdk v2.8.1 con moduli completi AI, Vault, Blog, Sentinel Scan (SAST + AI) e OpenUI Studio.'
+      'Notarizzazione SHA-256 integrata sia da browser che tramite SDK (@devkernelpulse/sdk@2.8.2) e CLI (dkp notarize <file> [--publish]).'
     ]
   },
   {
@@ -93,17 +105,20 @@ const changelogV26 = [
 
 <template>
   <DkpLayout
-    title="Roadmap & Changelog v2.8.0-PURE-SQL-NEXT"
-    subtitle="Milestone completate, Changelog v2.8.0 e sviluppo futuro dell'ecosistema DKP"
+    title="Roadmap 2027 & Changelog"
+    subtitle="Milestone completate, rilascio v2.8.2 (MIT + MCP) e piano strategico 2027"
     :show-sidebar-ads="true"
   >
     <div class="space-y-6">
-      <!-- HERO STATO AVANZAMENTO v2.8.0 -->
+      <!-- HERO STATO AVANZAMENTO -->
       <div class="bg-dkp-card border border-dkp-border rounded-xl p-6 card-glow space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded">
-              LIVE IN PRODUZIONE &bull; v2.8.0-PURE-SQL-NEXT
+              LIVE &bull; KERNEL v2.8.0-PURE-SQL-NEXT
+            </span>
+            <span class="text-xs font-mono font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-1 rounded">
+              PACKAGES v2.8.2 (MIT) &bull; MCP /api/mcp
             </span>
             <span class="text-xs font-mono text-purple-300 bg-purple-500/10 border border-purple-500/30 px-2.5 py-1 rounded">
               BEMYAGENT.md + PULSEBOT ACTIVE
@@ -115,10 +130,10 @@ const changelogV26 = [
         </div>
 
         <h2 class="text-2xl font-extrabold text-dkp-text m-0">
-          Unificazione Ecosistema, Albero Nodi Gerarchico &amp; DKP Ai Nexus© Safe-Diff
+          Kernel v2.8 Pure SQL, Pacchetti MIT v2.8.2 &amp; Roadmap 2027
         </h2>
         <p class="text-dkp-muted text-sm leading-relaxed m-0">
-          Con <strong>DKP Kernel v2.8.0 Pure SQL</strong> l'intera piattaforma opera su un design system unificato (<strong>DKP Sentinel Style</strong>), query SQL parametrizzate su Neon PostgreSQL, albero gerarchico Nodi/Sub-Nodi sincronizzato, cinque Sentinelle autonome e infrastruttura mail asincrona dual-provider.
+          L'ecosistema opera su <strong>Nuxt 4 (Nitro Server Engine)</strong>, query SQL parametrizzate su Neon PostgreSQL, server remoto <strong>MCP dual-era (<code>POST /api/mcp</code>)</strong>, client open-core <strong><code>@devkernelpulse/sdk@2.8.2</code></strong> e <strong><code>@devkernelpulse/cli@2.8.2</code></strong> (<code>dkp</code>, <code>dkp-mcp</code>) sotto licenza <code>MIT</code>, cinque Sentinelle autonome e Mail Nexus dual-provider.
         </p>
 
         <div class="w-full h-2.5 bg-dkp-bg border border-dkp-border rounded-full overflow-hidden">
@@ -129,24 +144,34 @@ const changelogV26 = [
         </div>
       </div>
 
-      <!-- CHANGELOG FINALE v2.8.0 -->
+      <!-- CHANGELOG RILASCIO ATTIVO -->
       <div class="bg-dkp-card border border-emerald-500/30 rounded-xl p-6 card-glow space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-2 border-b border-dkp-border pb-3">
           <h3 class="text-lg font-extrabold text-dkp-text m-0 font-mono">
-            Changelog Ufficiale &bull; DKP Kernel v2.8.0-PURE-SQL-NEXT
+            Changelog Ufficiale &bull; Kernel v2.8.0-PURE-SQL-NEXT / Packages v2.8.2
           </h3>
           <span class="text-[11px] font-mono text-emerald-400">VERIFIED &amp; DEPLOYED</span>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div
-            v-for="block in changelogV26"
+            v-for="(block, bIdx) in changelogBlocks"
             :key="block.area"
-            class="bg-dkp-bg border border-dkp-border rounded-lg p-4 space-y-2.5"
+            :class="[
+              'bg-dkp-bg border rounded-lg p-4 space-y-2.5',
+              bIdx === 0 ? 'md:col-span-2 border-cyan-500/40' : 'border-dkp-border'
+            ]"
           >
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <h4 class="text-sm font-bold text-dkp-accent m-0">{{ block.area }}</h4>
-              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+              <span
+                :class="[
+                  'text-[10px] font-mono font-bold px-2 py-0.5 rounded border',
+                  bIdx === 0
+                    ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35'
+                    : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                ]"
+              >
                 {{ block.badge }}
               </span>
             </div>
@@ -157,29 +182,36 @@ const changelogV26 = [
         </div>
       </div>
 
-      <!-- VISIONE STRATEGICA: KERNEL 2.7 NEXT & VISION 3.0 -->
+      <!-- TRAIETTORIA STRATEGICA 2027 -->
       <div class="bg-[#090d16] border border-violet-500/35 rounded-xl p-6 card-glow space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <h3 class="text-lg font-extrabold text-white m-0 font-mono">
-            Traiettoria Strategica &bull; Kernel 2.7 Next (Ruflo) &amp; Vision 3.0
+            Traiettoria Strategica 2027 &bull; Ruflo Multi-Agent &amp; Vision 3.0
           </h3>
           <span class="text-[11px] font-mono font-extrabold px-2.5 py-1 rounded bg-violet-500/15 text-violet-300 border border-violet-500/40">
-            Q1–Q2 2027 ROADMAP
+            ROADMAP 2027
           </span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="bg-[#020420] border border-cyan-500/30 rounded-xl p-4 space-y-2">
-            <div class="text-xs font-mono font-extrabold text-cyan-300">Q1 2027 &bull; DKP KERNEL 2.7 NEXT (RUFLO INTEGRATION)</div>
+            <div class="text-xs font-mono font-extrabold text-cyan-300">Q1 2027 &bull; ORCHESTRAZIONE RUFLO &amp; MCP</div>
             <p class="text-xs text-slate-300 leading-relaxed m-0">
-              Versione focalizzata sull'<strong>Orchestrazione AI Nativa</strong>: integrazione del motore TypeScript <strong>Ruflo</strong> come cervello del <strong>Sentinel Network©</strong> per coordinare in parallelo <code>DocKeeper</code>, <code>ArchGuard</code> e <code>SecuritySentinel</code> tramite <code>@devkernelpulse/sdk</code> e chiavi <code>dkp_live_...</code>.
+              Consolidamento della release <code>v2.8.2</code> e avvio dell'<strong>Orchestrazione AI Nativa</strong> ispirata a <strong>Ruflo</strong> sul <strong>Sentinel Network©</strong> per coordinare in parallelo <code>DocKeeper</code>, <code>ArchGuard</code> e <code>SecuritySentinel</code> tramite <code>@devkernelpulse/sdk@2.8.2</code>, <code>POST /api/mcp</code>, <code>dkp-mcp</code> e chiavi <code>dkp_live_...</code>.
             </p>
           </div>
 
           <div class="bg-[#020420] border border-emerald-500/30 rounded-xl p-4 space-y-2">
-            <div class="text-xs font-mono font-extrabold text-emerald-400">Q2 2027 &bull; DKP VISION 3.0 (AUTONOMOUS ECOSYSTEM)</div>
+            <div class="text-xs font-mono font-extrabold text-emerald-400">Q2 2027 &bull; DKP VISION 3.0</div>
             <p class="text-xs text-slate-300 leading-relaxed m-0">
-              Piattaforma <strong>autonoma, auto-manutenente e auto-protetta</strong>: auto-aggiornamento continuo dei contenuti tecnici, difesa attiva zero-trust e verifica crittografica end-to-end sotto governance <code>BEMYAGENT.md</code>.
+              Evoluzione verso una piattaforma <strong>autonoma, auto-manutenente e auto-protetta</strong>: verifica continua dei contenuti tecnici, difesa attiva zero-trust e attestazione crittografica end-to-end sotto governance <code>BEMYAGENT.md</code>.
+            </p>
+          </div>
+
+          <div class="bg-[#020420] border border-violet-500/30 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-mono font-extrabold text-violet-300">H2 2027 &bull; PGVECTOR &amp; ENTERPRISE SCALE</div>
+            <p class="text-xs text-slate-300 leading-relaxed m-0">
+              Attivazione progressiva della ricerca ibrida <strong><code>pgvector</code></strong> su <strong>Sentinel GraphRAG</strong>, ampliamento dei workflow MCP certificati e integrazioni CI/CD multi-repository tramite <code>@devkernelpulse/cli</code>.
             </p>
           </div>
         </div>
@@ -221,12 +253,12 @@ const changelogV26 = [
         </div>
       </div>
     </div>
-	<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
-	<DkpAdsWidget
-             placement="feedInline"
-              layout="horizontal"
-              :limit="3"
-              :show-advertise-link="true"
-           />   
+    <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+    <DkpAdsWidget
+      placement="feedInline"
+      layout="horizontal"
+      :limit="3"
+      :show-advertise-link="true"
+    />
   </DkpLayout>
 </template>

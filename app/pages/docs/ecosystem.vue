@@ -12,8 +12,8 @@ const sections = [
   { id: 'moduli', title: '05. Albero Gerarchico Nodi' },
   { id: 'cli-toolkit', title: '06. Admin Control Center & Audit' },
   { id: 'gamification', title: '07. Gamification & XP System' },
-  { id: 'sdk-shop', title: '08. SDK v2.8.1, OpenUI & Shop' },
-  { id: 'vision-3', title: '09. Kernel 2.7 Next (Ruflo) & Vision 3.0' }
+  { id: 'sdk-shop', title: '08. SDK/CLI v2.8.2 (MIT), MCP & Shop' },
+  { id: 'vision-3', title: '09. Roadmap 2027 (Ruflo) & Vision 3.0' }
 ]
 
 function scrollToSection(id: string) {
@@ -25,8 +25,8 @@ function scrollToSection(id: string) {
 }
 
 useDkpSeo({
-  title: 'Ecosystem Docs v2.8.0-PURE-SQL-NEXT - DevKernelPulse',
-  description: "Documentazione tecnica DevKernelPulse v2.8 Pure SQL: DocKeeper, ArchGuard, AI Nexus Safe-Diff, Audit Ledger SHA-256 e nodi forum.",
+  title: 'Ecosystem Docs (Kernel v2.8 / SDK & CLI v2.8.2 MIT) - DevKernelPulse',
+  description: 'Documentazione tecnica DevKernelPulse: architettura Nuxt 4 Pure SQL, DocKeeper, ArchGuard, server MCP (/api/mcp), SDK/CLI v2.8.2 (MIT) e Roadmap 2027.',
   type: 'website',
   canonicalPath: '/docs/ecosystem'
 })
@@ -35,14 +35,14 @@ useDkpSeo({
 <template>
   <DkpLayout
     title="Docs - Ecosistema & BEMYAGENT"
-    subtitle="Standard v2.8.0-PURE-SQL-NEXT, Knowledge Dependabot, Blockchain Vault unificato e Talks Tree"
+    subtitle="Kernel v2.8.0-PURE-SQL-NEXT, pacchetti MIT v2.8.2, server MCP (/api/mcp) e Roadmap 2027"
     :hide-section-header="true"
     :show-sidebar-ads="true"
   >
     <div class="min-h-screen bg-[#020420] text-slate-100 px-4 sm:px-6 py-8 font-sans rounded-2xl">
       <div class="max-w-6xl mx-auto flex flex-col gap-6">
 
-        <!-- BARRA NAVIGAZIONE ORIZZONTALE DOCS (EX SIDEBAR) -->
+        <!-- BARRA NAVIGAZIONE ORIZZONTALE DOCS -->
         <div class="w-full bg-[#090d16] border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-xl">
           <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
             <div class="flex flex-wrap items-center gap-2.5">
@@ -50,7 +50,7 @@ useDkpSeo({
                 DKP DOCS
               </span>
               <h3 class="text-white font-bold text-base sm:text-lg m-0 font-sans">
-                Ecosistema v2.8.0-PURE-SQL-NEXT
+                Ecosistema v2.8.0-PURE-SQL-NEXT &bull; v2.8.2 (MIT)
               </h3>
             </div>
 
@@ -65,7 +65,7 @@ useDkpSeo({
                 to="/docs/api"
                 class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-mono font-extrabold text-xs py-2 px-3.5 rounded-xl transition-all shadow-md no-underline"
               >
-                Documentazione API &rarr;
+                Docs API &amp; MCP &rarr;
               </NuxtLink>
             </div>
           </div>
@@ -94,13 +94,13 @@ useDkpSeo({
           <!-- HERO DOCS -->
           <header class="bg-[#090d16] border border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col gap-3 shadow-xl">
             <div class="text-xs font-mono font-semibold text-sky-400">
-              Docs / Ecosistema, Knowledge Dependabot, Vault Unificato &amp; Architettura v2.8.0-PURE-SQL-NEXT
+              Docs / Ecosistema, Knowledge Dependabot, MCP Server, Vault Unificato &amp; Roadmap 2027
             </div>
             <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-sans m-0">
               DevKernelPulse Knowledge Base
             </h1>
             <p class="text-xs sm:text-sm text-slate-400 leading-relaxed font-sans m-0">
-              Guida architetturale completa a <strong class="text-white">DKP Kernel v2.8.0-PURE-SQL-NEXT</strong>: design system unificato tra Home, User Dashboard e Admin Control Center, <strong class="text-purple-400">DKP Ai Nexus© Safe-Diff Engine</strong>, <strong class="text-sky-400">Albero Gerarchico Nodi &amp; Sub-Nodi</strong> e <strong class="text-emerald-400">Blockchain Vault Ledger</strong> unificato.
+              Guida architetturale completa a <strong class="text-white">DKP Kernel v2.8.0-PURE-SQL-NEXT</strong> e ai pacchetti open-core <strong class="text-cyan-300">v2.8.2 (MIT)</strong>: <strong class="text-purple-400">DKP Ai Nexus© Safe-Diff Engine</strong>, <strong class="text-sky-400">Albero Gerarchico Nodi &amp; Sub-Nodi</strong>, server remoto <strong class="text-violet-300">MCP dual-era (<code>/api/mcp</code>)</strong> e <strong class="text-emerald-400">Blockchain Vault Ledger</strong> unificato.
             </p>
           </header>
 
@@ -110,7 +110,7 @@ useDkpSeo({
               01. Architettura di Sistema DKP v2.8.0-PURE-SQL-NEXT
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">
-              <strong class="text-white">DevKernelPulse (DKP)</strong> opera su un motore reattivo Pure SQL ad alte prestazioni alimentato da <strong class="text-emerald-400">Nuxt / Vue 3 + Nitro</strong>, database serverless <strong class="text-sky-400">Neon PostgreSQL</strong> con query SQL parametrizzate e container stateless su <strong class="text-white">GCP Cloud Run</strong>.
+              <strong class="text-white">DevKernelPulse (DKP)</strong> opera su un motore reattivo Pure SQL ad alte prestazioni alimentato da <strong class="text-emerald-400">Nuxt 4 (Vue 3) + Nitro Server Engine</strong>, database serverless <strong class="text-sky-400">Neon PostgreSQL</strong> con query SQL parametrizzate e container stateless su <strong class="text-white">GCP Cloud Run</strong>.
             </p>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 auto-rows-fr">
@@ -244,48 +244,48 @@ useDkpSeo({
               </p>
             </section>
 
-            <!-- SEZIONE 8: SDK v2.8.1, SENTINEL SCAN, OPENUI STUDIO & SHOP -->
+            <!-- SEZIONE 8: SDK/CLI v2.8.2 (MIT), MCP SERVER & SHOP -->
             <section id="sdk-shop" class="lg:col-span-7 h-full bg-[#090d16] border border-cyan-500/35 rounded-2xl p-6 flex flex-col gap-4 shadow-xl">
               <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
                 <h2 class="text-lg font-bold text-white font-sans m-0">
-                  08. @devkernelpulse/sdk v2.8.1, Sentinel Scan &amp; Shop Stripe
+                  08. SDK/CLI v2.8.2 (MIT), MCP Server &amp; Shop Stripe
                 </h2>
                 <span class="bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 font-mono text-[10px] font-black px-2.5 py-1 rounded-full">
-                  SDK v2.8.1 + STRIPE v2.8
+                  v2.8.2 MIT + MCP
                 </span>
               </div>
               <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">
-                L'ecosistema espone i moduli ufficiali di <code class="text-emerald-400 font-mono">@devkernelpulse/sdk v2.8.1</code> (<code class="text-cyan-300">dkp.sentinel</code>, <code class="text-cyan-300">dkp.openui</code>, <code class="text-cyan-300">dkp.vault</code>, <code class="text-cyan-300">dkp.ai</code>, <code class="text-cyan-300">dkp.blog</code>), la certificazione <strong class="text-white">Scan Attestation SHA-256</strong> su <NuxtLink to="/nodes/n/blockchain-vault" class="text-emerald-400 underline">n/blockchain-vault</NuxtLink> e il gateway <NuxtLink to="/shop" class="text-purple-300 underline">DKP Shop &amp; Stripe</NuxtLink> per chiavi SaaS <code class="text-emerald-400 font-mono">dkp_live_...</code>, pacchetti crediti Vault e campagne Ads (Visualizzazioni, Click, Ibrido).
+                I client open-core sotto licenza <strong>MIT</strong> (<code class="text-slate-200">sdk/LICENSE</code>, <code class="text-slate-200">cli/LICENSE</code>, separati dal file <code class="text-slate-200">LICENSE</code> del core) comprendono <code class="text-emerald-400 font-mono">@devkernelpulse/sdk@2.8.2</code> (<code class="text-cyan-300">dkp.sentinel</code>, <code class="text-cyan-300">dkp.openui</code>, <code class="text-cyan-300">dkp.vault</code>, <code class="text-cyan-300">dkp.ai</code>, <code class="text-cyan-300">dkp.blog</code>) e <code class="text-emerald-400 font-mono">@devkernelpulse/cli@2.8.2</code> (binari <code class="text-cyan-300">dkp</code> e proxy stdio hardened <code class="text-cyan-300">dkp-mcp</code>, Node &gt;= 18.0.0). Il server remoto <code class="text-violet-300 font-mono">POST /api/mcp</code> (<code class="text-slate-200">Authorization: Bearer dkp_live_...</code>) supporta le revisioni <code class="text-slate-200">2026-07-28</code> (header <code class="text-slate-200">MCP-Protocol-Version</code>, <code class="text-slate-200">Mcp-Method</code>, <code class="text-slate-200">Mcp-Name</code>) e <code class="text-slate-200">2025-11-25</code> con i tool <code class="text-violet-300">sentinel_scan_code</code> e <code class="text-violet-300">sentinel_graphrag_audit</code>. Chiavi SaaS, Vault Packs e Ads tramite <NuxtLink to="/shop" class="text-purple-300 underline">DKP Shop &amp; Stripe</NuxtLink>.
               </p>
             </section>
 
           </div>
 
-          <!-- SEZIONE 9: KERNEL 2.7 NEXT (RUFLO) & VISION 3.0 -->
+          <!-- SEZIONE 9: ROADMAP 2027 (RUFLO) & VISION 3.0 -->
           <section id="vision-3" class="bg-[#090d16] border border-violet-500/40 rounded-2xl p-6 sm:p-8 flex flex-col gap-5 shadow-xl">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
               <h2 class="text-xl font-bold text-white font-sans m-0">
-                09. Kernel 2.7 Next (Ruflo Integration) &amp; Vision 3.0
+                09. Roadmap 2027 (Ruflo Integration) &amp; Vision 3.0
               </h2>
               <span class="bg-violet-500/15 text-violet-300 border border-violet-500/40 font-mono text-[10px] font-black px-2.5 py-1 rounded-full">
-                Q1 2027 &bull; VISION 3.0
+                2027 &bull; VISION 3.0
               </span>
             </div>
 
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans m-0">
-              Con <strong class="text-cyan-300">DKP Kernel 2.7 Next</strong> (Q1 2027), DevKernelPulse adotta un layer di <strong>Orchestrazione AI Nativa</strong> ispirato a <strong class="text-white">Ruflo</strong> (TypeScript Multi-Agent Swarm) per coordinare in parallelo gli agenti specializzati <code class="text-amber-300 font-mono">DocKeeper</code>, <code class="text-violet-300 font-mono">ArchGuard</code> e <code class="text-cyan-300 font-mono">SecuritySentinel</code> tramite <code class="text-emerald-400 font-mono">@devkernelpulse/sdk</code> e chiavi <code class="text-emerald-400 font-mono">dkp_live_...</code>. Questo pone le basi per la <strong class="text-emerald-400">Vision 3.0</strong>: una piattaforma <strong>autonoma, auto-manutenente e auto-protetta</strong> governata dal contratto <code class="text-amber-300 font-mono">BEMYAGENT.md</code>.
+              Nel <strong>2027</strong> (a partire da Q1 2027 sopra la base <code class="text-emerald-400 font-mono">v2.8.0-PURE-SQL-NEXT</code> e pacchetti <code class="text-cyan-300 font-mono">v2.8.2</code>), DevKernelPulse evolve verso un layer di <strong>Orchestrazione AI Nativa</strong> ispirato a <strong class="text-white">Ruflo</strong> (TypeScript Multi-Agent Swarm) per coordinare in parallelo <code class="text-amber-300 font-mono">DocKeeper</code>, <code class="text-violet-300 font-mono">ArchGuard</code> e <code class="text-cyan-300 font-mono">SecuritySentinel</code> tramite <code class="text-emerald-400 font-mono">@devkernelpulse/sdk@2.8.2</code>, <code class="text-violet-300 font-mono">POST /api/mcp</code> e chiavi <code class="text-emerald-400 font-mono">dkp_live_...</code>. L'obiettivo <strong>Q2 2027 (Vision 3.0)</strong> è una piattaforma <strong>autonoma, auto-manutenente e auto-protetta</strong> governata da <code class="text-amber-300 font-mono">BEMYAGENT.md</code>, seguita in <strong>H2 2027</strong> dall'espansione <code>pgvector</code> su Sentinel GraphRAG e dai workflow MCP multi-repository.
             </p>
           </section>
 
         </main>
       </div>
     </div>
-<!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
+    <!-- CIRCUITO DKP ADS + ACQUISTA SPAZIO (ORIZZONTALE) -->
     <DkpAdsWidget
       placement="feedInline"
       layout="horizontal"
       :limit="3"
       :show-advertise-link="true"
     />
-</DkpLayout>
+  </DkpLayout>
 </template>

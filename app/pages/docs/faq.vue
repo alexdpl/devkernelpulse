@@ -100,14 +100,14 @@ const faqData: FaqCategory[] = [
 ]
 
 faqData.push({
-  title: 'Kernel 2.7 Next (Ruflo Integration) & Vision 3.0',
+  title: 'Roadmap 2027 (Ruflo Integration), MCP Server & Vision 3.0',
   accentText: 'text-cyan-300',
   accentBorder: 'border-cyan-500/30',
   items: [
     {
-      id: 'ruflo-1',
-      question: 'Cosa prevede la Ruflo Integration nel DKP Kernel 2.7 Next (Q1 2027)?',
-      answer: 'Ruflo fornisce l\'architettura di orchestrazione multi-agente in TypeScript per coordinare lo sciame del Sentinel Network (DocKeeper, ArchGuard e SecuritySentinel) con consenso deterministico, isolamento RBAC BEMYAGENT.md e comunicazione autenticata tramite @devkernelpulse/sdk e chiavi dkp_live_...'
+      id: 'mcp-1', question: 'Come funziona il server remoto MCP (/api/mcp) con v2.8.2?', answer: 'POST /api/mcp (JSON-RPC 2.0, Bearer dkp_live_...) supporta le revisioni 2026-07-28 e 2025-11-25 esponendo sentinel_scan_code e sentinel_graphrag_audit, utilizzabile anche via proxy stdio dkp-mcp (@devkernelpulse/cli@2.8.2, MIT).' }, { id: 'ruflo-1',
+      question: 'Cosa prevede la Ruflo Integration nella Roadmap 2027 (Q1 2027)?',
+      answer: 'Ruflo fornisce l\'architettura di orchestrazione multi-agente in TypeScript per coordinare lo sciame del Sentinel Network (DocKeeper, ArchGuard e SecuritySentinel) con consenso deterministico, isolamento RBAC BEMYAGENT.md e comunicazione autenticata tramite @devkernelpulse/sdk@2.8.2 (MIT), POST /api/mcp, proxy dkp-mcp e chiavi dkp_live_...'
     },
     {
       id: 'ruflo-2',

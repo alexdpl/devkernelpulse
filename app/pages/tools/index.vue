@@ -68,7 +68,7 @@ const developerToolsCatalog = [
     badge: 'SHA-256 VAULT',
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
     title: 'Proof of Code Vault',
-    desc: 'Genera impronte crittografiche SHA-256, verifica l integrita dei sorgenti e certifica snippet su Pure SQL.'
+    desc: 'Genera impronte crittografiche SHA-256, verifica l'integrità dei sorgenti e certifica snippet su Pure SQL.'
   },
   {
     to: '/tools/openui-studio',
@@ -100,7 +100,7 @@ const developerToolsCatalog = [
     badge: 'SENTINEL SAST',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
     title: 'AI Code Scanner',
-    desc: 'Scansione statica e analisi di sicurezza su frammenti di codice, vulnerabilita comuni e secret leak.'
+    desc: 'Scansione statica e analisi di sicurezza su frammenti di codice, vulnerabilità comuni e secret leak.'
   },
   {
     to: '/tools/cli-toolkit',
@@ -108,7 +108,7 @@ const developerToolsCatalog = [
     badge: 'CLI & API',
     badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/40',
     title: 'CLI & Gateway Toolkit',
-    desc: 'Generatori di comandi CLI, configurazioni API Bearer Token e automazioni per pipeline CI/CD.'
+    desc: 'Pacchetto @devkernelpulse/cli@2.8.2 (MIT): comandi dkp (status, scan, notarize) e proxy stdio dkp-mcp per POST /api/mcp.'
   }
 ]
 
@@ -123,7 +123,7 @@ const developerToolsCatalog = [
     <!-- HERO SECTION VETRINA + 4 CARD + 3 METRICHE KPI -->
     <section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-4 text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dkp-card border border-dkp-border font-mono text-xs text-dkp-accent font-bold mb-6 card-glow">
-        <span>DEVKERNELPULSE PRO V2.8.0 | Ruflo Swarm &amp; BEMYAGENT.md | PURE SQL &amp; SHA-256 VAULT</span>
+        <span>KERNEL v2.8.0-PURE-SQL-NEXT | PACKAGES v2.8.2 (MIT) | MCP /api/mcp &amp; BEMYAGENT.md</span>
       </div>
 
       <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-tight m-0 mb-5">
@@ -169,7 +169,7 @@ const developerToolsCatalog = [
           </div>
           <div>
             <div class="text-2xl sm:text-3xl font-extrabold text-white font-mono">SHA-256</div>
-            <div class="text-[11px] font-mono text-slate-300 uppercase tracking-wider">LINEE CODICE NOTARIZZATE</div>
+            <div class="text-[11px] font-mono text-slate-300 uppercase tracking-wider">INTEGRIT&Agrave; VAULT &amp; ATTESTAZIONI</div>
           </div>
         </div>
 
@@ -179,7 +179,7 @@ const developerToolsCatalog = [
           </div>
           <div>
             <div class="text-2xl sm:text-3xl font-extrabold text-white font-mono">1.000 Free</div>
-            <div class="text-[11px] font-mono text-slate-300 uppercase tracking-wider">BOUNTIES RISOLTE ($PULSE)</div>
+            <div class="text-[11px] font-mono text-slate-300 uppercase tracking-wider">RICHIESTE API FREE / MESE</div>
           </div>
         </div>
 
@@ -257,7 +257,7 @@ const developerToolsCatalog = [
           </div>
           <NuxtLink
             to="/tools/nexus-api-explorer"
-            class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-cyan-300-400 text-slate-950 font-mono text-xs font-extrabold no-underline text-center shrink-0 hover:brightness-110 transition-all"
+            class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-cyan-300 text-slate-950 font-mono text-xs font-extrabold no-underline text-center shrink-0 hover:brightness-110 transition-all"
           >
             🚀 Lancia Nexus Explorer &rarr;
           </NuxtLink>

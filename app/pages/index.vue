@@ -68,7 +68,7 @@ const heroCards = [
     badge: 'COMMUNITY & XP',
     badgeClass: 'bg-violet-500/15 text-violet-300 border-violet-500/35',
     title: 'DKP Talks & XP Wallet',
-    desc: 'Nodi tecnici, guide pratici e crediti XP spendibili nello Shop per piani API e campagne.'
+    desc: 'Nodi tecnici, guide pratiche e crediti XP spendibili nello Shop per piani API e campagne.'
   }
 ]
 </script>
@@ -188,7 +188,7 @@ const heroCards = [
         </div>
 
         <NuxtLink to="/docs/api" class="font-mono text-[11px] text-slate-400 hover:text-white no-underline shrink-0">
-          DKP Kernel v2.8.0 &middot; Docs API &rarr;
+          Kernel v2.8 &middot; v2.8.2 (MIT) &amp; MCP &rarr;
         </NuxtLink>
       </div>
     </section>

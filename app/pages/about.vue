@@ -64,7 +64,7 @@ useDkpSeo({
                 <div class="text-slate-400 mt-1">Query parametrizzate dirette su Neon PostgreSQL serverless senza overhead ORM.</div>
               </div>
               <div class="bg-[#020420] border border-slate-800 rounded-2xl p-4">
-                <div class="text-cyan-400 font-extrabold text-lg">SDK v2.8.1</div>
+                <div class="text-cyan-400 font-extrabold text-lg">SDK/CLI v2.8.2</div>
                 <div class="text-slate-400 mt-1">Client tipizzato e Nexus API Explorer© per integrare DKP in qualsiasi pipeline CI/CD.</div>
               </div>
               <div class="bg-[#020420] border border-slate-800 rounded-2xl p-4">
@@ -89,7 +89,7 @@ useDkpSeo({
                 </div>
                 <strong class="text-base sm:text-lg text-white font-extrabold">DKP Kernel v2.8.0 Pure SQL</strong>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed m-0">
-                  La base solida e scalabile del sistema: architettura Nuxt + Nitro su Google Cloud Run con SQL esplicito su NeonDB, sitemap dinamica in tempo reale, caching granulare e latenze sub-50ms.
+                  La base solida e scalabile del sistema: architettura Nuxt 4 + Nitro su Google Cloud Run con SQL esplicito su NeonDB, sitemap dinamica in tempo reale, caching granulare e latenze sub-50ms.
                 </p>
               </div>
 
@@ -161,10 +161,10 @@ useDkpSeo({
               </NuxtLink>
             </div>
             <h2 class="text-lg sm:text-2xl font-extrabold text-white m-0">
-              Verso DKP Kernel 2.7 Next (Ruflo Swarm) &amp; Vision 3.0
+              Verso Ruflo Swarm (Q1 2027) &amp; Vision 3.0
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
-              Il prossimo salto architetturale trasforma DevKernelPulse da piattaforma collaborativa a <strong class="text-violet-300">Orchestratore di Intelligenza Nativa</strong>: con il <strong class="text-white">DKP Kernel 2.7 Next</strong> integreremo il motore multi-agente TypeScript <strong class="text-cyan-300">Ruflo</strong> nel cuore del Sentinel Network©, aprendo la strada alla <strong class="text-emerald-400">Vision 3.0</strong>: una piattaforma autonoma, auto-manutenente e auto-protetta.
+              Il prossimo salto architetturale trasforma DevKernelPulse da piattaforma collaborativa a <strong class="text-violet-300">Orchestratore di Intelligenza Nativa</strong>: con la <strong class="text-white">Roadmap 2027</strong> (sopra <code>v2.8.0-PURE-SQL-NEXT</code> e pacchetti <code>v2.8.2</code>) integreremo il motore multi-agente TypeScript <strong class="text-cyan-300">Ruflo</strong> nel cuore del Sentinel Network©, aprendo la strada alla <strong class="text-emerald-400">Vision 3.0</strong>: una piattaforma autonoma, auto-manutenente e auto-protetta.
             </p>
           </section>
 
@@ -175,11 +175,11 @@ useDkpSeo({
               <span>Risorse per Sviluppatori</span>
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
-              Integra DevKernelPulse nei tuoi workflow, automazioni e agenti AI utilizzando la nostra documentazione ufficiale e la SDK v2.8.1:
+              Integra DevKernelPulse nei tuoi workflow, automazioni e agenti AI utilizzando la nostra documentazione ufficiale, il server MCP (<code>/api/mcp</code>) e SDK/CLI v2.8.2 (MIT):
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 font-mono text-xs">
               <NuxtLink to="/docs/sdk" class="bg-[#020420] border border-emerald-500/40 hover:bg-emerald-500/10 rounded-2xl p-4 flex flex-col gap-1.5 no-underline transition-all">
-                <span class="text-emerald-400 font-extrabold text-sm">DKP SDK v2.8.1 &rarr;</span>
+                <span class="text-emerald-400 font-extrabold text-sm">DKP SDK/CLI v2.8.2 (MIT) &rarr;</span>
                 <span class="text-slate-400">Client ufficiale TypeScript/Node per pubblicare thread, leggere feed e verificare hash Vault.</span>
               </NuxtLink>
               <NuxtLink to="/docs" class="bg-[#020420] border border-sky-500/40 hover:bg-sky-500/10 rounded-2xl p-4 flex flex-col gap-1.5 no-underline transition-all">
@@ -188,7 +188,7 @@ useDkpSeo({
               </NuxtLink>
               <NuxtLink to="/tools/nexus-api-explorer" class="bg-[#020420] border border-cyan-500/40 hover:bg-cyan-500/10 rounded-2xl p-4 flex flex-col gap-1.5 no-underline transition-all">
                 <span class="text-cyan-300 font-extrabold text-sm">Nexus API Explorer© &rarr;</span>
-                <span class="text-slate-400">Console interattiva autenticata per testare gli endpoint REST v2.8.0 in tempo reale.</span>
+                <span class="text-slate-400">Console interattiva autenticata per testare gli endpoint REST v2.8 e MCP (/api/mcp) in tempo reale.</span>
               </NuxtLink>
             </div>
           </section>

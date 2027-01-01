@@ -1,4 +1,4 @@
-<!-- app/components/DkpRoadmapProgress.vue -->
+<!-- app/components/RoadmapProgress.vue -->
 <script setup lang="ts">
 import { computed } from 'vue'
 
@@ -11,16 +11,16 @@ const props = withDefaults(
   }
 )
 
-const { data: roadmap } = await useFetch<{ overallCompletion?: number }>('/api/roadmap', {
+const { data: roadmap } = await useFetch<{ overallCompletion?: number; completion?: number }>('/api/roadmap', {
   key: 'dkp-roadmap-progress',
-  default: () => ({ overallCompletion: 74 })
+  default: () => ({ overallCompletion: 74, completion: 74 })
 })
 
 const pct = computed(() => {
   if (typeof props.completion === 'number' && !Number.isNaN(props.completion)) {
     return Math.max(0, Math.min(100, Math.round(props.completion)))
   }
-  const apiVal = roadmap.value?.overallCompletion
+  const apiVal = roadmap.value?.overallCompletion ?? roadmap.value?.completion
   return typeof apiVal === 'number' && !Number.isNaN(apiVal)
     ? Math.max(0, Math.min(100, Math.round(apiVal)))
     : 74
@@ -28,10 +28,10 @@ const pct = computed(() => {
 </script>
 
 <template>
-  <section class="dkp-progress-widget font-sans" aria-label="Avanzamento ecosistema DKP v2.8.0-PURE-SQL-NEXT">
+  <section class="dkp-progress-widget font-sans" aria-label="Avanzamento Roadmap 2027 ecosistema DKP">
     <div class="row">
       <span class="label">🚀 Ecosistema DKP <span class="version-tag font-mono">v2.8.0-PURE-SQL-NEXT</span></span>
-      <NuxtLink to="/roadmap" class="pct font-mono">{{ pct }}%</NuxtLink>
+      <NuxtLink to="/roadmap" class="pct font-mono" title="Apri Roadmap 2027">{{ pct }}%</NuxtLink>
     </div>
     <div
       class="track"
