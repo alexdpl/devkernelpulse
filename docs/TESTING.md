@@ -1,41 +1,62 @@
-# 🧪 Guida al Testing: Vitest & Playwright (DKP Kernel v2.8.0-PURE-SQL-NEXT)
-In **DevKernelPulse** (==DKP Kernel v2.8.0-PURE-SQL-NEXT==) le suite di test unitarie, di componente ed **End-to-End** sono *isolate* e *integrat*e nei **Quality Gates CI/CD**.
+# Testing & Verification Guide (v2.8.1)
 
-## ⚡ 1. Unit & Component Tests (Vitest)
-La configurazione **Vitest** gestisce sia i test unitari trasversali (`tests/unit/`) sia i componenti **Nuxt** (`tests/nuxt/`).
+Verification suite covering the DevKernelPulse core platform (`v2.8.0-PURE-SQL-NEXT`), CLI/stdio proxy (`@devkernelpulse/cli@2.8.1`), and dual-era MCP server (`/api/mcp`).
 
-- Esecuzione completa:
-```bash
-pnpm exec vitest run --passWithNoTests
+---
+
+## 1. Automated Unit & Contract Tests
+
+* `tests/unit/mcp-contract.spec.ts` — Verifies the dual-era MCP contract, strict schema validation, headers, and error codes.
+* CI verification runs automatically via `.github/workflows/ci.yml`, alongside CodeQL (`codeql.yml`), Gitleaks (`secret-scanning.yml`), and dependency audits (`npm-audit.yml`).
+
+---
+
+## 2. MCP & CLI End-to-End Smoke Suite
+
+When running the local smoke harness (`mcp-smoke.mjs` against staging/local or production), it validates three layers:
+
+1. **CLI Guardrails (offline)**
+   * `dkp-mcp` refuses to start without `DKP_API_KEY`
+   * `dkp-mcp` and `dkp` refuse insecure external HTTP hosts (e.g., `http://evil.example`)
+   * `dkp-mcp` and `dkp` refuse unauthorized custom HTTPS hosts without explicit opt-in
+2. **HTTP Dual-Era Contract (`/api/mcp`)**
+   * `2026-07-28` `server/discover` and `tools/list` (both `sentinel_scan_code` and `sentinel_graphrag_audit`)
+   * Missing or revoked `Authorization` header returns `401`
+   * Unauthorized `Origin` returns `403`; wrong `Content-Type` returns `415`
+   * Unsupported protocol version returns `400` / `-32002`
+   * Missing `Mcp-Method` or mismatched `Mcp-Name` returns `400` / `-32600`
+   * Legacy `initialize` rejected under `2026-07-28` (`400` / `-32601`), accepted under `2025-11-25` (`200`)
+   * Notification without `id` returns `202` with empty body
+   * `sentinel_scan_code` (`useAi=false`) returns read-only SHA-256 evidence
+   * `.strict()` rejects extra properties and invalid `topK=999` with `-32602` **without consuming monthly quota**
+   * `sentinel_graphrag_audit` reads `dkp_public` with zero Vault writes and sets `telemetryRecorded=false` on cache hit
+3. **Stdio Proxy (`cli/dkp-mcp.mjs`)**
+   * Exits cleanly (`exit code 0`), keeps notifications silent, preserves exact NDJSON framing/order across modern and legacy eras, and returns `-32700` on malformed JSON.
+
+---
+
+## 3. Running Production Verification Safely
+
+```powershell
+# Remove localhost/custom-host overrides when targeting production
+Remove-Item Env:DKP_MCP_ALLOW_LOCALHOST, Env:DKP_MCP_ALLOW_CUSTOM_HOST -ErrorAction SilentlyContinue
+$env:DKP_MCP_URL = "https://devkernelpulse.org/api/mcp"
+$env:DKP_API_KEY = "dkp_live_YOUR_NON_ADMIN_TEST_KEY"
+$env:DKP_REVOKED_API_KEY = "dkp_live_YOUR_REVOKED_KEY"
+node local.dialog\mcp-smoke.mjs
+Remove-Item Env:DKP_API_KEY, Env:DKP_REVOKED_API_KEY -ErrorAction SilentlyContinue
 ```
-- Esecuzione in watch mode durante lo sviluppo:
+
+> Never commit API keys or paste live `dkp_live_...` tokens into logs, issues, or pull requests. Always revoke temporary test keys after verification.
+
+---
+
+## 4. Quick Manual Checks
+
 ```bash
-pnpm exec vitest
+# Confirm MCP gate is enabled (expect HTTP 401, not 404)
+node -e "fetch('https://devkernelpulse.org/api/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>console.log(r.status))"
+
+# Confirm published CLI binaries execute cleanly
+npx --yes --package=@devkernelpulse/cli@2.8.1 dkp help
 ```
-## 🎭 2. End-to-End Browser Tests (Playwright)
-I test **E2E** verificano i flussi critici (navigazione feed, rendering Markdown/code blocks, Nodes e form WCAG 2.1 AA) in `tests/playwright/`.
-
-Esecuzione suite E2E:
-```bash
-pnpm exec playwright test
-```
-## 🛡️ 3. Quality Gates Pre-Deploy
-
-Prima di ogni **push** su **main** o *deploy* su ==Google Cloud Run== (`europe-west4`):
-```bash
-pnpm run build:sdk
-pnpm run build
-pnpm exec vitest run --passWithNoTests
-pnpm audit --prod --audit-level=high
-```
-
-<!-- DKP-NEXUS-V265 -->
-## ⚡ DKP Nexus API Explorer (Kernel v2.8.0 Pure SQL Next)
-
-Il **DKP Nexus API Explorer** (/tools/nexus-api-explorer) è il quarto pilastro SaaS di **DevKernelPulse**, affiancato a **Sentinel Scan**, **Proof-of-Code Vault SHA-256**, **OpenUI Studio** e **Mail Nexus**:
-
-- **Sentinel Pre-Flight Guard:** Ispeziona ogni richiesta HTTP prima dell'invio bloccando vettori **SQL Injection**, **XSS**, **SSRF** verso reti interne/cloud metadata (169.254.169.254) e chiavi API esposte in query string.
-- **Smart OpenAPI 3.1 Generator (BEMYAGENT.md):** Inferisce automaticamente schemi JSON, formati (uuid, date-time, uri) e specifiche OpenAPI 3.1 dalle risposte reali testate.
-- **AI Auto-Healing Engine:** Analizza errori 400, 401, 404 e 422 confrontandoli con lo storico 200 OK (
-exus_request_history) e propone patch JSON/URL applicabili con un click.
-- **Encrypted Team Workspaces:** Sincronizza collection e variabili d'ambiente (dkp_live_...) cifrate lato client con **WebCrypto AES-GCM-256** su **Neon PostgreSQL** (europe-west4).

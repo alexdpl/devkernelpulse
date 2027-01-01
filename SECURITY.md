@@ -1,9 +1,29 @@
-# Security Policy - DevKernelPulse (DKP Kernel v2.6-PURE-SQL)
+# Security Policy
 
-## CI/CD Security Controls
-- **Gitleaks**: Secret scanning configured via `.gitleaks.toml`.
-- **CodeQL**: `security-extended` analysis for `javascript-typescript` via `.github/codeql-config.yml`.
-- **Dependency Audit**: `pnpm audit --prod --audit-level=high` enforces zero High/Critical runtime vulnerabilities (legacy packages `update`, `defaults-deep`, `set-value`, `yargs-parser` removed; residual dev-only transitive advisories in `drizzle-kit`/`tailwindcss`/`test-utils` accepted with local patch in `patches/braces@3.0.3.patch`).
+## Reporting a Vulnerability
 
-## Responsible Disclosure
-Report security issues privately to **security@devkernelpulse.org**.
+If you discover a security vulnerability in DevKernelPulse (`devkernelpulse.org`), `/api/mcp`, `@devkernelpulse/sdk`, or `@devkernelpulse/cli`, **please report it privately — do not open a public GitHub issue.**
+
+* **Email:** `security@devkernelpulse.org`
+* **Include:** Affected component/endpoint, clear reproduction steps (using only test/non-production accounts), expected vs. actual impact, and suggested remediation if available.
+
+We will acknowledge receipt and coordinate disclosure responsibly once a fix is verified and deployed.
+
+## Supported Versions
+
+| Component | Supported Version |
+| :--- | :--- |
+| Core platform (`alexdpl/devkernelpulse`) | `main` / `v2.8.x` |
+| `@devkernelpulse/sdk` | `2.8.1` |
+| `@devkernelpulse/cli` (`dkp`, `dkp-mcp`) | `2.8.1` *(upgrade from deprecated `2.8.0`)* |
+
+## Active Security Controls
+
+* **Automated scanning:** CodeQL SAST (`.github/workflows/codeql.yml`), Gitleaks secret scanning (`.github/workflows/secret-scanning.yml`), `npm-audit` dependency checks (`.github/workflows/npm-audit.yml`), and Dependabot updates.
+* **API & MCP hardening:** Bearer token verification against active key state, auth-failure rate throttling (`429`), fail-closed RPM limiting (`503` on DB failure), atomic monthly quotas, strict `Origin` / `Content-Type` validation, and `.strict()` JSON-RPC parameter validation.
+* **CLI & proxy hardening:** Blocks arbitrary insecure HTTP and unapproved custom HTTPS hosts by default, requires explicit opt-in flags for localhost/custom hosts, rejects unsafe redirects, and preserves NDJSON stdio isolation.
+* **Read-only MCP defaults:** `sentinel_scan_code` runs deterministic checks when `useAi=false` (only sending up to 6,000 chars to OpenRouter when `useAi=true`); `sentinel_graphrag_audit` runs read-only on `dkp_public` with zero Vault writes.
+
+## Key Hygiene
+
+Never paste or commit `dkp_live_...` keys in issues, pull requests, screenshots, or chat logs. If a key is ever exposed, revoke it immediately via the dashboard (`POST /api/user/keys/revoke`).

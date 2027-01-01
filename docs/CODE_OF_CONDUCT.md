@@ -1,17 +1,21 @@
-# DevKernelPulse (DKP) Ecosystem — Code of Conduct (v2.8.0-PURE-SQL-NEXT)
+# Code of Conduct
 
-- Respectful, constructive technical collaboration across Nodes (\
-/\), Blog, and repositories.
-- No spam, sybil/botting on Karma/Bounties, doxxing, or sharing real API secrets.
-- Responsible disclosure for DKP Kernel v2.8.0-PURE-SQL-NEXT: **security@devkernelpulse.org**.
+## Our Pledge
 
-<!-- DKP-NEXUS-V265 -->
-## ⚡ DKP Nexus API Explorer (Kernel v2.8.0 Pure SQL Next)
+We are committed to keeping the DevKernelPulse community (`alexdpl/devkernelpulse`, `devkernelpulse.org`, `@devkernelpulse/sdk`, and `@devkernelpulse/cli`) welcoming, respectful, and focused on engineering quality for everyone.
 
-Il **DKP Nexus API Explorer** (/tools/nexus-api-explorer) è il quarto pilastro SaaS di **DevKernelPulse**, affiancato a **Sentinel Scan**, **Proof-of-Code Vault SHA-256**, **OpenUI Studio** e **Mail Nexus**:
+## Expected Behavior
 
-- **Sentinel Pre-Flight Guard:** Ispeziona ogni richiesta HTTP prima dell'invio bloccando vettori **SQL Injection**, **XSS**, **SSRF** verso reti interne/cloud metadata (169.254.169.254) e chiavi API esposte in query string.
-- **Smart OpenAPI 3.1 Generator (BEMYAGENT.md):** Inferisce automaticamente schemi JSON, formati (uuid, date-time, uri) e specifiche OpenAPI 3.1 dalle risposte reali testate.
-- **AI Auto-Healing Engine:** Analizza errori 400, 401, 404 e 422 confrontandoli con lo storico 200 OK (
-exus_request_history) e propone patch JSON/URL applicabili con un click.
-- **Encrypted Team Workspaces:** Sincronizza collection e variabili d'ambiente (dkp_live_...) cifrate lato client con **WebCrypto AES-GCM-256** su **Neon PostgreSQL** (europe-west4).
+* Communicate clearly, constructively, and respectfully in issues, pull requests, and community channels.
+* Share reproducible details when reporting bugs or proposing API/MCP changes.
+* Respect security boundaries — never test vulnerabilities against other users' data or post live credentials/API keys publicly.
+
+## Unacceptable Behavior
+
+* Harassment, personal attacks, discriminatory language, or intimidation.
+* Publishing private information, secrets, or unauthorized vulnerability exploits.
+* Spam, abusive automated traffic, or intentional disruption of community infrastructure.
+
+## Enforcement & Contact
+
+Report conduct concerns privately to **`security@devkernelpulse.org`** with relevant links or context. Reports are reviewed promptly and confidentially.

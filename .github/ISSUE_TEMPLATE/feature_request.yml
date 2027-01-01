@@ -1,0 +1,29 @@
+name: Feature Request
+description: Propose a new feature or enhancement for DevKernelPulse.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - "@devkernelpulse/sdk"
+        - "@devkernelpulse/cli / dkp-mcp"
+        - "MCP Server (/api/mcp)"
+        - "Sentinel / GraphRAG"
+        - "Platform UI / Docs"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the API, CLI command, or workflow you would like to see.

@@ -1,80 +1,83 @@
-# 🛰️ Specifiche API & AI Tools (DKP Kernel v2.8.0-PURE-SQL-NEXT)
+# DevKernelPulse API Specification (v2.8.1)
 
-Documentazione degli endpoint pubblici e autenticati dell'infrastruttura **DevKernelPulse (DKP Kernel v2.8.0-PURE-SQL-NEXT)** su **Neon PostgreSQL (Pure SQL)** e **Google Cloud Run**.
+Overview of authentication, key management, rate limiting, and MCP endpoints for the DevKernelPulse production API (`https://devkernelpulse.org`).
 
-> **Nota architetturale:** Tutti gli endpoint legacy `/api/v2/` sono stati dismessi. Le API v2.8.0 utilizzano esclusivamente query SQL parametrizzate e supportano l'accesso programmatico tramite **`@devkernelpulse/sdk@1.2.0`**.
+* **Core platform release:** `v2.8.0-PURE-SQL-NEXT` (`HEAD 3e36ae9`)
+* **SDK & CLI release:** `2.8.1`
+* **Live MCP specification:** [`docs/MCP-SERVER.md`](MCP-SERVER.md)
 
 ---
 
-## 🔐 Autenticazione
+## Authentication
 
-Gli endpoint protetti e i tool AI/Sentinel accettano una chiave API `dkp_live_...` tramite header:
+Pass your API key on protected API and MCP endpoints using the Bearer scheme:
 
 ```http
-Authorization: Bearer dkp_live_test_example_placeholder
-# oppure
-x-api-key: dkp_live_test_example_placeholder
+Authorization: Bearer dkp_live_your_api_key_here
 ```
 
-#🤖 POST /api/tools/ai-scan & /api/tools/sentinel-scan
-Analizza un repository GitHub pubblico o uno snippet di codice combinando analisi statica SAST e audit AI Sentinel, generando un certificato notarile SHA-256 nel Proof-of-Code Vault.
+Keys are checked against:
 
-## 📥 Request Body (Repository Scan)
-```json
-{
-  "url": "https://github.com/alexdpl/devkernelpulse"
-}
-```
+* `api_keys` (user dashboard keys; `status = 'ACTIVE'`)
+* `dkp_api_keys` (gateway keys; `is_active = TRUE`)
 
-## 📥 Request Body (Sentinel Code & SAST Scan)
-
-```json
-{
-  "code": "export const getUser = (id: string) => sql`SELECT * FROM users WHERE id = ${id}`",
-  "language": "typescript",
-  "filename": "user.repo.ts",
-  "useAi": true
-}
-```
-
-## 📤 Response (200 OK)
-
-```json
-{
-  "success": true,
-  "audit": {
-    "grade": "A+",
-    "score": 98,
-    "findings": []
-  },
-  "vaultProof": {
-    "vaultHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "verified": true
-  }
-}
-```
-
-# 🎨 POST /api/openui/generate & /api/openui/notarize
-- POST /api/openui/generate: Genera interfacce Tailwind CSS in streaming SSE (dkp-coder, dkp-flash, dkp-pro).
-
-- POST /api/openui/notarize: Registra l'artefatto generato nel Vault rilasciando un certificato ProofOfSafetyCertificate.
-
-## 🔗 Endpoint Core Pure SQL (v2.8.0)
-
-| Metodo | Endpoint | Descrizione |
-|---|---|---|
-| `GET` | `/api/news` | Feed tech real-time aggregato con caching edge |
-| `GET/POST` | `/api/blog/posts` | Lettura e pubblicazione articoli editoriali notarizzati |
-| `GET` | `/api/nodes` | Albero gerarchico Nodi (`n/`) e Sub-nodi |
-| `GET` | `/api/vault/ledger` | Registro unificato delle prove crittografiche **SHA-256** |
-| `GET` |`/api/vault/verify`  | Verifica pubblica di integrità tramite `vaultHash` |
+Revoked or inactive keys are rejected immediately with `HTTP 401`.
 
 ---
 
-<!-- DKP-NEXUS-V265 -->
-### 🔌 Nexus API Explorer Endpoints (2.8.0 Pure SQL Next)
+## Rate Limits & Monthly Quotas
 
-- **POST /api/nexus/execute**: Proxy HTTP server-side (zero CORS) con analisi preventiva **Sentinel Network©**, calcolo latenza in ms, salvataggio telemetria su 
-exus_request_history, inferenza openApiSpec (3.1.0) e suggerimenti utoHealing.
-- **GET / POST /api/nexus/workspaces**: Recupera e sincronizza su Neon PostgreSQL (
-exus_workspaces) le collection API del team, le variabili d'ambiente cifrate in **AES-GCM-256** e lo storico delle ultime 25 richieste.
+Every metered response sets:
+
+| Header | Description |
+| :--- | :--- |
+| `X-RateLimit-Limit` | Per-minute limit for the key/tier |
+| `X-RateLimit-Remaining` | Remaining requests in the current window |
+| `X-RateLimit-Reset` | Window reset timestamp |
+| `X-RateLimit-Limit-Monthly` | Monthly request quota ceiling |
+
+Enforcement semantics (`5a599b8` / `3e36ae9`):
+
+* **Atomic monthly quota updates** prevent race conditions under concurrent requests.
+* **Fail-closed RPM limiting** returns `HTTP 503` if the backing database check fails.
+* **Auth-failure throttling** returns `HTTP 429` after repeated invalid API key attempts.
+* **MCP parameter validation errors (`-32602`)** do not consume monthly quota.
+
+> **Note:** Check exact per-tier free/pro monthly quota thresholds directly in your account dashboard and keep them synchronized with the repository About metadata before publishing external pricing tables.
+
+---
+
+## User API Key Management Endpoints
+
+Authenticated session routes used by the dashboard (`app/pages/user/dashboard.vue`, `app/pages/api-console.vue`, `app/components/user/UserApiConsole.vue`, `app/composables/useApiKeys.ts`):
+
+| Method | Path | Body / Query | Response / Notes |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/user/keys` | Authenticated session | Lists user API keys (`data`) |
+| `POST` | `/api/user/keys/generate` | `{ "name": "...", "role": "FREE" }` | Returns `success`, `keyData`, and one-time `rawApiKey` |
+| `POST` | `/api/user/keys/revoke` | `{ "id": <keyId> }` | Sets `status = 'REVOKED'` |
+
+*(Note: older `DELETE /api/user/keys` and `DELETE /api/user/keys/:id` routes do not exist; always use `POST /api/user/keys/revoke`.)*
+
+---
+
+## Model Context Protocol Endpoint
+
+* **`POST /api/mcp`** — Dual-era JSON-RPC 2.0 endpoint (`2026-07-28` and `2025-11-25`) guarded by `DKP_MCP_ENABLED=true`.
+* Tools exposed: `sentinel_scan_code`, `sentinel_graphrag_audit`.
+* Full contract, headers, error codes, and curl examples: [`docs/MCP-SERVER.md`](MCP-SERVER.md).
+
+---
+
+## Deprecated Endpoints
+
+* `submitSignal` — Returns `HTTP 410` (deprecated). Replace with the current Sentinel scan endpoints, `@devkernelpulse/sdk@2.8.1`, or `/api/mcp`.
+
+---
+
+## Related Documentation
+
+* [`docs/CLI_AND_SDK_V2.8.md`](CLI_AND_SDK_V2.8.md)
+* [`docs/ARCHITECTURE.md`](ARCHITECTURE.md)
+* [`sdk/README.md`](../sdk/README.md)
+* [`cli/README.md`](../cli/README.md)

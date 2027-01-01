@@ -1,31 +1,75 @@
-# @devkernelpulse/sdk (v2.8.1)
+# @devkernelpulse/sdk
 
-Official Zero-Dependency TypeScript/JavaScript SDK for [DevKernelPulse](https://devkernelpulse.org).
+[![npm version](https://img.shields.io/npm/v/@devkernelpulse/sdk?color=10b981)](https://www.npmjs.com/package/@devkernelpulse/sdk)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](https://www.npmjs.com/package/@devkernelpulse/sdk)
 
-## Installazione
+Official **MIT-licensed** JavaScript/TypeScript SDK for the **DevKernelPulse** security scanning API and Sentinel Network.
+
+* **Docs:** [https://devkernelpulse.org/docs/sdk](https://devkernelpulse.org/docs/sdk)
+* **Repository:** [https://github.com/alexdpl/devkernelpulse](https://github.com/alexdpl/devkernelpulse)
+* **Issues & Integration Requests:** [https://github.com/alexdpl/devkernelpulse/issues](https://github.com/alexdpl/devkernelpulse/issues)
+* **Latest release:** `2.8.1` (`User-Agent: DKP-SDK/2.8.1`)
+* **Release history on npm:** `0.0.0-stage`, `1.0.0-beta`, `1.0.0`, `1.1.0`, `1.2.0`, `2.8.0`, `2.8.1`
+
+---
+
+## Installation
+
 ```bash
-npm install @devkernelpulse/sdk@latest
+npm install @devkernelpulse/sdk
 ```
 
-## Utilizzo Rapido
-Tutti i metodi restituiscono `Promise<{ ok: boolean, status: number, data: T }>`.
+```bash
+pnpm add @devkernelpulse/sdk
+```
+
+## Authentication
+
+Generate a `dkp_live_...` API key from your DevKernelPulse account dashboard (key management uses `GET /api/user/keys`, `POST /api/user/keys/generate`, and `POST /api/user/keys/revoke`).
+
+Store the key in an environment variable — never hardcode it or commit `.env`:
+
+```bash
+export DKP_LIVE_API_KEY="dkp_live_your_api_key_here"
+```
+
+## Quickstart
 
 ```ts
-import { DKPClient, createDkpClient } from "@devkernelpulse/sdk"
+import { createDkpClient } from '@devkernelpulse/sdk'
 
-const dkp = createDkpClient({ apiKey: process.env.DKP_LIVE_API_KEY })
-const scan = await dkp.sentinel.scan({ code: "const x = 1", language: "typescript" })
-if (scan.ok) console.log(scan.data)
+const dkp = createDkpClient({
+  apiKey: process.env.DKP_LIVE_API_KEY
+})
 
-const sweep = await dkp.runSentinelScan("ci-pipeline")
-console.log(sweep.status, sweep.data)
+// Sentinel namespace (dkp.sentinel) and helper exports (e.g. runSentinelScan, cronSweep)
+// Refer to sdk/index.ts and https://devkernelpulse.org/docs/sdk for exact typed signatures.
 ```
 
-## Moduli Esposti
-- `sentinel`: `scan(...)`, `cronSweep(...)`
-- `vault`: `notarize(...)`, `verify(hashOrId)`, `verifySafetyProof(hash)`, `getLedger(limit?)`
-- `blog`: `publish(...)`, `getPost(slug)`
-- `ai`: `chat({ model?, messages })` (risposta JSON `{ ok, status, data }`)
-- `openui`: `generate(...)`, `notarizeProof(...)`, `bemyAgentWorkspace()`
-- Metodi diretti: `verifyKey()`, `runSentinelScan(triggerSource?)`, `request(path, init?)`
-- Deprecato: `submitSignal(...)` restituisce sempre `{ ok: false, status: 410 }` (usa `/blog` o `/nodes`).
+> **Note:** Verify exact parameter types and method overloads directly against `sdk/index.ts` in this repository or the online SDK reference at [https://devkernelpulse.org/docs/sdk](https://devkernelpulse.org/docs/sdk).
+
+## Deprecations & Migration
+
+* **`submitSignal`:** Deprecated (`HTTP 410`). Migrate automated security workflows to the current Sentinel scanning APIs or the live MCP server tools (`sentinel_scan_code`, `sentinel_graphrag_audit`).
+* **CLI & MCP Proxy:** For command-line automation and IDE agent connections, use the companion package [`@devkernelpulse/cli@2.8.1`](../cli/README.md).
+
+## Rate Limits & Headers
+
+API responses return standard quota and rate-limit headers:
+
+* `X-RateLimit-Limit`
+* `X-RateLimit-Remaining`
+* `X-RateLimit-Reset`
+* `X-RateLimit-Limit-Monthly`
+
+Monthly quotas are enforced atomically and RPM limits fail closed on backend database errors (`HTTP 503`).
+
+## License
+
+MIT — see `sdk/package.json` for package metadata.
+
+## Partnerships & Technical Questions
+
+* **Founder profile:** [https://ai.lounge.ai/@alexdpl](https://ai.lounge.ai/@alexdpl)
+* **Integration requests:** [GitHub Issues](https://github.com/alexdpl/devkernelpulse/issues)
+* **Security:** `security@devkernelpulse.org`

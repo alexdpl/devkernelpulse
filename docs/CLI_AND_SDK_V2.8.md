@@ -1,21 +1,95 @@
-# DevKernelPulse v2.8.0-PURE-SQL-NEXT — CLI Automation, TypeScript SDK & Sub-Agents
+# DevKernelPulse CLI, SDK & MCP Guide (v2.8.1)
 
-- **CLI Engine:** `cli/dkp.mjs` (`pnpm dkp <status | scan | notarize>`)
-- **Official SDK:** `@devkernelpulse/sdk` (`sdk/index.ts`)
-- **Sub-Agent Registry:** `server/agents/registry.ts` (`context_pruner`, `guardian_bot`, `snippet_master`, `security_watch`, `pulse_curator`)
-- **Deterministic Evals:** `tests/sentinel-evals.test.ts` (`pnpm evals`)
+Unified guide for integrating DevKernelPulse across TypeScript/Node services, terminal workflows, CI/CD, and MCP-compatible AI agents.
 
-## 1. Utilizzo CLI (`pnpm dkp`)
+* **Published SDK:** `@devkernelpulse/sdk@2.8.1` (`MIT`) — [npm](https://www.npmjs.com/package/@devkernelpulse/sdk) · [docs](https://devkernelpulse.org/docs/sdk)
+* **Published CLI & MCP proxy:** `@devkernelpulse/cli@2.8.1` (`UNLICENSED`, `node >= 18.0.0`) — [npm](https://www.npmjs.com/package/@devkernelpulse/cli)
+* **Live MCP endpoint:** `POST https://devkernelpulse.org/api/mcp`
+* **Architecture reference:** [`docs/IP_DEFENSE_AND_ARCHITECTURE_V2.8.md`](IP_DEFENSE_AND_ARCHITECTURE_V2.8.md)
+
+---
+
+## 1. CLI (`@devkernelpulse/cli@2.8.1`)
+
+Use either `npx` or a global install:
+
 ```bash
-export DKP_LIVE_API_KEY="dkp_live_..."
-pnpm dkp status
-pnpm dkp scan
-pnpm dkp notarize docs/IP_DEFENSE_AND_ARCHITECTURE_V2.8.0.md --publish
+# Quick check via npx
+npx --yes --package=@devkernelpulse/cli@2.8.1 dkp help
+
+# Global install
+npm install -g @devkernelpulse/cli
+dkp <status | scan | notarize <file> [--publish]>
 ```
 
-## 2. Utilizzo Programmatico (`@devkernelpulse/sdk`)
-```ts
-import { createDkpClient } from "./sdk"
-const dkp = createDkpClient({ apiKey: process.env.DKP_LIVE_API_KEY })
-const scan = await dkp.runSentinelScan("ci-pipeline")
+From inside this monorepo, `pnpm dkp` invokes `cli/dkp.mjs` directly during local development.
+
+Environment variables (`dkp`):
+
+* `DKP_API_KEY` / `DKP_LIVE_API_KEY`
+* `DKP_BASE_URL`
+* `DKP_ALLOW_LOCALHOST`
+* `DKP_ALLOW_CUSTOM_HOST`
+* `DKP_TIMEOUT_MS`
+
+Full details and security guardrails: [`cli/README.md`](../cli/README.md).
+
+---
+
+## 2. Hardened MCP Stdio Proxy (`dkp-mcp`)
+
+Included in `@devkernelpulse/cli@2.8.1`:
+
+```bash
+export DKP_API_KEY="dkp_live_your_api_key_here"
+dkp-mcp
 ```
+
+Environment variables (`dkp-mcp`):
+
+* `DKP_API_KEY` *(required)*
+* `DKP_MCP_URL` *(default: `https://devkernelpulse.org/api/mcp`)*
+* `DKP_MCP_ALLOW_LOCALHOST`
+* `DKP_MCP_ALLOW_CUSTOM_HOST`
+* `DKP_MCP_TIMEOUT_MS`
+
+The proxy bridges stdio NDJSON clients to the live dual-era MCP server (`2026-07-28` and `2025-11-25`) exposing:
+
+* `sentinel_scan_code` (read-only SAST, SHA-256 evidence; `useAi=true` sends up to 6,000 chars to OpenRouter)
+* `sentinel_graphrag_audit` (read-only on `dkp_public` corpus, zero Vault writes)
+
+Full server contract: [`docs/MCP-SERVER.md`](MCP-SERVER.md).
+
+---
+
+## 3. SDK (`@devkernelpulse/sdk@2.8.1` — MIT)
+
+```bash
+npm install @devkernelpulse/sdk
+```
+
+```ts
+import { createDkpClient } from '@devkernelpulse/sdk'
+
+const dkp = createDkpClient({
+  apiKey: process.env.DKP_LIVE_API_KEY
+})
+```
+
+* Sends `User-Agent: DKP-SDK/2.8.1`.
+* Exposes `dkp.sentinel` and helper utilities (`runSentinelScan`, `cronSweep`); verify exact signatures in `sdk/index.ts` and [https://devkernelpulse.org/docs/sdk](https://devkernelpulse.org/docs/sdk).
+* `submitSignal` is deprecated (`HTTP 410`).
+
+Full SDK guide: [`sdk/README.md`](../sdk/README.md).
+
+---
+
+## 4. API Key Lifecycle
+
+Create and revoke `dkp_live_...` keys through the authenticated dashboard routes:
+
+* `GET /api/user/keys` — List keys
+* `POST /api/user/keys/generate` — Generate key (`{ name, role }`, returns `keyData` + one-time `rawApiKey`)
+* `POST /api/user/keys/revoke` — Revoke key (`{ id }`)
+
+Legacy `DELETE /api/user/keys` calls were removed and fixed in `3e36ae9`.

@@ -1,0 +1,35 @@
+name: SDK / MCP Integration & Partnership
+description: Request integration support, pilot access, or partnership discussions for @devkernelpulse/sdk and MCP.
+title: "[SDK/Partnership]: "
+labels: ["sdk", "integration"]
+body:
+  - type: input
+    id: org
+    attributes:
+      label: Team / Organization / Project
+      placeholder: "Company or project name"
+    validations:
+      required: true
+  - type: dropdown
+    id: track
+    attributes:
+      label: Primary Interest
+      options:
+        - "@devkernelpulse/sdk (MIT) integration"
+        - "MCP Server / dkp-mcp agent integration"
+        - "Enterprise / CI-CD security scanning"
+        - "Investment / Partnership inquiry"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Integration Details / Goals
+      description: Share your stack, target workflow, or questions. Do NOT post secrets or API keys.
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: Preferred Contact (optional)
+      placeholder: "Email or AI Lounge handle (e.g. @handle)"

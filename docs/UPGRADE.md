@@ -1,16 +1,64 @@
-# Upgrade Guide — v2.5-GOLD to DKP Kernel v2.8.0-PURE-SQL-NEXT
+# Upgrade Guide — v2.8.1 Ecosystem Alignment
 
-- **Pure SQL**: Migrated all endpoints to parameterized Neon PostgreSQL queries and removed \/api/v2/\.
-- **SDK v1.2.0**: Published \@devkernelpulse/sdk@1.2.0\ with \sentinel\, \openui\, \ault\, \i\, \log\.
-- **Environment**: Sync \.env\ variables (\DATABASE_URL\, \OPENROUTER_API_KEY\, \SMTP_*\, \STRIPE_*\) using \.env.example\ as reference.
+Key changes and migration steps moving from `v2.7.0-PURE-SQL` / `v2.8.0` to the `v2.8.1` SDK, CLI, and live MCP release.
 
-<!-- DKP-NEXUS-V265 -->
-## ⚡ DKP Nexus API Explorer (Kernel v2.8.0 Pure SQL Next)
+---
 
-Il **DKP Nexus API Explorer** (/tools/nexus-api-explorer) è il quarto pilastro SaaS di **DevKernelPulse**, affiancato a **Sentinel Scan**, **Proof-of-Code Vault SHA-256**, **OpenUI Studio** e **Mail Nexus**:
+## 1. Upgrade `@devkernelpulse/cli` to `2.8.1`
 
-- **Sentinel Pre-Flight Guard:** Ispeziona ogni richiesta HTTP prima dell'invio bloccando vettori **SQL Injection**, **XSS**, **SSRF** verso reti interne/cloud metadata (169.254.169.254) e chiavi API esposte in query string.
-- **Smart OpenAPI 3.1 Generator (BEMYAGENT.md):** Inferisce automaticamente schemi JSON, formati (uuid, date-time, uri) e specifiche OpenAPI 3.1 dalle risposte reali testate.
-- **AI Auto-Healing Engine:** Analizza errori 400, 401, 404 e 422 confrontandoli con lo storico 200 OK (
-exus_request_history) e propone patch JSON/URL applicabili con un click.
-- **Encrypted Team Workspaces:** Sincronizza collection e variabili d'ambiente (dkp_live_...) cifrate lato client con **WebCrypto AES-GCM-256** su **Neon PostgreSQL** (europe-west4).
+`@devkernelpulse/cli@2.8.0` contained malformed Markdown-formatted URLs in `package.json` metadata. **Upgrade to `2.8.1`:**
+
+```bash
+npx --yes --package=@devkernelpulse/cli@2.8.1 dkp help
+# or
+npm install -g @devkernelpulse/cli@2.8.1
+```
+
+## 2. Upgrade `@devkernelpulse/sdk` to `2.8.1`
+
+```bash
+npm install @devkernelpulse/sdk@2.8.1
+```
+
+* Sends `User-Agent: DKP-SDK/2.8.1`.
+* Note: `submitSignal` is deprecated (`HTTP 410`).
+
+## 3. Update API Key Revocation Calls (Integrations / Frontend)
+
+Replace any legacy `DELETE /api/user/keys` or `DELETE /api/user/keys/:id` calls with:
+
+```http
+POST /api/user/keys/revoke
+Content-Type: application/json
+
+{ "id": 123 }
+```
+
+And key generation with `POST /api/user/keys/generate` (reads `res.keyData` and one-time `res.rawApiKey`). Fixed in commit `3e36ae9`.
+
+## 4. Enable the Production MCP Endpoint
+
+Ensure `DKP_MCP_ENABLED=true` is set in your deployment environment (if unset, `/api/mcp` returns `HTTP 404` by design). On Cloud Run, always use `--update-env-vars` rather than `--set-env-vars`:
+
+```bash
+gcloud run services update devkernelpulse --region europe-west4 --update-env-vars DKP_MCP_ENABLED=true
+```
+
+Verify with an unauthenticated `POST /api/mcp` — expect **`401`** (not `404`).
+
+## 5. Database Schema Check (`dkp_api_keys`)
+
+If upgrading an older Neon database created before `last_used_at` was tracked on `dkp_api_keys`, run:
+
+```sql
+ALTER TABLE dkp_api_keys
+  ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ NULL;
+```
+
+## 6. Security & Reliability Improvements Included
+
+* Atomic monthly quota enforcement and fail-closed RPM limiting (`5a599b8`).
+* Monthly `api_first_call` re-fire prevention and GraphRAG key-source tagging (`5a599b8`).
+* `ws`, `glob`, `minimatch`, `tar`, and `node-forge` dependency overrides/patches (`cc93330`, `e9b09ca`).
+* Auth-failure throttling and stdio NDJSON framing fixes (`cc93330`, `d59e8ea`).
+* Hardened `dkp.mjs` URL, redirect, and dotenv checks (`d450f8e`).
