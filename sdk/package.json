@@ -28,7 +28,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/alexdpl/devkernelpulse.git",
+    "url": "git+https://github.com/alexdpl/devkernelpulse.git",
     "directory": "sdk"
   },
   "homepage": "https://devkernelpulse.org/docs/sdk"
