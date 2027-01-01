@@ -174,7 +174,7 @@ describe('R2 Security & SDK Regressions', () => {
     expect(sanitizeUrl('HTTP://Example.com/test', 'Fallback').url).toBe('http://example.com/test')
   })
 
-  it('SDK 2.8.1 invia User-Agent aggiornato e gestisce submitSignal 410', async () => {
+  it('SDK 2.8.2 invia User-Agent aggiornato e gestisce submitSignal 410', async () => {
     let capturedUa = ''
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init: any) => {
       capturedUa = String(init?.headers?.['User-Agent'] || '')
@@ -183,7 +183,7 @@ describe('R2 Security & SDK Regressions', () => {
     const client = createDkpClient({ apiKey: 'dkp_live_' + 'x'.repeat(24) })
     const res = await client.verifyKey()
     expect(res.ok).toBe(true)
-    expect(capturedUa).toBe('DKP-SDK/2.8.1')
+    expect(capturedUa).toBe('DKP-SDK/2.8.2')
     const dep = await client.submitSignal({ title: 't', content: 'c' })
     expect(dep.ok).toBe(false)
     expect(dep.status).toBe(410)
