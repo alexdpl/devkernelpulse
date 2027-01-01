@@ -68,7 +68,7 @@ const developerToolsCatalog = [
     badge: 'SHA-256 VAULT',
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
     title: 'Proof of Code Vault',
-    desc: 'Genera impronte crittografiche SHA-256, verifica l'integrità dei sorgenti e certifica snippet su Pure SQL.'
+    desc: 'Genera impronte crittografiche SHA-256, verifica l\'integrità dei sorgenti e certifica snippet su Pure SQL.'
   },
   {
     to: '/tools/openui-studio',
