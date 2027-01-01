@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// cli/dkp.mjs — DevKernelPulse Native CLI v2.8.0 (hardened)
+// cli/dkp.mjs — DevKernelPulse Native CLI v2.8.2 (hardened)
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
@@ -112,7 +112,7 @@ if (isDirect) {
     const headers = {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      'User-Agent': 'DKP-CLI/2.8.0',
+      'User-Agent': 'DKP-CLI/2.8.2',
       ...(API_KEY ? { Authorization: `Bearer ${API_KEY}`, 'x-api-key': API_KEY } : {}),
       ...(options.headers || {})
     }
@@ -149,7 +149,7 @@ if (isDirect) {
   if (cmd === 'status') {
     const t0 = Date.now()
     const tree = await callApi('/api/nodes/tree')
-    console.log(`[DKP CLI v2.8.0] Target: ${target.redacted}\n  Edge Status : ${tree.ok ? 'ONLINE' : 'ERROR'} (HTTP ${tree.status} • ${Date.now() - t0}ms)`)
+    console.log(`[DKP CLI v2.8.2] Target: ${target.redacted}\n  Edge Status : ${tree.ok ? 'ONLINE' : 'ERROR'} (HTTP ${tree.status} • ${Date.now() - t0}ms)`)
     if (/^dkp_live_/i.test(API_KEY)) {
       const v = await callApi('/api/tools/verify-key', { method: 'POST', body: JSON.stringify({ apiKey: API_KEY }) })
       console.log(`  API Key     : ${v.data?.valid ? `VALID (${v.data?.key?.role || 'GATEWAY'})` : 'INVALID'}`)
@@ -174,7 +174,7 @@ if (isDirect) {
         body: JSON.stringify({
           type: 'show',
           title: `Show DKP Vault: ${rel} (${digest.slice(0, 12)})`,
-          content: `Notarizzazione SHA-256 via DKP CLI v2.8.0.\nDigest: \`${digest}\``,
+          content: `Notarizzazione SHA-256 via DKP CLI v2.8.2.\nDigest: \`${digest}\``,
           notarize: true
         })
       })

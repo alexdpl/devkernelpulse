@@ -29,6 +29,11 @@ export default defineEventHandler(async (event) => {
     `- Sitemap: ${DKP_CANONICAL_ORIGIN}/sitemap.xml`,
     `- RSS: ${DKP_CANONICAL_ORIGIN}/rss.xml`,
     '',
+    '## Packages & CLI (Open-Core MIT, v2.8.2)',
+    '- SDK (MIT): `@devkernelpulse/sdk@2.8.2` (`npm install @devkernelpulse/sdk@latest`) — TypeScript/Node.js client for API, Sentinel, Vault, Blog & OpenUI',
+    '- CLI & MCP Proxy (MIT): `@devkernelpulse/cli@2.8.2` (`npm install -g @devkernelpulse/cli@latest`, Node >= 18.0.0) — exposes `dkp` (`status`, `scan`, `notarize <file> [--publish]`) and hardened stdio proxy `dkp-mcp`',
+    '- Repository & Release: https://github.com/alexdpl/devkernelpulse (tag `v2.8.2`)',
+    '',
     '## Core & Community',
     ...coreRoutes.map((r) => `- [${r.title}](${DKP_CANONICAL_ORIGIN}${r.path || '/'})`),
     '',
@@ -42,8 +47,9 @@ export default defineEventHandler(async (event) => {
       '',
       '## MCP Server (Read-Only on Vault & Public Corpus)',
       `- Remote Endpoint: ${DKP_CANONICAL_ORIGIN}/api/mcp (POST JSON-RPC 2.0, requires \`Authorization: Bearer dkp_live_...\`)`,
-      '- Supported Protocol Revisions: `2026-07-28` (`server/discover` + Streamable HTTP headers) and legacy `2025-11-25` (`initialize` handshake)',
-      '- Tools: `sentinel_scan_code` (SAST read-only; if `useAi=true`, sends up to 6,000 chars to OpenRouter), `sentinel_graphrag_audit` (read-only on public corpus `dkp_public`; writes execution telemetry to `dkp_graph_runs`)'
+      '- Supported Protocol Revisions: `2026-07-28` (`server/discover` + Streamable HTTP headers `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) and legacy `2025-11-25` (`initialize` handshake)',
+      '- Tools: `sentinel_scan_code` (SAST read-only; if `useAi=true`, sends up to 6,000 chars to OpenRouter), `sentinel_graphrag_audit` (read-only on public corpus `dkp_public`; writes execution telemetry to `dkp_graph_runs`)',
+      '- Local stdio proxy: `npx -y -p @devkernelpulse/cli dkp-mcp` (requires `DKP_API_KEY`)'
     )
   }
 

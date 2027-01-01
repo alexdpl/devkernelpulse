@@ -17,12 +17,48 @@ interface Endpoint {
   protected: boolean
   rateLimit: string
   costPerReq: string
+  extraHeaders?: Record<string, string>
   params?: { name: string; type: string; required: boolean; desc: string }[]
   bodyExample?: string
   responseExample: string
 }
 
 const endpoints: Endpoint[] = [
+  {
+    id: 'post-mcp',
+    method: 'POST',
+    path: '/api/mcp',
+    title: 'Dual-Era MCP Server (JSON-RPC 2.0)',
+    description:
+      'Endpoint remoto Model Context Protocol (read-only su Vault e corpus pubblico). Richiede Authorization: Bearer dkp_live_... (risponde 401 senza token). Supporta la revisione 2026-07-28 (server/discover + header Streamable HTTP MCP-Protocol-Version, Mcp-Method, Mcp-Name) e legacy 2025-11-25 (handshake initialize). Tool esposti: sentinel_scan_code (SAST read-only; se useAi=true invia fino a 6.000 caratteri a OpenRouter) e sentinel_graphrag_audit (read-only su dkp_public; scrive telemetria in dkp_graph_runs). Proxy stdio locale: npx -y -p @devkernelpulse/cli dkp-mcp.',
+    protected: true,
+    rateLimit: 'Quota mensile atomica per piano (Free/Pro/Enterprise) + RPM fail-closed su /api/mcp',
+    costPerReq: 'Metering atomico per chiamata protetta su Neon PostgreSQL',
+    extraHeaders: {
+      'MCP-Protocol-Version': '2026-07-28',
+      'Mcp-Method': 'tools/call',
+      'Mcp-Name': 'sentinel_scan_code'
+    },
+    params: [
+      { name: 'jsonrpc', type: 'string', required: true, desc: 'Versione protocollo JSON-RPC ("2.0").' },
+      { name: 'id', type: 'number | string', required: true, desc: 'Identificativo univoco della richiesta.' },
+      { name: 'method', type: 'string', required: true, desc: 'server/discover (2026-07-28), initialize (2025-11-25), tools/list oppure tools/call.' },
+      { name: 'params', type: 'object', required: false, desc: 'Parametri del metodo; per tools/call indica name (sentinel_scan_code | sentinel_graphrag_audit) e arguments.' }
+    ],
+    bodyExample: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"sentinel_scan_code","arguments":{"code":"const q = \'SELECT * FROM t WHERE id=\' + id","language":"typescript","useAi":false}}}',
+    responseExample: `// Esempio illustrativo envelope JSON-RPC 2.0 (POST /api/mcp)
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocolVersion": "2026-07-28",
+    "tools": [
+      "sentinel_scan_code",
+      "sentinel_graphrag_audit"
+    ]
+  }
+}`
+  },
   {
     id: 'post-graphrag-query',
     method: 'POST',
@@ -81,7 +117,7 @@ const endpoints: Endpoint[] = [
   "latencyMs": 124
 }`
   },
-    {
+  {
     id: 'post-sentinel-scan',
     method: 'POST',
     path: '/api/tools/sentinel-scan',
@@ -135,7 +171,8 @@ const endpoints: Endpoint[] = [
     }
   ]
 }`
-  },{
+  },
+  {
     id: 'post-ai-chat',
     method: 'POST',
     path: '/api/ai/chat',
@@ -290,17 +327,20 @@ const filteredEndpoints = computed(() => {
 
 function getSnippet(endpoint: Endpoint, lang: string) {
   const baseUrl = 'https://devkernelpulse.org'
+  const extraLines = endpoint.extraHeaders ? Object.entries(endpoint.extraHeaders) : []
 
   if (lang === 'curl') {
+    const extraCurl = extraLines.map(([k, v]) => `\\\n  -H "${k}: ${v}"`).join(' ')
     return `curl -X ${endpoint.method} "${baseUrl}${endpoint.path}" \\
-  -H "Content-Type: application/json" ${endpoint.protected ? '\\\n  -H "Authorization: Bearer dkp_live_test_tua_api_key"' : ''} ${endpoint.bodyExample ? `\\\n  -d '${endpoint.bodyExample.replace(/\n/g, '')}'` : ''}`
+  -H "Content-Type: application/json" ${endpoint.protected ? '\\\n  -H "Authorization: Bearer dkp_live_test_tua_api_key"' : ''} ${extraCurl} ${endpoint.bodyExample ? `\\\n  -d '${endpoint.bodyExample.replace(/\n/g, '')}'` : ''}`
   }
 
   if (lang === 'javascript') {
+    const extraJs = extraLines.map(([k, v]) => `,\n    '${k}': '${v}'`).join('')
     return `const response = await fetch('${baseUrl}${endpoint.path}', {
   method: '${endpoint.method}',
   headers: {
-    'Content-Type': 'application/json'${endpoint.protected ? ",\n    'Authorization': 'Bearer dkp_live_test_tua_api_key'" : ''}
+    'Content-Type': 'application/json'${endpoint.protected ? ",\n    'Authorization': 'Bearer dkp_live_test_tua_api_key'" : ''}${extraJs}
   }${endpoint.bodyExample ? `,\n  body: JSON.stringify(${endpoint.bodyExample})` : ''}
 });
 const data = await response.json();
@@ -308,11 +348,12 @@ console.log(data);`
   }
 
   if (lang === 'python') {
+    const extraPy = extraLines.map(([k, v]) => `,\n    "${k}": "${v}"`).join('')
     return `import requests
 
 url = "${baseUrl}${endpoint.path}"
 headers = {
-    "Content-Type": "application/json"${endpoint.protected ? ',\n    "Authorization": "Bearer dkp_live_test_tua_api_key"' : ''}
+    "Content-Type": "application/json"${endpoint.protected ? ',\n    "Authorization": "Bearer dkp_live_test_tua_api_key"' : ''}${extraPy}
 }
 ${endpoint.bodyExample ? `payload = ${endpoint.bodyExample}\nresponse = requests.${endpoint.method.toLowerCase()}(url, json=payload, headers=headers)` : `response = requests.${endpoint.method.toLowerCase()}(url, headers=headers)`}
 
@@ -320,6 +361,7 @@ print(response.json())`
   }
 
   if (lang === 'go') {
+    const extraGo = extraLines.map(([k, v]) => `\n    req.Header.Add("${k}", "${v}")`).join('')
     return `package main
 
 import (
@@ -332,7 +374,7 @@ func main() {
     url := "${baseUrl}${endpoint.path}"
     req, _ := http.NewRequest("${endpoint.method}", url, nil)
     req.Header.Add("Content-Type", "application/json")
-    ${endpoint.protected ? 'req.Header.Add("Authorization", "Bearer dkp_live_test_tua_api_key")' : ''}
+    ${endpoint.protected ? 'req.Header.Add("Authorization", "Bearer dkp_live_test_tua_api_key")' : ''}${extraGo}
 
     res, _ := http.DefaultClient.Do(req)
     defer res.Body.Close()
@@ -355,8 +397,8 @@ function copyCodeSnippet() {
 }
 
 useDkpSeo({
-  title: 'API Docs - DevKernelPulse v2.8',
-  description: 'Documentazione API di DevKernelPulse: autenticazione, endpoint tool, notarizzazione Vault e gestione errori.',
+  title: 'API & MCP Docs - DevKernelPulse v2.8.2',
+  description: 'Documentazione API e server MCP (/api/mcp) di DevKernelPulse: autenticazione Bearer dkp_live_, header Streamable HTTP, endpoint tool, notarizzazione Vault e SDK/CLI v2.8.2 (MIT).',
   type: 'website',
   canonicalPath: '/docs/api'
 })
@@ -365,7 +407,7 @@ useDkpSeo({
 <template>
   <DkpLayout
     title="Docs - API & Gateway"
-    subtitle="Riferimento endpoint, autenticazione e payload JSON"
+    subtitle="Riferimento endpoint REST, MCP Server e payload JSON"
     :show-sidebar-ads="true"
   >
     <div class="min-h-screen bg-[#020617] text-slate-200 px-4 sm:px-6 py-8 pb-20 font-sans">
@@ -414,10 +456,10 @@ useDkpSeo({
         <!-- 2. BARRA ORIZZONTALE SELEZIONE ENDPOINT (FULL-WIDTH TABS) -->
         <section aria-label="Selettore Endpoint API" class="bg-[#080e1e] border border-cyan-500/30 rounded-2xl p-5 flex flex-col gap-4 shadow-xl">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
               <h2 class="text-white font-extrabold text-base sm:text-lg m-0">DKP API Console</h2>
               <span class="text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 px-2.5 py-0.5 rounded-md font-black">
-                v2.8.0-PURE-SQL-NEXT
+                v2.8.0-PURE-SQL-NEXT &bull; SDK/CLI v2.8.2 (MIT)
               </span>
             </div>
 
@@ -502,6 +544,38 @@ useDkpSeo({
           </p>
         </section>
 
+        <!-- 2B. RIEPILOGO RAPIDO MCP SERVER -->
+        <section id="mcp" class="bg-[#080e1e] border border-violet-500/40 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h3 class="text-violet-200 font-extrabold text-base m-0">Remote MCP Server (POST /api/mcp)</h3>
+              <span class="text-[10px] font-mono bg-violet-500/15 text-violet-300 border border-violet-500/35 px-2.5 py-0.5 rounded font-bold">
+                2026-07-28 &bull; 2025-11-25
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed m-0">
+              Auth: <code class="text-emerald-400 font-mono text-xs">Authorization: Bearer dkp_live_...</code> (401 senza token).
+              Header Streamable HTTP: <code class="text-cyan-300 font-mono text-xs">MCP-Protocol-Version</code>, <code class="text-cyan-300 font-mono text-xs">Mcp-Method</code>, <code class="text-cyan-300 font-mono text-xs">Mcp-Name</code>.
+              Tool: <code class="text-violet-300 font-mono text-xs">sentinel_scan_code</code> e <code class="text-violet-300 font-mono text-xs">sentinel_graphrag_audit</code>.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0 font-mono text-xs">
+            <button
+              type="button"
+              @click="activeEndpointId = 'post-mcp'"
+              class="px-4 py-2 bg-violet-500/15 border border-violet-400/50 hover:bg-violet-500/25 text-violet-200 font-bold rounded-xl cursor-pointer transition-colors"
+            >
+              Ispeziona /api/mcp
+            </button>
+            <NuxtLink
+              to="/docs/cli-automation#mcp"
+              class="px-4 py-2 bg-[#020617] border border-slate-700 hover:border-cyan-400 text-cyan-300 font-bold rounded-xl no-underline transition-colors"
+            >
+              Config dkp-mcp &rarr;
+            </NuxtLink>
+          </div>
+        </section>
+
         <!-- 3. CONSUMO API & METERING PURE SQL (FULL-WIDTH ORIZZONTALE) -->
         <section class="bg-[#080e1e] border border-slate-800 rounded-2xl p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-xl">
           <div class="lg:col-span-8 flex flex-col gap-2">
@@ -512,7 +586,7 @@ useDkpSeo({
               </span>
             </div>
             <p class="text-sm text-slate-300 leading-relaxed m-0">
-              Tutte le chiamate protette verso il Gateway DKP (Neural Playground, Talks Hub, Vault e Commercial Suite)
+              Tutte le chiamate protette verso il Gateway DKP (Neural Playground, Talks Hub, Vault, MCP Server e Commercial Suite)
               <strong class="text-emerald-400">consumano 1 credito</strong> scalando direttamente dal contatore
               <code class="text-cyan-300 bg-[#020617] px-1.5 py-0.5 rounded text-xs">usage_count</code> su Neon PostgreSQL.
               Invia l'header <code class="text-cyan-300 bg-[#020617] px-1.5 py-0.5 rounded text-xs">Authorization: Bearer dkp_live_...</code>.
@@ -579,9 +653,9 @@ useDkpSeo({
             </div>
           </div>
 
-          <!-- PARAMETRI QUERY / URL -->
+          <!-- PARAMETRI -->
           <div v-if="activeEndpoint.params && activeEndpoint.params.length" class="mb-6">
-            <h4 class="text-white font-bold text-sm mb-3">Query Parameters</h4>
+            <h4 class="text-white font-bold text-sm mb-3">{{ activeEndpoint.method === 'GET' ? 'Query Parameters' : 'Body Parameters' }}</h4>
             <div class="w-full overflow-x-auto border border-slate-800 rounded-xl">
               <table class="w-full border-collapse min-w-[500px] text-left text-xs sm:text-sm">
                 <thead>
@@ -655,7 +729,7 @@ useDkpSeo({
             &larr; Ritorna ai Developer Tools
           </NuxtLink>
           <NuxtLink to="/docs/cli-automation" class="text-emerald-400 hover:underline font-bold no-underline">
-            Vai a DKP CLI &amp; Local Automation v2.8 &rarr;
+            Vai a DKP CLI, Automation &amp; MCP v2.8.2 &rarr;
           </NuxtLink>
         </div>
       </div>

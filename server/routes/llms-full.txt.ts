@@ -14,10 +14,11 @@ export default defineEventHandler(async (event) => {
   })
 
   const { posts, nodes, threads } = await fetchIndexableDkpContent()
+  const mcpEnabled = String(process.env.DKP_MCP_ENABLED || 'false').toLowerCase() === 'true'
   const nowIso = new Date().toISOString()
 
   const sections: string[] = [
-    '# DevKernelPulse (DKP) — Complete Technical Corpus & Knowledge Base (v2.8.0-PURE-SQL-NEXT)',
+    '# DevKernelPulse (DKP) — Complete Technical Corpus & Knowledge Base (v2.8.0-PURE-SQL-NEXT / Packages v2.8.2)',
     `Generated at: ${nowIso}`,
     `Canonical URL: ${DKP_CANONICAL_ORIGIN}`,
     '',
@@ -32,6 +33,28 @@ export default defineEventHandler(async (event) => {
     '- **DKP Self-Serve Ads & Affiliate Network**: Motore ibrido Click + Impressioni con rotazione equa su nodi, feed e sidebar.',
     '- **Scope note**: Questo file elenca il corpus dinamico pubblico (blog, nodi pubblici, thread pubblici). Per il catalogo completo delle pagine statiche e docs vedi `/llms.txt` e `/sitemap.xml`.',
     '',
+    '### Packages & CLI (Open-Core MIT, v2.8.2)',
+    '- **SDK (`@devkernelpulse/sdk@2.8.2`, MIT)**: `npm install @devkernelpulse/sdk@latest` — client TypeScript/Node.js per Sentinel, Vault, Blog, AI e OpenUI.',
+    '- **CLI & MCP Proxy (`@devkernelpulse/cli@2.8.2`, MIT, Node >= 18.0.0)**: `npm install -g @devkernelpulse/cli@latest` — binari `dkp` (`status`, `scan`, `notarize <file> [--publish]`) e `dkp-mcp` (proxy stdio hardened verso `/api/mcp`).',
+    '- **Guardrail CLI**: HTTPS obbligatorio (localhost/host custom solo con flag espliciti), redirect `3xx` rifiutati, override di host/flag bloccati da `.env` locale.',
+    '- **Env `dkp`**: `DKP_BASE_URL`, `DKP_ALLOW_LOCALHOST`, `DKP_ALLOW_CUSTOM_HOST`, `DKP_TIMEOUT_MS`, `DKP_LIVE_API_KEY`, `DKP_API_KEY`.',
+    '- **Env `dkp-mcp`**: `DKP_API_KEY`, `DKP_MCP_URL`, `DKP_MCP_ALLOW_LOCALHOST`, `DKP_MCP_ALLOW_CUSTOM_HOST`, `DKP_MCP_TIMEOUT_MS`.',
+    '- **Repository & Release**: https://github.com/alexdpl/devkernelpulse (`v2.8.2`).'
+  ]
+
+  if (mcpEnabled) {
+    sections.push(
+      '',
+      '### MCP Server (Read-Only on Vault & Public Corpus)',
+      `- Remote Endpoint: ${DKP_CANONICAL_ORIGIN}/api/mcp (POST JSON-RPC 2.0, requires \`Authorization: Bearer dkp_live_...\`)`,
+      '- Supported Protocol Revisions: `2026-07-28` (`server/discover` + Streamable HTTP headers `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) and legacy `2025-11-25` (`initialize` handshake)',
+      '- Tools: `sentinel_scan_code` (SAST read-only; if `useAi=true`, sends up to 6,000 chars to OpenRouter), `sentinel_graphrag_audit` (read-only on public corpus `dkp_public`; writes execution telemetry to `dkp_graph_runs`)',
+      '- Local stdio proxy: `npx -y -p @devkernelpulse/cli dkp-mcp`'
+    )
+  }
+
+  sections.push(
+    '',
     '### Documentation & Tools Index',
     ...DKP_STATIC_ROUTES
       .filter((r) => r.category === 'docs' || r.category === 'tools')
@@ -40,7 +63,7 @@ export default defineEventHandler(async (event) => {
     '================================================================================',
     `2. ENGINEERING BLOG ARTICLES (${posts.length} pubblicati)`,
     '================================================================================'
-  ]
+  )
 
   if (posts.length === 0) {
     sections.push('Nessun articolo pubblicato trovato al momento.')
