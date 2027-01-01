@@ -4,7 +4,7 @@ Live production endpoint for the Model Context Protocol (MCP) over JSON-RPC 2.0.
 
 * **Endpoint:** `POST https://devkernelpulse.org/api/mcp`
 * **Feature flag:** `DKP_MCP_ENABLED=true` *(default `false` in code; enabled in production)*
-* **Companion stdio proxy:** `dkp-mcp` from [`@devkernelpulse/cli@2.8.1`](../cli/README.md)
+* **Companion stdio proxy:** `dkp-mcp` from [`@devkernelpulse/cli@2.8.2`](../cli/README.md) (`MIT`)
 * **Source of truth:** `server/api/mcp.post.ts`
 
 ---
@@ -121,11 +121,11 @@ curl -sS -X POST https://devkernelpulse.org/api/mcp \
 
 ## Connecting via `dkp-mcp` (Recommended for Local/IDE Clients)
 
-For clients that speak MCP over stdio rather than HTTP, install or invoke `@devkernelpulse/cli@2.8.1`:
+For clients that speak MCP over stdio rather than HTTP, install or invoke `@devkernelpulse/cli@2.8.2` (`MIT`):
 
 ```bash
 export DKP_API_KEY="dkp_live_your_api_key_here"
-npx --yes --package=@devkernelpulse/cli@2.8.1 dkp-mcp
+npx --yes --package=@devkernelpulse/cli@2.8.2 dkp-mcp
 ```
 
 See [`../cli/README.md`](../cli/README.md) for JSON configuration and guardrail env vars.

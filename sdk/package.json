@@ -1,6 +1,6 @@
 {
   "name": "@devkernelpulse/sdk",
-  "version": "2.8.1",
+  "version": "2.8.2",
   "description": "Official TypeScript SDK for DevKernelPulse (Sentinel Network, Vault SHA-256 Notary, AI & Pure-SQL API)",
   "type": "module",
   "main": "./dist/index.js",

@@ -1,21 +1,21 @@
-# DevKernelPulse CLI, SDK & MCP Guide (v2.8.1)
+# DevKernelPulse CLI, SDK & MCP Guide (v2.8.2)
 
 Unified guide for integrating DevKernelPulse across TypeScript/Node services, terminal workflows, CI/CD, and MCP-compatible AI agents.
 
-* **Published SDK:** `@devkernelpulse/sdk@2.8.1` (`MIT`) — [npm](https://www.npmjs.com/package/@devkernelpulse/sdk) · [docs](https://devkernelpulse.org/docs/sdk)
-* **Published CLI & MCP proxy:** `@devkernelpulse/cli@2.8.1` (`UNLICENSED`, `node >= 18.0.0`) — [npm](https://www.npmjs.com/package/@devkernelpulse/cli)
+* **Published SDK:** `@devkernelpulse/sdk@2.8.2` (`MIT`) — [npm](https://www.npmjs.com/package/@devkernelpulse/sdk) · [docs](https://devkernelpulse.org/docs/sdk)
+* **Published CLI & MCP proxy:** `@devkernelpulse/cli@2.8.2` (`MIT`, `node >= 18.0.0`) — [npm](https://www.npmjs.com/package/@devkernelpulse/cli)
 * **Live MCP endpoint:** `POST https://devkernelpulse.org/api/mcp`
 * **Architecture reference:** [`docs/IP_DEFENSE_AND_ARCHITECTURE_V2.8.md`](IP_DEFENSE_AND_ARCHITECTURE_V2.8.md)
 
 ---
 
-## 1. CLI (`@devkernelpulse/cli@2.8.1`)
+## 1. CLI (`@devkernelpulse/cli@2.8.2` — MIT)
 
 Use either `npx` or a global install:
 
 ```bash
 # Quick check via npx
-npx --yes --package=@devkernelpulse/cli@2.8.1 dkp help
+npx --yes --package=@devkernelpulse/cli@2.8.2 dkp help
 
 # Global install
 npm install -g @devkernelpulse/cli
@@ -38,7 +38,7 @@ Full details and security guardrails: [`cli/README.md`](../cli/README.md).
 
 ## 2. Hardened MCP Stdio Proxy (`dkp-mcp`)
 
-Included in `@devkernelpulse/cli@2.8.1`:
+Included in `@devkernelpulse/cli@2.8.2` (`MIT`):
 
 ```bash
 export DKP_API_KEY="dkp_live_your_api_key_here"
@@ -62,7 +62,7 @@ Full server contract: [`docs/MCP-SERVER.md`](MCP-SERVER.md).
 
 ---
 
-## 3. SDK (`@devkernelpulse/sdk@2.8.1` — MIT)
+## 3. SDK (`@devkernelpulse/sdk@2.8.2` — MIT)
 
 ```bash
 npm install @devkernelpulse/sdk
@@ -74,13 +74,20 @@ import { createDkpClient } from '@devkernelpulse/sdk'
 const dkp = createDkpClient({
   apiKey: process.env.DKP_LIVE_API_KEY
 })
+
+const res = await dkp.sentinel.scan({
+  filename: 'handler.ts',
+  language: 'typescript',
+  code: 'export const ok = true',
+  useAi: false
+})
 ```
 
-* Sends `User-Agent: DKP-SDK/2.8.1`.
-* Exposes `dkp.sentinel` and helper utilities (`runSentinelScan`, `cronSweep`); verify exact signatures in `sdk/index.ts` and [https://devkernelpulse.org/docs/sdk](https://devkernelpulse.org/docs/sdk).
-* `submitSignal` is deprecated (`HTTP 410`).
+* Sends `User-Agent: DKP-SDK/2.8.2`, `Authorization: Bearer <apiKey>`, and `x-api-key: <apiKey>`.
+* Namespaces: `sentinel` (`scan`, `cronSweep`), `vault` (`notarize`, `verify`, `verifySafetyProof`, `getLedger`), `blog` (`publish`, `getPost`), `ai` (`chat`), and `openui` (`generate`, `notarizeProof`, `bemyAgentWorkspace`).
+* Top-level helpers: `request`, `verifyKey`, `runSentinelScan`, and deprecated `submitSignal` (local stub returning `410`).
 
-Full SDK guide: [`sdk/README.md`](../sdk/README.md).
+Full typed API Reference: [`sdk/README.md`](../sdk/README.md).
 
 ---
 

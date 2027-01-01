@@ -1,6 +1,6 @@
 {
   "name": "@devkernelpulse/cli",
-  "version": "2.8.1",
+  "version": "2.8.2",
   "description": "Official DevKernelPulse CLI and hardened MCP stdio proxy",
   "type": "module",
   "bin": {
@@ -27,5 +27,5 @@
   "bugs": {
     "url": "https://github.com/alexdpl/devkernelpulse/issues"
   },
-  "license": "UNLICENSED"
+  "license": "MIT"
 }

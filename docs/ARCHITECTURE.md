@@ -1,15 +1,16 @@
-# DevKernelPulse Architecture (v2.8.1)
+# DevKernelPulse Architecture (v2.8.2)
 
-High-level technical architecture of the DevKernelPulse ecosystem (`alexdpl/devkernelpulse`, `HEAD 3e36ae9`).
+High-level technical architecture and licensing boundary of the DevKernelPulse ecosystem (`alexdpl/devkernelpulse`).
 
 ---
 
-## Runtime Stack
+## Runtime Stack & Licensing Boundary
 
-* **Application & API:** Nuxt 4 + Nitro server (Node.js runtime)
+* **Application & API (Proprietary Core — [`LICENSE`](../LICENSE)):** Nuxt 4 + Nitro server (Node.js runtime)
 * **Database:** Neon PostgreSQL (`@neondatabase/serverless`, Drizzle schema + Pure SQL queries)
 * **Deployment:** Google Cloud Run (`europe-west4`, service `devkernelpulse`, production URL `https://devkernelpulse.org`)
 * **Container:** Multi-stage Docker build serving `node .output/server/index.mjs` on port `8080`
+* **Client Packages (`MIT`):** `@devkernelpulse/sdk@2.8.2` ([`sdk/LICENSE`](../sdk/LICENSE)) and `@devkernelpulse/cli@2.8.2` ([`cli/LICENSE`](../cli/LICENSE))
 * **AI Provider (optional AI scan & i18n):** OpenRouter (invoked in `sentinel_scan_code` only when `useAi=true`, capped at 6,000 chars; also used for i18n auto-translation with reasoning disabled and chunk caching)
 
 ---
@@ -28,9 +29,9 @@ High-level technical architecture of the DevKernelPulse ecosystem (`alexdpl/devk
   * `sentinel_scan_code` — Deterministic SAST rules (or optional AI-assisted scan via OpenRouter up to 6,000 chars) returning SHA-256 verification evidence.
   * `sentinel_graphrag_audit` — Read-only GraphRAG lookup over the `dkp_public` corpus with zero Vault writes and cache-hit tracking (`telemetryRecorded: false`).
 
-### 3. Developer Packages
-* **`@devkernelpulse/sdk@2.8.1` (`MIT`):** Programmatic client (`createDkpClient`, `dkp.sentinel`, `User-Agent: DKP-SDK/2.8.1`).
-* **`@devkernelpulse/cli@2.8.1` (`UNLICENSED`):** `dkp` CLI (`status`, `scan`, `notarize`) and `dkp-mcp` hardened stdio NDJSON proxy (`node >= 18.0.0`).
+### 3. Developer Packages (`MIT`)
+* **`@devkernelpulse/sdk@2.8.2` (`MIT`):** Programmatic client (`createDkpClient`, `User-Agent: DKP-SDK/2.8.2`) with `sentinel`, `vault`, `blog`, `ai`, and `openui` namespaces.
+* **`@devkernelpulse/cli@2.8.2` (`MIT`):** `dkp` CLI (`status`, `scan`, `notarize`) and `dkp-mcp` hardened stdio NDJSON proxy (`node >= 18.0.0`).
 
 ### 4. Multi-Language SEO & Discovery
 * Localized phase 2B routes with `hreflang` SEO, sitemap `xhtml` alternates, publisher/thread auto-translation hooks with stale invalidation, chunk caching, and `/admin/translator`.

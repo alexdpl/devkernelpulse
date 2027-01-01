@@ -1,6 +1,6 @@
-# Testing & Verification Guide (v2.8.1)
+# Testing & Verification Guide (v2.8.2)
 
-Verification suite covering the DevKernelPulse core platform (`v2.8.0-PURE-SQL-NEXT`), CLI/stdio proxy (`@devkernelpulse/cli@2.8.1`), and dual-era MCP server (`/api/mcp`).
+Verification suite covering the DevKernelPulse core platform (`v2.8.0-PURE-SQL-NEXT`), CLI/stdio proxy (`@devkernelpulse/cli@2.8.2`), SDK (`@devkernelpulse/sdk@2.8.2`), and dual-era MCP server (`/api/mcp`).
 
 ---
 
@@ -58,5 +58,5 @@ Remove-Item Env:DKP_API_KEY, Env:DKP_REVOKED_API_KEY -ErrorAction SilentlyContin
 node -e "fetch('https://devkernelpulse.org/api/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>console.log(r.status))"
 
 # Confirm published CLI binaries execute cleanly
-npx --yes --package=@devkernelpulse/cli@2.8.1 dkp help
+npx --yes --package=@devkernelpulse/cli@2.8.2 dkp help
 ```

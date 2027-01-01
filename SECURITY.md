@@ -11,11 +11,11 @@ We will acknowledge receipt and coordinate disclosure responsibly once a fix is 
 
 ## Supported Versions
 
-| Component | Supported Version |
-| :--- | :--- |
-| Core platform (`alexdpl/devkernelpulse`) | `main` / `v2.8.x` |
-| `@devkernelpulse/sdk` | `2.8.1` |
-| `@devkernelpulse/cli` (`dkp`, `dkp-mcp`) | `2.8.1` *(upgrade from deprecated `2.8.0`)* |
+| Component | Supported Version | License |
+| :--- | :--- | :--- |
+| Core platform (`alexdpl/devkernelpulse`) | `main` / `v2.8.x` | Proprietary ([`LICENSE`](LICENSE)) |
+| `@devkernelpulse/sdk` | `2.8.2` | `MIT` ([`sdk/LICENSE`](sdk/LICENSE)) |
+| `@devkernelpulse/cli` (`dkp`, `dkp-mcp`) | `2.8.2` *(upgrade from `2.8.0`/`2.8.1`)* | `MIT` ([`cli/LICENSE`](cli/LICENSE)) |
 
 ## Active Security Controls
 

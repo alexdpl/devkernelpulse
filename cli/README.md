@@ -1,15 +1,16 @@
 # @devkernelpulse/cli
 
 [![npm version](https://img.shields.io/npm/v/@devkernelpulse/cli?color=06b6d4)](https://www.npmjs.com/package/@devkernelpulse/cli)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D18.0.0-10b981.svg)](https://nodejs.org/)
 
-Official **DevKernelPulse** CLI (`dkp`) and hardened **Model Context Protocol (MCP)** stdio NDJSON proxy (`dkp-mcp`).
+Official **MIT-licensed** DevKernelPulse CLI (`dkp`) and hardened **Model Context Protocol (MCP)** stdio NDJSON proxy (`dkp-mcp`).
 
-* **Version:** `2.8.1` *(Note: `2.8.0` had malformed metadata URLs; upgrade to `2.8.1`)*
+* **Version:** `2.8.2` *(aligns license to `MIT`; supersedes `2.8.0` metadata issue and `2.8.1` `UNLICENSED` tag)*
 * **Homepage:** [https://devkernelpulse.org](https://devkernelpulse.org)
 * **Repository:** [https://github.com/alexdpl/devkernelpulse/tree/main/cli](https://github.com/alexdpl/devkernelpulse/tree/main/cli)
 * **Issues:** [https://github.com/alexdpl/devkernelpulse/issues](https://github.com/alexdpl/devkernelpulse/issues)
-* **License:** `UNLICENSED` (see `cli/package.json`)
+* **License:** [`MIT`](./LICENSE)
 * **Engines:** `node >= 18.0.0`
 
 ---
@@ -19,7 +20,7 @@ Official **DevKernelPulse** CLI (`dkp`) and hardened **Model Context Protocol (M
 Run on demand with `npx`:
 
 ```bash
-npx --yes --package=@devkernelpulse/cli@2.8.1 dkp help
+npx --yes --package=@devkernelpulse/cli@2.8.2 dkp help
 ```
 
 Or install globally:
@@ -85,7 +86,7 @@ dkp-mcp
   "mcpServers": {
     "devkernelpulse": {
       "command": "npx",
-      "args": ["--yes", "--package=@devkernelpulse/cli@2.8.1", "dkp-mcp"],
+      "args": ["--yes", "--package=@devkernelpulse/cli@2.8.2", "dkp-mcp"],
       "env": {
         "DKP_API_KEY": "dkp_live_your_api_key_here"
       }
@@ -108,3 +109,10 @@ Both binaries enforce strict defensive defaults:
 * Preserves strict NDJSON framing on stdout, keeps JSON-RPC notifications silent, preserves ordering across modern (`2026-07-28`) and legacy (`2025-11-25`) protocol requests, and propagates parse errors (`-32700`).
 
 See [`../docs/MCP-SERVER.md`](../docs/MCP-SERVER.md) for the full upstream server contract.
+
+---
+
+## License
+
+`@devkernelpulse/cli` is licensed under the **MIT License** — see [`./LICENSE`](./LICENSE) and `cli/package.json`.  
+Core DevKernelPulse platform components follow the root [`LICENSE`](../LICENSE) file (Proprietary — All Rights Reserved).

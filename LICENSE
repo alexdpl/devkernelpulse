@@ -1,21 +1,17 @@
-The MIT License (MIT)
+DevKernelPulse Platform — Proprietary License (All Rights Reserved)
 
-Copyright (c) 2026 Alessandro De Paola (@alexdpl)
+Copyright (c) 2026-2027 alexdpl / DevKernelPulse. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Except where expressly stated below, the source code, architecture, database
+schemas, server-side endpoints, and proprietary assets in this repository may
+not be copied, modified, redistributed, sublicensed, or used to operate a
+competing or commercial service without prior written permission from the
+copyright holder.
 
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
+Exceptions (MIT-licensed client packages):
+- sdk/ (@devkernelpulse/sdk) — licensed under the MIT License (see sdk/LICENSE).
+- cli/ (@devkernelpulse/cli) — licensed under the MIT License (see cli/LICENSE).
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
+For licensing, partnership, or enterprise inquiries:
+https://github.com/alexdpl/devkernelpulse/issues/new?template=sdk_integration.yml
+https://ai.lounge.ai/@alexdpl

@@ -40,7 +40,7 @@ export class DkpClient {
   }
 
   public async request<T = any>(path: string, init: RequestInit = {}): Promise<DkpApiResponse<T>> {
-    const headers: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "DKP-SDK/2.8.1", ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}`, "x-api-key": this.apiKey } : {}), ...((init.headers as Record<string, string>) || {}) }
+    const headers: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "DKP-SDK/2.8.2", ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}`, "x-api-key": this.apiKey } : {}), ...((init.headers as Record<string, string>) || {}) }
     const res = await fetch(`${this.baseUrl}${path}`, { ...init, headers })
     const data = (await res.json().catch(() => ({}))) as T
     return { ok: res.ok, status: res.status, data }
