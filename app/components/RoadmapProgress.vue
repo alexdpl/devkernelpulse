@@ -2,6 +2,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+interface RoadmapPayload {
+  overallCompletion?: number | null
+  completion?: number | null
+}
+
 const props = withDefaults(
   defineProps<{
     completion?: number | null
@@ -11,19 +16,22 @@ const props = withDefaults(
   }
 )
 
-const { data: roadmap } = await useFetch<{ overallCompletion?: number; completion?: number }>('/api/roadmap', {
+const { data: roadmap, error } = await useFetch<RoadmapPayload | null>('/api/roadmap', {
   key: 'dkp-roadmap-progress',
-  default: () => ({ overallCompletion: 74, completion: 74 })
+  default: () => null
 })
 
-const pct = computed(() => {
-  if (typeof props.completion === 'number' && !Number.isNaN(props.completion)) {
-    return Math.max(0, Math.min(100, Math.round(props.completion)))
-  }
-  const apiVal = roadmap.value?.overallCompletion ?? roadmap.value?.completion
-  return typeof apiVal === 'number' && !Number.isNaN(apiVal)
-    ? Math.max(0, Math.min(100, Math.round(apiVal)))
-    : 74
+function toValidPct(val: unknown): number | null {
+  return typeof val === 'number' && Number.isFinite(val)
+    ? Math.max(0, Math.min(100, Math.round(val)))
+    : null
+}
+
+const pct = computed<number | null>(() => {
+  const propVal = toValidPct(props.completion)
+  if (propVal !== null) return propVal
+  if (error.value) return null
+  return toValidPct(roadmap.value?.overallCompletion) ?? toValidPct(roadmap.value?.completion)
 })
 </script>
 
@@ -31,9 +39,25 @@ const pct = computed(() => {
   <section class="dkp-progress-widget font-sans" aria-label="Avanzamento Roadmap 2027 ecosistema DKP">
     <div class="row">
       <span class="label">🚀 Ecosistema DKP <span class="version-tag font-mono">v2.8.0-PURE-SQL-NEXT</span></span>
-      <NuxtLink to="/roadmap" class="pct font-mono" title="Apri Roadmap 2027">{{ pct }}%</NuxtLink>
+      <NuxtLink
+        v-if="pct !== null"
+        to="/roadmap"
+        class="pct font-mono"
+        title="Apri Roadmap 2027"
+      >
+        {{ pct }}%
+      </NuxtLink>
+      <NuxtLink
+        v-else
+        to="/roadmap"
+        class="pct pct-unavailable font-mono"
+        title="Apri Roadmap 2027"
+      >
+        Avanzamento non disponibile
+      </NuxtLink>
     </div>
     <div
+      v-if="pct !== null"
       class="track"
       role="progressbar"
       :aria-valuenow="pct"
@@ -43,6 +67,7 @@ const pct = computed(() => {
     >
       <div class="fill" :style="{ width: pct + '%' }"></div>
     </div>
+    <div v-else class="track track-unavailable" aria-hidden="true"></div>
   </section>
 </template>
 
@@ -59,8 +84,10 @@ const pct = computed(() => {
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.35rem 0.75rem;
   margin-bottom: .6rem;
   font-size: .85rem;
   font-weight: 700;
@@ -80,6 +107,11 @@ const pct = computed(() => {
   text-decoration: none;
   font-weight: 800;
 }
+.pct-unavailable {
+  color: #94a3b8;
+  font-weight: 600;
+  font-size: 0.72rem;
+}
 .pct:hover {
   text-decoration: underline;
 }
@@ -88,6 +120,9 @@ const pct = computed(() => {
   background: #1e293b;
   border-radius: 999px;
   overflow: hidden;
+}
+.track-unavailable {
+  opacity: 0.45;
 }
 .fill {
   height: 100%;
