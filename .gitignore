@@ -38,3 +38,5 @@ dkp_backup.sql
 .backups/
 
 sdk/dist
+# Note e report locali (non committare)
+local.dialog/
