@@ -12,7 +12,7 @@ useDkpSeo({
 })
 
 const auth = useAuthCore() || {}
-const currentUser = auth.currentUser || ref({ id: 1, username: 'alexdpl' })
+const currentUser = auth.currentUser || ref<any>(null)
 
 const activeInstallTab = ref<'npm' | 'pnpm' | 'yarn' | 'npx'>('npm')
 const commandInput = ref('')
@@ -210,7 +210,7 @@ Shortcut [emulatore web]:
     try {
       const res: any = await $fetch('/api/tools/ai-scan', {
         method: 'POST',
-        body: { url, userId: currentUser.value?.id || 1 }
+        body: { url, ...(currentUser.value?.id ? { userId: currentUser.value.id } : {}) }
       })
 
       if (res && res.success && res.data) {
@@ -258,7 +258,6 @@ Shortcut [emulatore web]:
       const res: any = await $fetch('/api/user/vault', {
         method: 'POST',
         body: {
-          userId: currentUser.value?.id || 1,
           title: `CLI Notarization: ${url}`,
           code: `Notarizzato da DKP CLI Toolkit v2.8.2 (web emulator). Target: ${url}`,
           sastStatus: 'PASSED'

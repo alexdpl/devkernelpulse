@@ -1,9 +1,9 @@
-# DevKernelPulse API Specification (v2.8.1)
+# DevKernelPulse API Specification (v2.8.2)
 
 Overview of authentication, key management, rate limiting, and MCP endpoints for the DevKernelPulse production API (`https://devkernelpulse.org`).
 
-* **Core platform release:** `v2.8.0-PURE-SQL-NEXT` (`HEAD 3e36ae9`)
-* **SDK & CLI release:** `2.8.1`
+* **Core platform release:** `v2.8.0-PURE-SQL-NEXT`
+* **SDK & CLI release:** `2.8.2`
 * **Live MCP specification:** [`docs/MCP-SERVER.md`](MCP-SERVER.md)
 
 ---
@@ -35,8 +35,10 @@ Every metered response sets:
 | `X-RateLimit-Remaining` | Remaining requests in the current window |
 | `X-RateLimit-Reset` | Window reset timestamp |
 | `X-RateLimit-Limit-Monthly` | Monthly request quota ceiling |
+| `X-RateLimit-Remaining-Monthly` | Remaining monthly quota (emitted on valid MCP `tools/call`) |
+| `X-RateLimit-Tier` | Key tier label (emitted on valid MCP `tools/call`) |
 
-Enforcement semantics (`5a599b8` / `3e36ae9`):
+Enforcement semantics:
 
 * **Atomic monthly quota updates** prevent race conditions under concurrent requests.
 * **Fail-closed RPM limiting** returns `HTTP 503` if the backing database check fails.
@@ -71,7 +73,7 @@ Authenticated session routes used by the dashboard (`app/pages/user/dashboard.vu
 
 ## Deprecated Endpoints
 
-* `submitSignal` — Returns `HTTP 410` (deprecated). Replace with the current Sentinel scan endpoints, `@devkernelpulse/sdk@2.8.1`, or `/api/mcp`.
+* `submitSignal` — Returns `HTTP 410` (deprecated). Replace with the current Sentinel scan endpoints, `@devkernelpulse/sdk@2.8.2`, or `/api/mcp`.
 
 ---
 

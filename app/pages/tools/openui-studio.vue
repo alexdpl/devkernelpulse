@@ -395,7 +395,6 @@ async function notarizeToVault() {
     const res: any = await $fetch('/api/user/vault', {
       method: 'POST',
       body: {
-        userId: currentUser.value?.id || 1,
         title: `OpenUI Studio v2.8.0: ${selectedModel.value}`,
         code: `/* USER PROMPT */\n${lastUserMessage.value}\n\n/* AI RESPONSE / OPENUI */\n${lastAiMessage.value}`,
         sastStatus: 'PASSED'

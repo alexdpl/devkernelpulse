@@ -41,7 +41,7 @@ The server supports both modern and legacy MCP clients:
 
 ### 2. `sentinel_graphrag_audit`
 * **Mode:** Read-only GraphRAG audit over the public corpus `dkp_public`.
-* **Side effects:** Zero Vault writes.
+* **Side effects:** Zero Vault writes; non-cached executions record one telemetry row in `dkp_graph_runs`.
 * **Caching:** Cache hits report `telemetryRecorded: false`.
 * **Validation:** Strict bounds (e.g., invalid `topK=999` returns JSON-RPC `-32602`).
 
@@ -54,7 +54,9 @@ Responses include:
 * `X-RateLimit-Limit`
 * `X-RateLimit-Remaining`
 * `X-RateLimit-Reset`
-* `X-RateLimit-Limit-Monthly`
+* `X-RateLimit-Limit-Monthly` *(set to `Unlimited` for `ADMIN` keys on valid `tools/call`)*
+* `X-RateLimit-Remaining-Monthly` *(emitted on valid `tools/call`)*
+* `X-RateLimit-Tier` *(emitted on valid `tools/call`)*
 
 Guarantees enforced in production:
 
@@ -79,7 +81,7 @@ Guarantees enforced in production:
 | Unsupported MCP protocol version | `400` | `-32002` |
 | Missing `Mcp-Method` or mismatched `Mcp-Name` (`2026-07-28`) | `400` | `-32600` |
 | Legacy `initialize` sent under `2026-07-28` | `400` | `-32601` |
-| Schema validation error (`.strict()`, bounds check) | `200`/`400` | `-32602` |
+| Schema validation error (`.strict()`, bounds check) | `200` | `-32602` |
 | Malformed JSON parse error | `400` | `-32700` |
 
 ---

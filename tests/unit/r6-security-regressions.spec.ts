@@ -83,7 +83,7 @@ describe('R6 security & integrity regressions', () => {
     expect(safeVideoEmbedUrl('https://evil.example/x')).toBeNull()
   })
 
-  it('aligns confirmed SDK version references to 2.8.1', () => {
+  it('aligns confirmed SDK version references to 2.8.2', () => {
     const targets = [
       'app/components/Navbar.vue',
       'app/data/roadmap.ts',
@@ -93,12 +93,16 @@ describe('R6 security & integrity regressions', () => {
       'app/pages/features.vue',
       'app/pages/roadmap.vue',
       'app/pages/settings.vue',
+      'docs/API-SPEC.md',
       'README.md'
     ]
     for (const rel of targets) {
       const src = readRepo(rel)
-      expect(src, rel).not.toMatch(/@devkernelpulse\/sdk[\s@]+v?2\.8\.0\b/)
-      expect(src, rel).not.toMatch(/\bSDK v2\.8\.0\b/)
+      expect(src, rel).not.toMatch(/@devkernelpulse\/sdk[\s@]+v?2\.8\.[01]\b/)
+      expect(src, rel).not.toMatch(/\bSDK v2\.8\.[01]\b/)
     }
+    const apiSpec = readRepo('docs/API-SPEC.md')
+    expect(apiSpec).toContain('2.8.2')
+    expect(apiSpec).not.toContain('2.8.1')
   })
 })

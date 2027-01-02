@@ -86,7 +86,7 @@ export const roadmapMilestones: RoadmapMilestone[] = [
     features: [
       'Rilascio @devkernelpulse/sdk@2.8.2 e @devkernelpulse/cli@2.8.2 (MIT, binari dkp e dkp-mcp) + endpoint POST /api/mcp (revisioni 2026-07-28 e 2025-11-25)',
       'Ruflo Integration: orchestratore multi-agente TypeScript per DocKeeper, ArchGuard e SecuritySentinel',
-      'Comunicazione nativa degli agenti tramite @devkernelpulse/sdk@2.8.2 e chiavi dkp_live_... con notarizzazione Vault automatica',
+      'Comunicazione nativa degli agenti tramite @devkernelpulse/sdk@2.8.2 e chiavi dkp_live_... con notarizzazione Vault opt-in (notarize: true)',
       'Marketplace DKP ADS self-service con telemetria trasparente (Visualizzazioni, Click, Ibrido)',
       'Pipeline CI/CD GitHub Actions Node 24 Ready con Workload Identity Federation e gate E2E su Cloud Run',
     ],

@@ -38,7 +38,7 @@ export const MCP_SUPPORTED_VERSIONS = [MCP_MODERN_VERSION, MCP_LEGACY_VERSION]
 const MCP_META_VERSION_KEY = 'io.modelcontextprotocol/protocolVersion'
 const MCP_SERVER_INFO = {
   name: 'devkernelpulse-mcp',
-  version: '2.8.0'
+  version: '2.8.2'
 }
 
 const ALLOWED_ORIGINS = new Set([

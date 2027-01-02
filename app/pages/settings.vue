@@ -271,7 +271,7 @@ onMounted(() => {
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
           <NuxtLink to="/docs/sdk" class="bg-[#020420] border border-emerald-500/35 hover:border-emerald-400 rounded-xl p-4 no-underline flex flex-col gap-1 transition-all">
             <span class="text-emerald-400 font-extrabold">@devkernelpulse/sdk &rarr;</span>
-            <span class="text-slate-400 text-[11px]">Guida client TypeScript/Node v2.8.0</span>
+            <span class="text-slate-400 text-[11px]">Guida client TypeScript/Node v2.8.2</span>
           </NuxtLink>
           <NuxtLink to="/docs/api" class="bg-[#020420] border border-cyan-500/35 hover:border-cyan-400 rounded-xl p-4 no-underline flex flex-col gap-1 transition-all">
             <span class="text-cyan-300 font-extrabold">REST API Reference &rarr;</span>

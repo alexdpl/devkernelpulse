@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const targetUrl = body?.url || ''
-  const targetUserId = body?.userId ? Number(body.userId) : 1
+  const sessionUser = event.context.user || event.context.apiKey; const rawUid = Number(sessionUser?.userId || sessionUser?.id || 0); const targetUserId = Number.isSafeInteger(rawUid) && rawUid > 0 ? rawUid : null
 
   let repoPath = ''
   try {
